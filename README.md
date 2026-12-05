@@ -21,8 +21,12 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
    replay results) and proposes up to five `when → then` rules with a rationale.
 3. **Gate** (code, not a model): replays the same ten improvement seeds with and without the rule.
    It passes only if expected risk drops by at least 0.5% and the emergency-route pothole guardrail
-   (24 h) is never violated.
-4. **Approval**: `y/N` in the terminal, or `--auto-approve`.
+   (24 h) is never violated. It also compares the two replays damage by damage (the seed fixes
+   which damage appears, whatever the rules) and counts the damage repaired sooner and later, with
+   the moves that put the most risk at stake as examples.
+4. **Approval**: `y/N` in the terminal, or `--auto-approve`. The reviewer sees the risk change and
+   who gets fixed sooner and who waits longer, e.g.
+   `later  transverse crack (D10), near a school, traffic class 2, appeared day 16 (seed 1): repaired day 17 → day 30, a pothole (D40) by then`.
 5. **Report**: every figure is measured on five held-out seeds that never influence adoption.
 
 ## Run it
@@ -48,10 +52,11 @@ Each run writes `runs/<run-id>/`:
 is simulated.
 
 A sample run (4 rounds, `--auto-approve --fresh`) is in `docs/sample-run/`. On its held-out seeds,
-expected risk fell every round, from 13.10 to 11.53 (−12%), and the share of cases decided by rules
-rose from 2.3% to 23.0%, with zero guardrail violations, for about $0.08 of API calls. It used the
-analyst prompt as of commit a3d8b55; a later run with the current prompt went from 13.10 to 11.68
-(−11%). Each is one run on the simulator, not a measured result.
+expected risk fell every round, from 13.10 to 11.68 (−11%), and the share of cases decided by rules
+rose from 2.3% to 16.4%, with zero guardrail violations. The model calls cost under $0.10 when they
+were first made; the sample was regenerated from the cache, so its report shows $0. Over the ten
+improvement seeds, each adopted rule moved 166–610 repairs earlier, by 8.6–11.4 days on average,
+and 450–1,006 later, by 3.0–5.9 days. One run on the simulator, not a measured result.
 
 The same round also runs as a Mastra workflow, `factory-round`: analyze → replay → approve → adopt.
 
