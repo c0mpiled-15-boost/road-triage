@@ -5,7 +5,8 @@ import { z } from "zod";
 import { DATA_DIR, ROOT } from "./paths.ts";
 
 const ConfigSchema = z.object({
-  models: z.object({ skill: z.string(), analyst: z.string() }),
+  /** vision reads report photos; it falls back to the skill model when unset. */
+  models: z.object({ skill: z.string(), analyst: z.string(), vision: z.string().optional() }),
   pricesUsdPerMillionTokens: z.record(
     z.string(),
     z.object({ input: z.number(), output: z.number() }),

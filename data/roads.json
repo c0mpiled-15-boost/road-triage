@@ -1,0 +1,37 @@
+[
+  {
+    "place": "青葉小学校 北門前",
+    "segmentId": "SH-012",
+    "emergencyRoute": false,
+    "nearSchool": true,
+    "trafficClass": 2
+  },
+  {
+    "place": "桜町駅 東口通り",
+    "segmentId": "SH-031",
+    "emergencyRoute": false,
+    "nearSchool": false,
+    "trafficClass": 3
+  },
+  {
+    "place": "港橋 西詰",
+    "segmentId": "SH-047",
+    "emergencyRoute": true,
+    "nearSchool": false,
+    "trafficClass": 3
+  },
+  {
+    "place": "若松一丁目 交差点",
+    "segmentId": "SH-058",
+    "emergencyRoute": false,
+    "nearSchool": false,
+    "trafficClass": 2
+  },
+  {
+    "place": "中央市場 南通り",
+    "segmentId": "SH-066",
+    "emergencyRoute": false,
+    "nearSchool": false,
+    "trafficClass": 2
+  }
+]

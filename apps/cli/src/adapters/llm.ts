@@ -16,7 +16,7 @@ export interface LlmUsage {
   costUsd: number;
 }
 
-type Role = "skill" | "analyst";
+type Role = "skill" | "analyst" | "vision";
 type Api = "responses" | "decisions";
 
 export interface StructuredRequest<Schema extends z.ZodType> {
@@ -26,6 +26,8 @@ export interface StructuredRequest<Schema extends z.ZodType> {
   readonly input: string;
   readonly name: string;
   readonly schema: Schema;
+  /** Photos sent with the input text (vision models). */
+  readonly images?: ReadonlyArray<{ readonly mime: string; readonly base64: string }>;
 }
 
 export interface DecisionRequest<Schema extends z.ZodType> {
@@ -87,12 +89,22 @@ export class Llm {
   structured<Schema extends z.ZodType>(
     request: StructuredRequest<Schema>,
   ): Promise<z.output<Schema> | undefined> {
-    const { role, model, instructions, input, name, schema } = request;
-    return this.cached("responses", role, model, schema, [name, instructions, input], async () => {
+    const { role, model, instructions, input, name, schema, images = [] } = request;
+    const imageKeys = images.map(({ base64 }) => createHash("sha256").update(base64).digest("hex"));
+    const content = [
+      { type: "input_text" as const, text: input },
+      ...images.map(({ mime, base64 }) => ({
+        type: "input_image" as const,
+        image_url: `data:${mime};base64,${base64}`,
+        detail: "auto" as const,
+      })),
+    ];
+    const keyParts = [name, instructions, input, ...imageKeys];
+    return this.cached("responses", role, model, schema, keyParts, async () => {
       const response = await this.client.responses.parse({
         model,
         instructions,
-        input,
+        input: images.length === 0 ? input : [{ role: "user", content }],
         text: { format: zodTextFormat(schema, name) },
       });
       return {

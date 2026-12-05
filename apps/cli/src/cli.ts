@@ -21,12 +21,15 @@ import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
 import { describeRelease, describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
+import { triageDesk } from "./triage.ts";
 
 const USAGE = [
   "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
   "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html",
   "       node apps/cli/src/cli.ts releases             list the versions in data/releases.jsonl",
   "       node apps/cli/src/cli.ts rollback <version>   put an earlier version back in force",
+  "       node apps/cli/src/cli.ts triage [--reports <file>] [--out <file>]",
+  "                                                     read report photos, write today's priorities",
   "",
 ].join("\n");
 
@@ -179,6 +182,10 @@ async function dashboardOf(runId: string): Promise<void> {
   }
 }
 
+function printLine(line: string): void {
+  process.stdout.write(`${line}\n`);
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -186,11 +193,17 @@ async function main(): Promise<void> {
       rounds: { type: "string", default: "3" },
       "auto-approve": { type: "boolean", default: false },
       fresh: { type: "boolean", default: false },
+      reports: { type: "string" },
+      out: { type: "string" },
     },
   });
   const [command, argument] = positionals;
   if (command === "dashboard" && argument !== undefined) {
     await dashboardOf(argument);
+    return;
+  }
+  if (command === "triage") {
+    await triageDesk({ reportsFile: values.reports, outFile: values.out }, printLine);
     return;
   }
   if (command === "releases") {
