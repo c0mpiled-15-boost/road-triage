@@ -1,8 +1,60 @@
 import type { Rule } from "@road-triage/domain";
+import { dailyRiskOf } from "@road-triage/sim";
 import type { SkillPort } from "@road-triage/triage";
 import { runEpisode } from "./episode.ts";
-import type { EpisodeConfig } from "./episode.ts";
-import type { GateResult } from "./ports.ts";
+import type { DamageFate, EpisodeConfig } from "./episode.ts";
+import type { GateResult, RepairShift } from "./ports.ts";
+
+const EXAMPLES_EACH_WAY = 3;
+
+interface RankedShift {
+  readonly shift: RepairShift;
+  /** Days moved × the daily risk of the damage as it stood where it waited longer. */
+  readonly stake: number;
+}
+
+/** Damage by damage, where the candidate changed the repair day. Ids match because the seed fixes them. */
+function shiftsOf(
+  config: EpisodeConfig,
+  baseline: ReadonlyArray<DamageFate>,
+  candidate: ReadonlyArray<DamageFate>,
+): Array<RankedShift> {
+  const before = new Map(baseline.map((fate) => [fate.damage.id, fate]));
+  return candidate.flatMap((after) => {
+    const was = before.get(after.damage.id);
+    if (was === undefined || was.repairedDay === after.repairedDay) {
+      return [];
+    }
+    const moved = (after.repairedDay ?? config.days) - (was.repairedDay ?? config.days);
+    const waited = moved > 0 ? after : was;
+    return [
+      {
+        shift: {
+          seed: config.world.seed,
+          damageId: after.damage.id,
+          damageClass: waited.damage.damageClass,
+          emergencyRoute: after.segment.emergencyRoute,
+          nearSchool: after.segment.nearSchool,
+          trafficClass: after.segment.trafficClass,
+          openedDay: after.damage.openedDay,
+          before: was.repairedDay ?? null,
+          after: after.repairedDay ?? null,
+        },
+        stake: Math.abs(moved) * dailyRiskOf(waited.damage, waited.segment),
+      },
+    ];
+  });
+}
+
+/** True when the candidate repairs the damage earlier (or at all, where the rules in force never did). */
+export const isSooner = ({ before, after }: RepairShift): boolean =>
+  after !== null && (before === null || after < before);
+
+const largest = (shifts: ReadonlyArray<RankedShift>): Array<RepairShift> =>
+  [...shifts]
+    .sort((a, b) => b.stake - a.stake)
+    .slice(0, EXAMPLES_EACH_WAY)
+    .map(({ shift }) => shift);
 
 /**
  * Replays the same detection streams (same seeds) with and without the candidate.
@@ -19,11 +71,14 @@ export async function gate(
   let baselineRisk = 0;
   let candidateRisk = 0;
   let candidateViolations = 0;
+  const shifts: Array<RankedShift> = [];
   for (const config of configs) {
-    baselineRisk += (await runEpisode(config, baselineRules, skill)).metrics.riskExpected;
+    const baseline = await runEpisode(config, baselineRules, skill);
     const candidate = await runEpisode(config, candidateRules, skill);
+    baselineRisk += baseline.metrics.riskExpected;
     candidateRisk += candidate.metrics.riskExpected;
     candidateViolations += candidate.metrics.deadlineViolations;
+    shifts.push(...shiftsOf(config, baseline.fates, candidate.fates));
   }
   const reasons: Array<string> = [];
   if (candidateRisk > baselineRisk * (1 - minImprovement)) {
@@ -32,11 +87,18 @@ export async function gate(
   if (candidateViolations > 0) {
     reasons.push("guardrail violated");
   }
+  const sooner = shifts.filter(({ shift }) => isSooner(shift));
+  const later = shifts.filter(({ shift }) => !isSooner(shift));
   return {
     passed: reasons.length === 0,
     reasons,
     baselineRisk,
     candidateRisk,
     candidateViolations,
+    shifts: {
+      sooner: sooner.length,
+      later: later.length,
+      examples: [...largest(sooner), ...largest(later)],
+    },
   };
 }

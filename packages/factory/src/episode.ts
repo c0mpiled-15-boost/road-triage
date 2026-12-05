@@ -1,4 +1,12 @@
-import type { CaseFacts, Decision, Detection, PeriodMetrics, Rule } from "@road-triage/domain";
+import type {
+  CaseFacts,
+  Damage,
+  Decision,
+  Detection,
+  PeriodMetrics,
+  Rule,
+  Segment,
+} from "@road-triage/domain";
 import { World, repairCost } from "@road-triage/sim";
 import type { WorldConfig } from "@road-triage/sim";
 import { dedupe, planDay, triage } from "@road-triage/triage";
@@ -18,9 +26,20 @@ export interface CaseRecord {
   readonly ageDays: number;
 }
 
+/** When one real damage was repaired, so two rule sets can be compared damage by damage. */
+export interface DamageFate {
+  /** As the crew found it, or as it was left when the episode ended. */
+  readonly damage: Damage;
+  readonly segment: Segment;
+  /** undefined: still open when the episode ended. */
+  readonly repairedDay: number | undefined;
+}
+
 export interface EpisodeResult {
   readonly metrics: PeriodMetrics;
   readonly records: ReadonlyArray<CaseRecord>;
+  /** Every damage that appeared, detected or not. Damage ids are the same under any rule set. */
+  readonly fates: ReadonlyArray<DamageFate>;
 }
 
 /** One simulated day as the pipeline saw it, so a dashboard can show each stage. */
@@ -53,6 +72,14 @@ export async function runEpisode(
   const decisions = new Map<string, Decision>();
   const factsOf = new Map<string, CaseFacts>();
   const closed: Array<CaseRecord> = [];
+  const fates: Array<DamageFate> = [];
+  const fateOf = (damage: Damage, repairedDay: number | undefined): DamageFate => {
+    const segment = world.segments.get(damage.segmentId);
+    if (segment === undefined) {
+      throw new Error(`damage ${damage.id} is on unknown segment ${damage.segmentId}`);
+    }
+    return { damage, segment, repairedDay };
+  };
   let risk = 0;
   let cost = 0;
   let violations = 0;
@@ -116,8 +143,10 @@ export async function runEpisode(
       }
       const outcome = world.repairAt(item.segmentId, item.pos, item.damageClass);
       cost += outcome.costYen;
-      if (!outcome.repaired) {
+      if (outcome.damage === undefined) {
         wasted += 1;
+      } else {
+        fates.push(fateOf(outcome.damage, day));
       }
       for (const id of item.detectionIds) {
         repairedDetections.add(id);
@@ -179,5 +208,6 @@ export async function runEpisode(
       detectionsPerDay: detected / config.days,
     },
     records: [...closed, ...stillOpen],
+    fates: [...fates, ...world.openDamages().map((damage) => fateOf(damage, undefined))],
   };
 }

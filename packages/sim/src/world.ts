@@ -1,5 +1,5 @@
 import type { Damage, DamageClass, Detection, Segment } from "@road-triage/domain";
-import { CLASS_RISK, repairCost } from "./costs.ts";
+import { dailyRiskOf, repairCost } from "./costs.ts";
 import { createRng } from "./rng.ts";
 
 export interface WorldConfig {
@@ -15,6 +15,8 @@ export interface RepairOutcome {
   readonly repaired: boolean;
   readonly costYen: number;
   readonly crewDays: number;
+  /** The damage as the crew found it; undefined for a false positive. */
+  readonly damage: Damage | undefined;
 }
 
 const CLASSES: ReadonlyArray<DamageClass> = ["D00", "D10", "D20", "D40"];
@@ -99,10 +101,7 @@ export class World {
   dailyRisk(): number {
     let risk = 0;
     for (const damage of this.damages.values()) {
-      const segment = this.segments.get(damage.segmentId);
-      const traffic = segment?.trafficClass ?? 1;
-      const school = segment?.nearSchool === true ? 1.5 : 1;
-      risk += 0.01 * damage.severity * CLASS_RISK[damage.damageClass] * traffic * school;
+      risk += dailyRiskOf(damage, this.segments.get(damage.segmentId));
     }
     return risk;
   }
@@ -159,10 +158,15 @@ export class World {
         this.damages.delete(damage.id);
         this.streams.delete(damage.id);
         const cost = repairCost(damage.damageClass, damage.baseDamaged);
-        return { repaired: true, costYen: cost.yen, crewDays: cost.crewDays };
+        return { repaired: true, costYen: cost.yen, crewDays: cost.crewDays, damage };
       }
     }
-    return { repaired: false, costYen: 0, crewDays: repairCost(damageClass, false).crewDays };
+    return {
+      repaired: false,
+      costYen: 0,
+      crewDays: repairCost(damageClass, false).crewDays,
+      damage: undefined,
+    };
   }
 
   private streamOf(damageId: string): () => number {

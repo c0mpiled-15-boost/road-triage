@@ -1,7 +1,7 @@
 import type { Decision } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { expect, test } from "vite-plus/test";
-import { runEpisode, runRound } from "../src/index.ts";
+import { gate, isSooner, runEpisode, runRound } from "../src/index.ts";
 import type { AnalystPort, ApprovalPort, DayTrace, EpisodeConfig } from "../src/index.ts";
 
 const config = (seed: number): EpisodeConfig => ({
@@ -74,6 +74,29 @@ test("records carry the facts each decision was made on", async () => {
   );
   expect(records.length).toBeGreaterThan(0);
   expect(contradicting).toEqual([]);
+});
+
+test("the gate finds no repair shifts when the rules do not change", async () => {
+  const result = await gate([config(5)], [], [], lowPrioritySkill, 0.005);
+  expect(result.shifts).toEqual({ sooner: 0, later: 0, examples: [] });
+});
+
+test("the gate lists damage the candidate repairs sooner and later", async () => {
+  const potholeRule = {
+    id: "R001",
+    when: { damageClass: "D40" },
+    then: { priority: 90, deadlineHours: 48 },
+    origin: "loop",
+    approvedBy: "auto",
+    rationale: "test",
+  } as const;
+  const { shifts } = await gate([config(6), config(7)], [], [potholeRule], lowPrioritySkill, 0.005);
+  const fixedEarlier = shifts.examples.filter((shift) => isSooner(shift));
+  expect(shifts.sooner).toBeGreaterThan(0);
+  expect(fixedEarlier.length).toBe(Math.min(3, shifts.sooner));
+  expect(shifts.examples.slice(0, fixedEarlier.length)).toEqual(fixedEarlier);
+  expect(shifts.examples.length).toBe(fixedEarlier.length + Math.min(3, shifts.later));
+  expect(fixedEarlier.some((shift) => shift.damageClass === "D40")).toBe(true);
 });
 
 test("day traces add up to the episode's metrics", async () => {

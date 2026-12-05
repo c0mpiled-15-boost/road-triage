@@ -1,4 +1,4 @@
-import type { PeriodMetrics, Rule } from "@road-triage/domain";
+import type { DamageClass, PeriodMetrics, Rule } from "@road-triage/domain";
 import type { PriorityBand, SituationStats } from "./analysis.ts";
 
 /** A rule the analyst wants to add, before any gate has looked at it. */
@@ -36,4 +36,29 @@ export interface GateResult {
   readonly baselineRisk: number;
   readonly candidateRisk: number;
   readonly candidateViolations: number;
+  /** Who gets fixed sooner and who waits longer: what a reviewer trades for the risk change. */
+  readonly shifts: RepairShifts;
+}
+
+/** Real damage the candidate repairs on a different day than the rules in force, over all replayed seeds. */
+export interface RepairShifts {
+  readonly sooner: number;
+  readonly later: number;
+  /** Up to three moves each way with the most risk at stake (days moved × daily risk), sooner first. */
+  readonly examples: ReadonlyArray<RepairShift>;
+}
+
+/** One real damage repaired on a different day with the candidate than without it. */
+export interface RepairShift {
+  readonly seed: number;
+  readonly damageId: string;
+  /** As it stood in the replay where it waited longer. */
+  readonly damageClass: DamageClass;
+  readonly emergencyRoute: boolean;
+  readonly nearSchool: boolean;
+  readonly trafficClass: 1 | 2 | 3;
+  readonly openedDay: number;
+  /** Day repaired under the rules in force / with the candidate; null = still open at the end. */
+  readonly before: number | null;
+  readonly after: number | null;
 }

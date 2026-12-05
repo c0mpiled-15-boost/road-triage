@@ -1,4 +1,4 @@
-import type { DamageClass } from "@road-triage/domain";
+import type { Damage, DamageClass, Segment } from "@road-triage/domain";
 
 /** Surface overlay vs. full reconstruction unit costs and daily crew output (MLIT figures in the spec). */
 export const OVERLAY_YEN_PER_SQM = 5000;
@@ -18,6 +18,13 @@ export const CLASS_RISK: Readonly<Record<DamageClass, number>> = {
   D20: 0.4,
   D40: 1,
 };
+
+/** Expected accidents + complaints per day from one open damage (synthetic). */
+export function dailyRiskOf(damage: Damage, segment: Segment | undefined): number {
+  const traffic = segment?.trafficClass ?? 1;
+  const school = segment?.nearSchool === true ? 1.5 : 1;
+  return 0.01 * damage.severity * CLASS_RISK[damage.damageClass] * traffic * school;
+}
 
 export function repairCost(
   damageClass: DamageClass,
