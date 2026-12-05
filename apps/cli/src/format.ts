@@ -1,6 +1,6 @@
 import type { Rule, RuleWhen } from "@road-triage/domain";
 import { isSooner } from "@road-triage/factory";
-import type { RepairShift, RepairShifts } from "@road-triage/factory";
+import type { RepairPoint, RepairShift, RepairShifts } from "@road-triage/factory";
 
 const CLASS_NAMES = {
   D00: "longitudinal crack (D00)",
@@ -33,21 +33,30 @@ export function describeRule(rule: Pick<Rule, "id" | "when" | "then">): string {
   return `${rule.id}: ${describeWhen(rule.when)} → priority ${rule.then.priority}, within ${rule.then.deadlineHours}h`;
 }
 
-const dayOf = (day: number | null): string => (day === null ? "still open" : `day ${day + 1}`);
-
+/** Named as it was where it got repaired first; the other replay says what it had become by then. */
 export function describeShift(shift: RepairShift): string {
+  const first = isSooner(shift) ? shift.after : shift.before;
+  const point = ({ day, damageClass }: RepairPoint): string =>
+    `${day === null ? "still open" : `day ${day + 1}`}${damageClass === first.damageClass ? "" : `, a ${CLASS_NAMES[damageClass]} by then`}`;
   const where = [
     shift.emergencyRoute ? "emergency route" : undefined,
     shift.nearSchool ? "near a school" : undefined,
     `traffic class ${shift.trafficClass}`,
   ].filter((part) => part !== undefined);
-  return `${CLASS_NAMES[shift.damageClass]}, ${where.join(", ")}, since day ${shift.openedDay + 1} (seed ${shift.seed}): repaired ${dayOf(shift.before)} → ${dayOf(shift.after)}`;
+  return `${CLASS_NAMES[first.damageClass]}, ${where.join(", ")}, appeared day ${shift.openedDay + 1} (seed ${shift.seed}): repaired ${point(shift.before)} → ${point(shift.after)}`;
+}
+
+const average = (days: number, count: number): string =>
+  count === 0 ? "" : ` (by ${(days / count).toFixed(1)} days on average)`;
+
+export function describeShiftCounts(shifts: RepairShifts): string {
+  return `${shifts.sooner} repairs sooner${average(shifts.soonerDays, shifts.sooner)}, ${shifts.later} later${average(shifts.laterDays, shifts.later)} across the replayed seeds`;
 }
 
 /** Who gets fixed sooner and who waits longer, one line each, for a reviewer. */
 export function describeShifts(shifts: RepairShifts): Array<string> {
   return [
-    `${shifts.sooner} repairs sooner, ${shifts.later} later across the replayed seeds`,
+    describeShiftCounts(shifts),
     ...shifts.examples.map(
       (shift) => `${isSooner(shift) ? "sooner" : "later "}  ${describeShift(shift)}`,
     ),

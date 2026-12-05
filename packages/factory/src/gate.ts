@@ -3,15 +3,21 @@ import { dailyRiskOf } from "@road-triage/sim";
 import type { SkillPort } from "@road-triage/triage";
 import { runEpisode } from "./episode.ts";
 import type { DamageFate, EpisodeConfig } from "./episode.ts";
-import type { GateResult, RepairShift } from "./ports.ts";
+import type { GateResult, RepairPoint, RepairShift } from "./ports.ts";
 
 const EXAMPLES_EACH_WAY = 3;
 
 interface RankedShift {
   readonly shift: RepairShift;
+  readonly days: number;
   /** Days moved × the daily risk of the damage as it stood where it waited longer. */
   readonly stake: number;
 }
+
+const pointOf = (fate: DamageFate): RepairPoint => ({
+  day: fate.repairedDay ?? null,
+  damageClass: fate.damage.damageClass,
+});
 
 /** Damage by damage, where the candidate changed the repair day. Ids match because the seed fixes them. */
 function shiftsOf(
@@ -32,14 +38,14 @@ function shiftsOf(
         shift: {
           seed: config.world.seed,
           damageId: after.damage.id,
-          damageClass: waited.damage.damageClass,
           emergencyRoute: after.segment.emergencyRoute,
           nearSchool: after.segment.nearSchool,
           trafficClass: after.segment.trafficClass,
           openedDay: after.damage.openedDay,
-          before: was.repairedDay ?? null,
-          after: after.repairedDay ?? null,
+          before: pointOf(was),
+          after: pointOf(after),
         },
+        days: Math.abs(moved),
         stake: Math.abs(moved) * dailyRiskOf(waited.damage, waited.segment),
       },
     ];
@@ -48,7 +54,10 @@ function shiftsOf(
 
 /** True when the candidate repairs the damage earlier (or at all, where the rules in force never did). */
 export const isSooner = ({ before, after }: RepairShift): boolean =>
-  after !== null && (before === null || after < before);
+  after.day !== null && (before.day === null || after.day < before.day);
+
+const totalDays = (shifts: ReadonlyArray<RankedShift>): number =>
+  shifts.reduce((sum, { days }) => sum + days, 0);
 
 const largest = (shifts: ReadonlyArray<RankedShift>): Array<RepairShift> =>
   [...shifts]
@@ -98,6 +107,8 @@ export async function gate(
     shifts: {
       sooner: sooner.length,
       later: later.length,
+      soonerDays: totalDays(sooner),
+      laterDays: totalDays(later),
       examples: [...largest(sooner), ...largest(later)],
     },
   };

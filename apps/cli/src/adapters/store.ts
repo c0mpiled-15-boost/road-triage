@@ -78,6 +78,11 @@ export interface RoundRecord {
   readonly skillFallbacks: number;
 }
 
+const RepairPointSchema = z.object({
+  day: z.number().nullable(),
+  damageClass: z.enum(damageClasses),
+});
+
 export const GateResultSchema = z.object({
   passed: z.boolean(),
   reasons: z.array(z.string()),
@@ -87,17 +92,18 @@ export const GateResultSchema = z.object({
   shifts: z.object({
     sooner: z.number(),
     later: z.number(),
+    soonerDays: z.number(),
+    laterDays: z.number(),
     examples: z.array(
       z.object({
         seed: z.number(),
         damageId: z.string(),
-        damageClass: z.enum(damageClasses),
         emergencyRoute: z.boolean(),
         nearSchool: z.boolean(),
         trafficClass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
         openedDay: z.number(),
-        before: z.number().nullable(),
-        after: z.number().nullable(),
+        before: RepairPointSchema,
+        after: RepairPointSchema,
       }),
     ),
   }),

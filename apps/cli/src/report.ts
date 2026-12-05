@@ -1,6 +1,6 @@
 import type { Rule } from "@road-triage/domain";
 import type { RoundRecord } from "./adapters/store.ts";
-import { describeWhen, percent, yen } from "./format.ts";
+import { describeShiftCounts, describeWhen, percent, yen } from "./format.ts";
 
 export interface ReportMeta {
   readonly runId: string;
@@ -121,7 +121,7 @@ function adoptedRuleRows(records: ReadonlyArray<RoundRecord>): string {
         .map(({ proposal, gate }) => {
           const final: Rule | undefined = record.rules.find((rule) => rule.id === proposal.id);
           const change = (1 - gate.candidateRisk / gate.baselineRisk) * 100;
-          return `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))}</td><td class="num">${proposal.then.priority}</td><td class="num">${proposal.then.deadlineHours}h</td><td>${escape(proposal.rationale)}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}<br><span class="muted">−${change.toFixed(1)}%, ${gate.candidateViolations} violations<br>${gate.shifts.sooner} repairs sooner, ${gate.shifts.later} later</span></td><td>${escape(final?.approvedBy ?? "")}</td></tr>`;
+          return `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))}</td><td class="num">${proposal.then.priority}</td><td class="num">${proposal.then.deadlineHours}h</td><td>${escape(proposal.rationale)}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}<br><span class="muted">−${change.toFixed(1)}%, ${gate.candidateViolations} violations<br>${escape(describeShiftCounts(gate.shifts))}</span></td><td>${escape(final?.approvedBy ?? "")}</td></tr>`;
         }),
     )
     .join("");

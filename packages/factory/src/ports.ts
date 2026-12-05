@@ -44,6 +44,9 @@ export interface GateResult {
 export interface RepairShifts {
   readonly sooner: number;
   readonly later: number;
+  /** Days moved each way, summed; damage still open at the end counts as repaired that day. */
+  readonly soonerDays: number;
+  readonly laterDays: number;
   /** Up to three moves each way with the most risk at stake (days moved × daily risk), sooner first. */
   readonly examples: ReadonlyArray<RepairShift>;
 }
@@ -52,13 +55,18 @@ export interface RepairShifts {
 export interface RepairShift {
   readonly seed: number;
   readonly damageId: string;
-  /** As it stood in the replay where it waited longer. */
-  readonly damageClass: DamageClass;
   readonly emergencyRoute: boolean;
   readonly nearSchool: boolean;
   readonly trafficClass: 1 | 2 | 3;
   readonly openedDay: number;
-  /** Day repaired under the rules in force / with the candidate; null = still open at the end. */
-  readonly before: number | null;
-  readonly after: number | null;
+  /** Under the rules in force / with the candidate. */
+  readonly before: RepairPoint;
+  readonly after: RepairPoint;
+}
+
+/** When a damage was repaired in one replay, and what it had become by then (cracks can turn into potholes). */
+export interface RepairPoint {
+  /** null: still open when the episode ended. */
+  readonly day: number | null;
+  readonly damageClass: DamageClass;
 }

@@ -1,6 +1,6 @@
 import type { CaseFacts, Decision, DamageClass, Rule, RuleWhen } from "@road-triage/domain";
 import { isSooner } from "@road-triage/factory";
-import type { DayTrace, RepairShift } from "@road-triage/factory";
+import type { DayTrace, RepairPoint, RepairShift, RepairShifts } from "@road-triage/factory";
 import type { ReferenceImage, RoundRecord } from "./adapters/store.ts";
 import { escape } from "./report.ts";
 
@@ -184,7 +184,7 @@ function why(
     const replay =
       outcome === undefined
         ? ""
-        : `第${outcome.round}ラウンドで提案され、replay でリスク ${outcome.gate.baselineRisk.toFixed(2)} → ${outcome.gate.candidateRisk.toFixed(2)}（${((outcome.gate.candidateRisk / outcome.gate.baselineRisk - 1) * 100).toFixed(1)}%）、ガードレール違反${outcome.gate.candidateViolations}件で採用。補修が早まった損傷${outcome.gate.shifts.sooner}件、遅れた損傷${outcome.gate.shifts.later}件。`;
+        : `第${outcome.round}ラウンドで提案され、replay でリスク ${outcome.gate.baselineRisk.toFixed(2)} → ${outcome.gate.candidateRisk.toFixed(2)}（${((outcome.gate.candidateRisk / outcome.gate.baselineRisk - 1) * 100).toFixed(1)}%）、ガードレール違反${outcome.gate.candidateViolations}件で採用。補修日は${movesJa(outcome.gate.shifts)}。`;
     return rule === undefined
       ? `ルール ${escape(decision.ruleId)} に当たった。`
       : `ルール <b>${escape(rule.id)}</b>「${escape(describeWhen(rule.when))}」に当たったので、LLM に聞かずに優先度${rule.then.priority}・${rule.then.deadlineHours}時間とした。${escape(replay)}<br><span class="muted">分析モデルの根拠: ${escape(rule.rationale)}</span>`;
@@ -231,14 +231,24 @@ function reasonJa(reason: string): string {
   return reason === "guardrail violated" ? "ガードレール違反" : reason;
 }
 
-const dayJa = (day: number | null): string => (day === null ? "月末まで未補修" : `${day + 1}日目`);
+const averageJa = (days: number, count: number): string =>
+  count === 0 ? "" : `（平均${(days / count).toFixed(1)}日）`;
 
-/** One damage whose repair day the proposal moved, labelled in words as well as colour. */
+function movesJa(shifts: RepairShifts): string {
+  return `早まる${shifts.sooner}件${averageJa(shifts.soonerDays, shifts.sooner)}・遅れる${shifts.later}件${averageJa(shifts.laterDays, shifts.later)}`;
+}
+
+/**
+ * One damage whose repair day the proposal moved, labelled in words as well as colour. Named as it
+ * was where it got repaired first; the other side says what it had become by then.
+ */
 function shiftItem(shift: RepairShift): string {
-  const label = isSooner(shift)
-    ? '<span class="ok">↑ 早まる</span>'
-    : '<span class="ng">↓ 遅れる</span>';
-  return `<li>${label} ${escape(`${CLASS[shift.damageClass].name}（${shift.damageClass}）・${road(shift)}、${shift.openedDay + 1}日目に発生（seed ${shift.seed}）: ${dayJa(shift.before)} → ${dayJa(shift.after)}`)}</li>`;
+  const sooner = isSooner(shift);
+  const first = sooner ? shift.after : shift.before;
+  const point = ({ day, damageClass }: RepairPoint): string =>
+    `${day === null ? "月末まで未補修" : `${day + 1}日目`}${damageClass === first.damageClass ? "" : `（${CLASS[damageClass].name}に悪化）`}`;
+  const label = sooner ? '<span class="ok">↑ 早まる</span>' : '<span class="ng">↓ 遅れる</span>';
+  return `<li>${label} ${escape(`${CLASS[first.damageClass].name}（${first.damageClass}）・${road(shift)}、${shift.openedDay + 1}日目に発生（seed ${shift.seed}）: ${point(shift.before)} → ${point(shift.after)}`)}</li>`;
 }
 
 function roundCards(records: ReadonlyArray<RoundRecord>): string {
@@ -254,7 +264,7 @@ function roundCards(records: ReadonlyArray<RoundRecord>): string {
             : gate.passed
               ? '<span class="muted">承認されず</span>'
               : `<span class="ng">✕ ${escape(gate.reasons.map(reasonJa).join("、"))}</span>`;
-          return `<li><details><summary><span class="mono">${escape(proposal.id)}</span> ${escape(describeWhen(proposal.when))} → 優先度${proposal.then.priority} <span class="num">${change >= 0 ? "+" : ""}${change.toFixed(1)}%</span> <span class="muted">早まる${gate.shifts.sooner}・遅れる${gate.shifts.later}</span> ${verdict}</summary><ul class="shifts">${gate.shifts.examples.map(shiftItem).join("")}</ul><p class="muted">${escape(proposal.rationale)}</p></details></li>`;
+          return `<li><details><summary><span class="mono">${escape(proposal.id)}</span> ${escape(describeWhen(proposal.when))} → 優先度${proposal.then.priority} <span class="num">${change >= 0 ? "+" : ""}${change.toFixed(1)}%</span> <span class="muted">${movesJa(gate.shifts)}</span> ${verdict}</summary><ul class="shifts">${gate.shifts.examples.map(shiftItem).join("")}</ul><p class="muted">${escape(proposal.rationale)}</p></details></li>`;
         })
         .join("");
       return `<article class="round"><h3>第${record.round}ラウンド <span class="muted">holdout リスク ${before.toFixed(2)} → ${record.holdout.riskExpected.toFixed(2)}、ルール${record.rules.length}本</span></h3><ol>${proposals || '<li class="muted">提案なし</li>'}</ol></article>`;

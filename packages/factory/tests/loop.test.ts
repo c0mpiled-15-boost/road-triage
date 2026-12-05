@@ -78,7 +78,13 @@ test("records carry the facts each decision was made on", async () => {
 
 test("the gate finds no repair shifts when the rules do not change", async () => {
   const result = await gate([config(5)], [], [], lowPrioritySkill, 0.005);
-  expect(result.shifts).toEqual({ sooner: 0, later: 0, examples: [] });
+  expect(result.shifts).toEqual({
+    sooner: 0,
+    later: 0,
+    soonerDays: 0,
+    laterDays: 0,
+    examples: [],
+  });
 });
 
 test("the gate lists damage the candidate repairs sooner and later", async () => {
@@ -96,7 +102,9 @@ test("the gate lists damage the candidate repairs sooner and later", async () =>
   expect(fixedEarlier.length).toBe(Math.min(3, shifts.sooner));
   expect(shifts.examples.slice(0, fixedEarlier.length)).toEqual(fixedEarlier);
   expect(shifts.examples.length).toBe(fixedEarlier.length + Math.min(3, shifts.later));
-  expect(fixedEarlier.some((shift) => shift.damageClass === "D40")).toBe(true);
+  expect(fixedEarlier.some((shift) => shift.after.damageClass === "D40")).toBe(true);
+  expect(shifts.soonerDays).toBeGreaterThanOrEqual(shifts.sooner);
+  expect(shifts.laterDays).toBeGreaterThanOrEqual(shifts.later);
 });
 
 test("day traces add up to the episode's metrics", async () => {
