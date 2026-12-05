@@ -1,0 +1,52 @@
+import type { Decision } from "@road-triage/domain";
+import type { SkillPort } from "@road-triage/triage";
+import { expect, test } from "vite-plus/test";
+import { runRound } from "../src/index.ts";
+import type { AnalystPort, ApprovalPort, EpisodeConfig } from "../src/index.ts";
+
+const config = (seed: number): EpisodeConfig => ({
+  days: 10,
+  crews: 1,
+  world: {
+    seed,
+    segments: 50,
+    newDamagesPerDay: 40,
+    detectionRate: 0.5,
+    duplicateRate: 0.3,
+    falsePositivesPerDay: 3,
+  },
+});
+const lowPrioritySkill: SkillPort = {
+  judge: async (cases): Promise<ReadonlyArray<Decision>> =>
+    cases.map((item) => ({
+      caseId: item.caseId,
+      priority: 10,
+      deadlineHours: 720,
+      origin: "llm",
+      ruleId: undefined,
+    })),
+};
+const potholesFirst: AnalystPort = {
+  propose: async () => [
+    {
+      id: "R001",
+      when: { damageClass: "D40" },
+      then: { priority: 90, deadlineHours: 48 },
+      origin: "loop",
+      rationale: "potholes carry the highest risk",
+    },
+  ],
+};
+const yes: ApprovalPort = { approve: async () => "auto" };
+
+test("a round gates the analyst's proposal by replay and reports on holdout seeds", async () => {
+  const report = await runRound(1, [], [config(1), config(2)], [config(900)], {
+    skill: lowPrioritySkill,
+    analyst: potholesFirst,
+    approval: yes,
+  });
+  const [only] = report.proposals;
+  expect(only?.gate.candidateRisk).toBeLessThan(only?.gate.baselineRisk ?? 0);
+  expect(only?.adopted).toBe(true);
+  expect(report.holdout.ruleDecidedRatio).toBeGreaterThan(0);
+});

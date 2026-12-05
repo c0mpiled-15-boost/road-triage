@@ -1,0 +1,17 @@
+{
+  "name": "@road-triage/factory",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@road-triage/domain": "workspace:*",
+    "@road-triage/sim": "workspace:*",
+    "@road-triage/triage": "workspace:*"
+  }
+}

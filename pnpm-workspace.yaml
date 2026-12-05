@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogMode: prefer
+
+catalog:
+  "@mastra/core": ^1.87.0
+  "@types/node": ^26.6.5
+  mastra: ^1.41.0
+  openai: ^7.71.0
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
+  zod: ^4.6.7
+overrides:
+  vite@*: "catalog:"
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - openai@7.71.0

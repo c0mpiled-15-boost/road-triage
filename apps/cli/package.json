@@ -1,0 +1,17 @@
+{
+  "name": "@road-triage/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "factory": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@road-triage/domain": "workspace:*",
+    "@road-triage/factory": "workspace:*",
+    "@road-triage/sim": "workspace:*",
+    "@road-triage/triage": "workspace:*",
+    "openai": "catalog:",
+    "zod": "^4.6.7"
+  }
+}

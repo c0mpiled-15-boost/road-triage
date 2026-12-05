@@ -1,0 +1,21 @@
+{
+  "name": "@road-triage/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "mastra dev",
+    "build": "mastra build"
+  },
+  "dependencies": {
+    "@mastra/core": "catalog:",
+    "@road-triage/domain": "workspace:*",
+    "@road-triage/factory": "workspace:*",
+    "@road-triage/sim": "workspace:*",
+    "@road-triage/triage": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "mastra": "catalog:"
+  }
+}

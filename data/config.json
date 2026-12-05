@@ -1,0 +1,29 @@
+{
+  "models": {
+    "skill": "gpt-6-luna",
+    "analyst": "gpt-6-luna"
+  },
+  "pricesUsdPerMillionTokens": {
+    "gpt-6-luna": { "input": 0.1, "output": 0.5 }
+  },
+  "objective": {
+    "risk": 1,
+    "costPerMillionYen": 0.1
+  },
+  "episode": {
+    "days": 30,
+    "crews": 2
+  },
+  "world": {
+    "segments": 200,
+    "newDamagesPerDay": 45,
+    "detectionRate": 0.5,
+    "duplicateRate": 0.4,
+    "falsePositivesPerDay": 15
+  },
+  "seeds": {
+    "improvement": [1, 2],
+    "holdout": [901, 902, 903]
+  },
+  "maxProposalsPerRound": 3
+}

@@ -1,0 +1,147 @@
+import type { CaseFacts, Decision, Detection, PeriodMetrics, Rule } from "@road-triage/domain";
+import { World, repairCost } from "@road-triage/sim";
+import type { WorldConfig } from "@road-triage/sim";
+import { dedupe, planDay, triage } from "@road-triage/triage";
+import type { SkillPort, TriageCase } from "@road-triage/triage";
+
+export interface EpisodeConfig {
+  readonly world: WorldConfig;
+  readonly days: number;
+  readonly crews: number;
+}
+
+/** What happened to one case, so the analyst can see what should have been done differently. */
+export interface CaseRecord {
+  readonly facts: CaseFacts;
+  readonly decision: Decision;
+  readonly outcome: "repaired" | "false_positive" | "open";
+  readonly ageDays: number;
+}
+
+export interface EpisodeResult {
+  readonly metrics: PeriodMetrics;
+  readonly records: ReadonlyArray<CaseRecord>;
+}
+
+/** Runs the simulator and the triage pipeline together for `days` under a fixed rule set. */
+export async function runEpisode(
+  config: EpisodeConfig,
+  rules: ReadonlyArray<Rule>,
+  skill: SkillPort,
+): Promise<EpisodeResult> {
+  const world = new World(config.world);
+  let pending: Array<Detection> = [];
+  const firstSeen = new Map<string, number>();
+  const decisions = new Map<string, Decision>();
+  const factsOf = new Map<string, CaseFacts>();
+  const closed: Array<CaseRecord> = [];
+  let risk = 0;
+  let cost = 0;
+  let violations = 0;
+  let wasted = 0;
+
+  for (let day = 0; day < config.days; day++) {
+    world.advance(day);
+    pending.push(...world.detect(day));
+    const cases = dedupe(pending);
+    const byId = new Map<string, TriageCase>(cases.map((item) => [item.id, item]));
+    const fresh: Array<CaseFacts> = [];
+    for (const item of cases) {
+      if (!firstSeen.has(item.id)) {
+        firstSeen.set(item.id, day);
+      }
+      const segment = world.segments.get(item.segmentId);
+      if (segment === undefined) {
+        continue;
+      }
+      const facts: CaseFacts = {
+        caseId: item.id,
+        segmentId: item.segmentId,
+        damageClass: item.damageClass,
+        emergencyRoute: segment.emergencyRoute,
+        nearSchool: segment.nearSchool,
+        trafficClass: segment.trafficClass,
+        confidence: item.confidence,
+        detectionCount: item.detectionIds.length,
+      };
+      factsOf.set(item.id, facts);
+      if (!decisions.has(item.id)) {
+        fresh.push(facts);
+      }
+    }
+    for (const decision of await triage(fresh, rules, skill)) {
+      decisions.set(decision.caseId, decision);
+    }
+
+    const open = cases.flatMap((item) => {
+      const decision = decisions.get(item.id);
+      return decision === undefined ? [] : [decision];
+    });
+    const chosen = planDay({
+      decisions: open,
+      crews: config.crews,
+      crewDaysOf: (caseId) => repairCost(byId.get(caseId)?.damageClass ?? "D00", false).crewDays,
+    });
+    const repairedDetections = new Set<string>();
+    for (const caseId of chosen) {
+      const item = byId.get(caseId);
+      const decision = decisions.get(caseId);
+      const facts = factsOf.get(caseId);
+      if (item === undefined || decision === undefined || facts === undefined) {
+        continue;
+      }
+      const outcome = world.repairAt(item.segmentId, item.pos, item.damageClass);
+      cost += outcome.costYen;
+      if (!outcome.repaired) {
+        wasted += 1;
+      }
+      for (const id of item.detectionIds) {
+        repairedDetections.add(id);
+      }
+      closed.push({
+        facts,
+        decision,
+        outcome: outcome.repaired ? "repaired" : "false_positive",
+        ageDays: day - (firstSeen.get(caseId) ?? day),
+      });
+    }
+    pending = pending.filter((detection) => !repairedDetections.has(detection.id));
+
+    for (const item of cases) {
+      const decision = decisions.get(item.id);
+      const age = day - (firstSeen.get(item.id) ?? day);
+      if (decision?.origin === "guardrail" && !chosen.includes(item.id) && age >= 1) {
+        violations += 1;
+      }
+    }
+    risk += world.dailyRisk();
+  }
+
+  const stillOpen: Array<CaseRecord> = [];
+  for (const item of dedupe(pending)) {
+    const decision = decisions.get(item.id);
+    const facts = factsOf.get(item.id);
+    if (decision === undefined || facts === undefined) {
+      continue;
+    }
+    stillOpen.push({
+      facts,
+      decision,
+      outcome: "open",
+      ageDays: config.days - (firstSeen.get(item.id) ?? 0),
+    });
+  }
+  const all = [...decisions.values()];
+  const byRule = all.filter((decision) => decision.origin !== "llm").length;
+  return {
+    metrics: {
+      riskExpected: risk,
+      repairCostYen: cost,
+      deadlineViolations: violations,
+      ruleDecidedRatio: all.length === 0 ? 0 : byRule / all.length,
+      llmJudgedCases: all.length - byRule,
+      wastedTrips: wasted,
+    },
+    records: [...closed, ...stillOpen],
+  };
+}
