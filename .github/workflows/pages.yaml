@@ -47,6 +47,7 @@ jobs:
           </style>
           <h1>Right of Way (road-triage)</h1>
           <p class="muted">A software factory that helps municipal road crews in Japan decide which repair comes first. Built for the c0mpiled-15 Software Factory challenge, answering the RFS <strong>AI for Local Governments</strong>.</p>
+          <p><a href="https://youtu.be/SiAPm8_lKYo"><strong>Watch the demo video on YouTube</strong></a></p>
           <h2>Try it in the browser</h2>
           <ul>
             <li><a href="docs/sandbox/">Sandbox of the live staff desk</a> — a read-only snapshot of the current app with the sample tickets: incoming reports, today’s dispatch, tickets sorted A–D, factory review, release updates, and operating conditions. Buttons do nothing here.</li>
