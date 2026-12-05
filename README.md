@@ -41,9 +41,9 @@ Each run writes `runs/<run-id>/`:
 
 A sample run (4 rounds, `--auto-approve --fresh`) is in `docs/sample-run/`. On its held-out seeds,
 expected risk fell every round, from 13.10 to 11.53 (−12%), and the share of cases decided by rules
-rose from 2.3% to 23.0%, with zero guardrail violations, for about $0.08 of API calls. That is one run
-on the simulator, not
-a measured result.
+rose from 2.3% to 23.0%, with zero guardrail violations, for about $0.08 of API calls. It used the
+analyst prompt as of commit a3d8b55; a later run with the current prompt went from 13.10 to 11.68
+(−11%). Each is one run on the simulator, not a measured result.
 
 The same round also runs as a Mastra workflow, `factory-round`: analyze → replay → approve → adopt.
 

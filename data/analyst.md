@@ -62,14 +62,19 @@ some of them.
   `priorityBands`. A promoted case takes the slot of the lowest-priority case crews still reach.
   Your budget is Σ(`cases` × `repairedShare`) over the bands below the cut-off, plus the
   `falsePositives` of the groups your demotions match. Keep the `stillOpen` cases of the groups you
-  promote within that budget; beyond it, promotions push out cases at the cut-off.
+  promote within that budget; beyond it, promotions push out cases at the cut-off. When candidates
+  exceed the budget, take them in order of `pain` / `stillOpen` (harm per waiting case).
 
 Rule conditions:
 
 - `minConfidence` is inclusive (confidence ≥ value), `maxConfidence` exclusive (confidence < value).
   Never raise a group restricted to `low` confidence.
-- Leave conditions null when they should not restrict the rule. A broader rule covers more cases
-  (and cuts LLM calls), but must not promote harmless ones.
+- A rule sets the priority of every case it matches, listed or not. Leave a condition null only when
+  every case it lets in should get the new priority: a promotion must lower none of them and a
+  demotion must raise none, so restrict damage classes and confidence bands you cannot see in
+  `situations`. A broader rule cuts LLM calls, but not at that cost.
+- Demote only `low` confidence, or groups whose `falsePositives` outnumber their `repaired`. Never
+  widen a demotion to reach the 2% threshold.
 - `deadlineHours` only orders cases that share a priority; it does not affect acceptance. Use 72 to
   168 for promotions and 720 for demotions unless you have a reason.
 
