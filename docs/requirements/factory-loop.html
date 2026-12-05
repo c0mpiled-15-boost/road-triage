@@ -261,15 +261,15 @@ li { margin: 4px 0; }
 <table>
 <thead><tr><th>手順</th><th>いまの実装</th><th>場所</th></tr></thead>
 <tbody>
-<tr><td>①〜③</td><td>シミュレーターが問い合わせ（検知）と補修の結果を作る。重複の統合・安全基準・ルール・SKILL・配班は本番と同じコード</td><td><code>packages/sim</code>、<code>packages/triage</code></td></tr>
-<tr><td>④ チケット</td><td>本体は未実装。ファクトリーはチケットを受けず、1か月分の結果をまとめて読む（図の「月1回の定期見直し」に当たる）。下書きを係長が発行する流れはモックで試せる（本体にはつながっていない）</td><td><code>mock/</code></td></tr>
-<tr><td>⑤ 仕分け</td><td>未実装。誰が A〜D を判定するか（コード・LLM・人）もまだ決めていない</td><td><a href="factory-tickets.md">factory-tickets.md</a></td></tr>
+<tr><td>①〜③</td><td>住民が送った写真つきの通報は、今日の対応の「トリアージ」で画像モデルが読み、同じ場所・同じ損傷をまとめ、最新の版で判定して出動先を選ぶ。ファクトリーが再現に使う1か月は、シミュレーターが問い合わせ（検知）と補修の結果を作る。重複の統合・安全基準・ルール・SKILL・配班は両方で同じコード。ルールに当たらない案件は、画面でもファクトリーと同じ SKILL の答え（キャッシュ）で判定する</td><td><code>apps/web/src/triage-run/</code>、<code>packages/sim</code>、<code>packages/triage</code></td></tr>
+<tr><td>④ チケット</td><td>職員のチケットは動いている。今日の対応の案件（通報から判定した案件と、シミュレーションの案件）で「この判断は違う」を押し、種別（判断への意見・結果の報告）、期待（もっと早く・もっと遅く・その他）、理由を書くと、そのときの事実（損傷・路線・通学路・交通量・確信度・判断・版）を写してチケットにする。アプリの自動起票（長待ち・見送り後の悪化・地区の偏り）と運用条件の変更（T5）は未実装</td><td><code>apps/web/src/tickets/</code>、<code>apps/cli/src/adapters/tickets.ts</code>（<code>runs/desk/tickets.json</code>）</td></tr>
+<tr><td>⑤ 仕分け</td><td>動いている。分析モデルが A〜D と職員向けの理由を書き、B にはチケットを引用したルール案で応える。機械で決める部分はコード: B なのに引用するルール案が無ければ D、引用したルールが全部再現で落ちたら再現の数字つきで D、人が採用して版が出れば「第N版で対応」、見送れば「見送り」。結果はチケットの画面に返る</td><td><code>packages/factory/src/tickets.ts</code>、<a href="factory-tickets.md">factory-tickets.md</a></td></tr>
 <tr><td>⑥ ルール案とコード</td><td>動いている。作るのは when → then のルールと、案件ごとに答えを計算する TypeScript の <code>decide(facts)</code>。factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
 <tr><td>⑦ 検査と再現</td><td>動いている。生成コードを禁止語・<code>tsc</code>・全パターンのテストで検査し、通った案を改善用の10シードで再現して、損傷ごとに早まった・遅れた日数を数える</td><td><code>apps/cli/src/adapters/code.ts</code>、<code>packages/factory/src/code-check.ts</code>、<code>packages/factory/src/gate.ts</code></td></tr>
 <tr><td>承認待ち・⑧</td><td>動いている。職員向け画面（<code>apps/web</code>）の改善案レビューで選んで採用するか、CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態は <code>runs/mastra.db</code>（LibSQL）に保存され、サーバーを再起動しても残る</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code>、<code>apps/agent/src/mastra/index.ts</code></td></tr>
 <tr><td>⑨ 版</td><td>動いている。承認のたびに版番号・承認者・適用日（翌朝）・追加と削除したルールを記録し、<code>data/rules.json</code> を最新の版から書き出す。<code>rollback &lt;版&gt;</code> か、職員向け画面の更新通知の「この版のルールに戻す」で、以前の版を新しい版として出し直す。期間を区切った版はまだ無い</td><td><code>data/releases.jsonl</code>、<code>packages/factory/src/release.ts</code>、<code>apps/web/src/desk/rollback.ts</code></td></tr>
 <tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。承認の翌朝に未補修の案件を判定し直す流れはモックで試せる</td><td><code>packages/factory/src/loop.ts</code>、<code>mock/</code></td></tr>
-<tr><td>キック</td><td>手で動かす（<code>pnpm factory</code> か Mastra Studio）</td><td><code>apps/cli</code>、<code>apps/agent</code></td></tr>
+<tr><td>キック</td><td>チケットを受け付けたとき、動いている周も承認待ちの周も無ければ、1周を自動で始める。手でも動かせる（改善案レビューのボタン、<code>pnpm factory</code>、Mastra Studio）。月1回の定期実行は未実装</td><td><code>apps/web/src/tickets/server.ts</code>、<code>apps/cli</code>、<code>apps/agent</code></td></tr>
 </tbody>
 </table>
 

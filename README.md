@@ -35,15 +35,16 @@ Factory review round
 
 ## What works today
 
-| Where                | What you can do                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resident report form | Submit a road photo, select a location, and describe the damage.                                                                                        |
-| Staff desk           | Record calls, read incoming reports, run photo triage, and see the repair order. A separate simulation view compares two rule versions on the same day. |
-| Factory review       | Start a Mastra workflow, inspect proposals that pass replay, and choose which rules to release. Pending decisions survive a server restart.             |
-| Release updates      | See what changed, who approved it, and when it takes effect. Restore an earlier rule set by issuing a new version.                                      |
-| Bilingual mock       | Try the proposed workflow for linking calls to cases, assigning crews, and turning staff feedback into a municipality-specific improvement ticket.      |
+| Where                | What you can do                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resident report form | Submit a road photo, select a location, and describe the damage.                                                                                                     |
+| Staff desk           | Record calls, read incoming reports, run photo triage, and see the repair order. A separate simulation view compares two rule versions on the same day.              |
+| Factory review       | Start a Mastra workflow, inspect proposals that pass replay, and choose which rules to release. Pending decisions survive a server restart.                          |
+| Release updates      | See what changed, who approved it, and when it takes effect. Restore an earlier rule set by issuing a new version.                                                   |
+| Tickets              | Flag a case on 今日の対応 (「この判断は違う」) or report what a crew found. Filing a ticket starts a factory round, and the verdict comes back on the チケット page. |
+| Bilingual mock       | Try the proposed workflow for linking calls to cases, assigning crews, and turning staff feedback into a municipality-specific improvement ticket.                   |
 
-The ticket workflow is a design for the next stage. For example, staff could flag a district that repeatedly gets pushed to the back of the queue. The proposed intake process distinguishes missing information, a problem with the scoring rules, a delay outside those rules, and a decision that still makes sense. Only a scoring problem goes to the analyst for a rule change. The current factory starts a review round from the desk, CLI, or Mastra Studio. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [App and factory workflow (Japanese)](docs/requirements/factory-loop.html)
+Tickets connect the desk to the factory. A ticket keeps the facts triage had when it decided: damage, road, school proximity, traffic, detection confidence, the decision, and the rule version. The analyst sorts each ticket into missing information (A), a problem with the scoring rules (B), a delay outside those rules (C), or a decision that still makes sense (D), and writes the reason for the staff member. Only a scoring problem leads to a rule change. Code enforces the rest. A B verdict that no proposed rule cites becomes D. If every rule citing a ticket fails replay, the ticket becomes D with the replay figures. When a supervisor adopts a citing rule, the ticket records the version that answered it. Tickets the app raises on its own, such as long waits or a district left behind, are still a design. A round also starts from the desk, the CLI, or Mastra Studio. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [App and factory workflow (Japanese)](docs/requirements/factory-loop.html)
 
 ## Try it
 
