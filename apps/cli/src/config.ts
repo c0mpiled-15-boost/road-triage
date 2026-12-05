@@ -31,6 +31,6 @@ export function loadConfig(): Config {
   return ConfigSchema.parse(JSON.parse(readFileSync(join(DATA_DIR, "config.json"), "utf8")));
 }
 
-export function loadSkillInstructions(): string {
-  return readFileSync(join(DATA_DIR, "skill.md"), "utf8");
+export function loadPrompt(name: "skill" | "analyst"): string {
+  return readFileSync(join(DATA_DIR, `${name}.md`), "utf8");
 }

@@ -51,15 +51,22 @@ export async function runRound(
     outcomes.push({ proposal, gate: verdict, adopted: approvedBy !== undefined });
   }
 
-  const holdoutRuns = await Promise.all(
-    holdout.map((config) => runEpisode(config, adoptedRules, deps.skill)),
-  );
   return {
     round,
     rules: adoptedRules,
-    holdout: meanMetrics(holdoutRuns.map((run) => run.metrics)),
+    holdout: await evaluate(holdout, adoptedRules, deps.skill),
     proposals: outcomes,
   };
+}
+
+/** Mean metrics over several seeds under one rule set. */
+export async function evaluate(
+  configs: ReadonlyArray<EpisodeConfig>,
+  rules: ReadonlyArray<Rule>,
+  skill: SkillPort,
+): Promise<PeriodMetrics> {
+  const runs = await Promise.all(configs.map((config) => runEpisode(config, rules, skill)));
+  return meanMetrics(runs.map((run) => run.metrics));
 }
 
 function meanMetrics(runs: ReadonlyArray<PeriodMetrics>): PeriodMetrics {

@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "id": "R002",
+    "when": {
+      "damageClass": "D00",
+      "minTrafficClass": 2,
+      "minConfidence": 0.5
+    },
+    "then": {
+      "priority": 70,
+      "deadlineHours": 7
+    },
+    "origin": "loop",
+    "rationale": "High-traffic longitudinal cracks waited too long: traffic-2 high-confidence had 65/65 still open after 20.05 days (pain 2,606), and traffic-3 high-confidence had 32/32 still open after 20.63 days (pain 1,980). The confidence floor avoids raising the low-confidence detections.",
+    "approvedBy": "auto"
+  }
+]
