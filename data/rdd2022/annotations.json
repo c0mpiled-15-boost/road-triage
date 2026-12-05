@@ -1,0 +1,66 @@
+[
+  {
+    "damageClass": "D00",
+    "file": "Japan_007216.jpg",
+    "source": "RDD2022/Japan/train/images/Japan_007216.jpg",
+    "width": 600,
+    "height": 600,
+    "boxes": [
+      {
+        "damageClass": "D00",
+        "xmin": 25,
+        "ymin": 420,
+        "xmax": 157,
+        "ymax": 600
+      }
+    ]
+  },
+  {
+    "damageClass": "D10",
+    "file": "Japan_005125.jpg",
+    "source": "RDD2022/Japan/train/images/Japan_005125.jpg",
+    "width": 600,
+    "height": 600,
+    "boxes": [
+      {
+        "damageClass": "D10",
+        "xmin": 1,
+        "ymin": 460,
+        "xmax": 554,
+        "ymax": 507
+      }
+    ]
+  },
+  {
+    "damageClass": "D20",
+    "file": "Japan_000036.jpg",
+    "source": "RDD2022/Japan/train/images/Japan_000036.jpg",
+    "width": 600,
+    "height": 600,
+    "boxes": [
+      {
+        "damageClass": "D20",
+        "xmin": 294,
+        "ymin": 310,
+        "xmax": 555,
+        "ymax": 600
+      }
+    ]
+  },
+  {
+    "damageClass": "D40",
+    "file": "Japan_001420.jpg",
+    "source": "RDD2022/Japan/train/images/Japan_001420.jpg",
+    "width": 540,
+    "height": 540,
+    "boxes": [
+      {
+        "damageClass": "D40",
+        "xmin": 168,
+        "ymin": 387,
+        "xmax": 295,
+        "ymax": 479
+      }
+    ]
+  }
+]

@@ -6,7 +6,7 @@ import { expect, test } from "vite-plus/test";
  * The repository is TypeScript only. Data and docs formats the toolchain needs are allowed;
  * any other programming language (js, mjs, cjs, py, sh, css, ...) fails this test.
  */
-const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".json", ".yaml", ".md"]);
+const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".json", ".yaml", ".md", ".jpg"]);
 const ALLOWED_FILES = new Set([".gitignore", ".env", ".env.example"]);
 const SKIPPED_DIRS = new Set([
   "node_modules",
