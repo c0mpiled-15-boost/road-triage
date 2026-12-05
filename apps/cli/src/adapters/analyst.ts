@@ -116,6 +116,7 @@ export class LlmAnalyst implements AnalystPort {
   private readonly model: string;
   private readonly instructions: string;
   private readonly maxProposals: number;
+  private readonly conditions: string;
   private nextNumber: number;
 
   constructor(options: {
@@ -125,11 +126,14 @@ export class LlmAnalyst implements AnalystPort {
     maxProposals: number;
     minImprovement: number;
     existingRules: ReadonlyArray<Rule>;
+    /** Operating conditions the round plans for, stated in the task (see describeConditions). */
+    conditions?: string;
   }) {
     this.llm = options.llm;
     this.model = options.model;
     this.instructions = `${options.instructions}\n\n${analystContract(options.minImprovement)}\n`;
     this.maxProposals = options.maxProposals;
+    this.conditions = options.conditions === undefined ? "" : ` ${options.conditions}`;
     this.nextNumber = Math.max(0, ...options.existingRules.map(ruleNumber)) + 1;
   }
 
@@ -142,9 +146,10 @@ export class LlmAnalyst implements AnalystPort {
       schema: ProposalsSchema,
       input: JSON.stringify({
         task:
-          input.tickets.length === 0
+          (input.tickets.length === 0
             ? `Propose at most ${this.maxProposals} new rules.`
-            : `Propose at most ${this.maxProposals} new rules, and classify every ticket.`,
+            : `Propose at most ${this.maxProposals} new rules, and classify every ticket.`) +
+          this.conditions,
         rules: input.rules.map(({ id, when, then, rationale, code }) => ({
           id,
           when,

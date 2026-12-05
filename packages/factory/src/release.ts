@@ -1,6 +1,10 @@
 import type { Rule } from "@road-triage/domain";
 
-/** One published rule set. The app judges with the newest release whose effectiveFrom has come. */
+/**
+ * One published rule set. The app judges with the newest release in force (see releaseInForce): an
+ * ordinary release from its approval on, a period release only between effectiveFrom and
+ * effectiveUntil.
+ */
 export interface Release {
   readonly version: number;
   /** ISO timestamp of the approval. */
@@ -13,6 +17,10 @@ export interface Release {
   readonly removed: ReadonlyArray<string>;
   /** The earlier version this release restores, or null. */
   readonly rollbackTo: number | null;
+  /** YYYY-MM-DD, last day of a period release (e.g. a thaw with fewer crews); absent otherwise. */
+  readonly effectiveUntil?: string;
+  /** The ordinary version a period release was built on and falls back to (null: no rules). */
+  readonly revertTo?: number | null;
   readonly rules: ReadonlyArray<Rule>;
 }
 
@@ -37,6 +45,7 @@ function next(
   rules: ReadonlyArray<Rule>,
   approval: ReleaseApproval,
   rollbackTo: number | null,
+  period?: Pick<Release, "effectiveUntil" | "revertTo">,
 ): Release | undefined {
   const latest = history.at(-1);
   const before = latest?.rules ?? [];
@@ -51,6 +60,7 @@ function next(
     added: [...has].filter((id) => !had.has(id)),
     removed: [...had].filter((id) => !has.has(id)),
     rollbackTo,
+    ...period,
     rules,
   };
 }
@@ -78,4 +88,37 @@ export function rollback(
     throw new Error(`no release v${version}`);
   }
   return next(history, target.rules, approval, version);
+}
+
+const isPeriod = (entry: Release): boolean => entry.effectiveUntil !== undefined;
+
+/**
+ * A release of `rules` for a limited period: effectiveFrom..effectiveUntil (YYYY-MM-DD, both
+ * included). Outside it the ordinary releases apply again; revertTo names the newest of them now.
+ */
+export function periodRelease(
+  history: ReadonlyArray<Release>,
+  rules: ReadonlyArray<Rule>,
+  approval: ReleaseApproval,
+  effectiveUntil: string,
+): Release | undefined {
+  const revertTo = history.findLast((entry) => !isPeriod(entry))?.version ?? null;
+  return next(history, rules, approval, null, { effectiveUntil, revertTo });
+}
+
+/**
+ * The release that decides on `date` (YYYY-MM-DD): the newest one that applies then. An ordinary
+ * release applies from its approval on (the desk previews it before its effectiveFrom morning); a
+ * period release only inside its period. So a period release gives way when it ends, and a later
+ * ordinary release (or rollback) supersedes it.
+ */
+export function releaseInForce(
+  releases: ReadonlyArray<Release>,
+  date: string,
+): Release | undefined {
+  return releases.findLast(
+    (entry) =>
+      entry.effectiveUntil === undefined ||
+      (entry.effectiveFrom <= date && date <= entry.effectiveUntil),
+  );
 }

@@ -1,6 +1,6 @@
 import type { Rule } from "@road-triage/domain";
 import { expect, test } from "vite-plus/test";
-import { release, rollback } from "../src/index.ts";
+import { periodRelease, release, releaseInForce, rollback } from "../src/index.ts";
 import type { Release, ReleaseApproval } from "../src/index.ts";
 
 const rule = (id: string, priority: number): Rule => ({
@@ -76,4 +76,60 @@ test("rolling back to the rules in force does nothing, to an unknown version fai
   const history = threeReleases();
   expect(rollback(history, 3, approval(4))).toBeUndefined();
   expect(() => rollback(history, 9, approval(4))).toThrow("no release v9");
+});
+
+/** v1..v3 as above, then v4: v3's rules plus a thaw rule for 3/1..3/14. */
+function withThaw(): Array<Release> {
+  const history = threeReleases();
+  const thaw = periodRelease(
+    history,
+    [rule("R2", 60), rule("S1", 90)],
+    { releasedAt: "2027-02-27T09:00:00.000Z", effectiveFrom: "2027-03-01", approvedBy: "human" },
+    "2027-03-14",
+  );
+  if (thaw !== undefined) {
+    history.push(thaw);
+  }
+  return history;
+}
+
+test("a period release records its last day and the ordinary version it falls back to", () => {
+  expect(withThaw()[3]).toMatchObject({
+    version: 4,
+    effectiveFrom: "2027-03-01",
+    effectiveUntil: "2027-03-14",
+    revertTo: 3,
+    added: ["S1"],
+    removed: [],
+  });
+});
+
+test("a period release decides only inside its period, then the ordinary release returns", () => {
+  const history = withThaw();
+  expect(releaseInForce(history, "2027-02-28")?.version).toBe(3);
+  expect(releaseInForce(history, "2027-03-01")?.version).toBe(4);
+  expect(releaseInForce(history, "2027-03-14")?.version).toBe(4);
+  expect(releaseInForce(history, "2027-03-15")?.version).toBe(3);
+  expect(releaseInForce([], "2027-03-01")).toBeUndefined();
+});
+
+test("an ordinary release after a period release supersedes it, inside the period and after", () => {
+  const history = withThaw();
+  const later = release(history, [rule("R2", 60), rule("R5", 70)], {
+    releasedAt: "2027-03-05T09:00:00.000Z",
+    effectiveFrom: "2027-03-06",
+    approvedBy: "human",
+  });
+  expect(later).toMatchObject({ version: 5, added: ["R5"], removed: ["S1"] });
+  if (later !== undefined) {
+    history.push(later);
+  }
+  expect(releaseInForce(history, "2027-03-07")?.version).toBe(5);
+  expect(releaseInForce(history, "2027-03-20")?.version).toBe(5);
+});
+
+test("a release without the period fields, as older lines are stored, is ordinary", () => {
+  const history = threeReleases();
+  expect(history[2]).not.toHaveProperty("effectiveUntil");
+  expect(releaseInForce(history, "2000-01-01")?.version).toBe(3);
 });

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { followUp } from "../rounds.ts";
 
 const {
+  ConditionsSchema,
   GateResultSchema,
   Llm,
   LlmAnalyst,
@@ -25,12 +26,14 @@ const {
   loadReleases,
   loadRules,
   openTickets,
+  releasePeriodRules,
   releaseRules,
   updateTickets,
   withCode,
 } = cli;
 const { allSituations } = domain;
 const { afterDecision, afterReplay, evaluate, propose, review, verdicts } = factory;
+const { describeConditions, underConditions } = factory;
 
 interface Factory {
   readonly config: cli.Config;
@@ -61,6 +64,19 @@ function getFactory(): Promise<Factory> {
   return factorySession;
 }
 
+/** A round starts with no input, or with the operating conditions a section chief entered. */
+const RoundInputSchema = z.object({ conditions: ConditionsSchema.optional() });
+
+/** The seeds' episodes, under the round's operating conditions when it has some. */
+function episodesUnder(
+  config: cli.Config,
+  seeds: ReadonlyArray<number>,
+  conditions: factory.OperatingConditions | undefined,
+) {
+  const episodes = episodesOf(config, seeds);
+  return conditions === undefined ? episodes : underConditions(episodes, conditions);
+}
+
 const ProposalSchema = RuleSchema.omit({ approvedBy: true });
 const ReviewSchema = z.object({ proposal: ProposalSchema, gate: GateResultSchema });
 const VerdictSchema = z.object({
@@ -79,15 +95,15 @@ const plainUpdate = (update: factory.TicketUpdate) => ({ ...update, ruleIds: [..
 const analyze = createStep({
   id: "analyze",
   description:
-    "Simulate a month under the rules in data/rules.json, raise the app's own tickets from it (long waits, cracks that became potholes); the analyst model proposes new rules and classifies the open tickets (A–D).",
-  inputSchema: z.object({}),
+    "Simulate a month under the rules in data/rules.json (and the operating conditions, if any), raise the app's own tickets from it (long waits, cracks that became potholes); the analyst model proposes new rules and classifies the open tickets (A–D).",
+  inputSchema: RoundInputSchema,
   outputSchema: z.object({
     rules: z.array(RuleSchema),
     proposals: z.array(ProposalSchema),
     verdicts: z.array(VerdictSchema),
     seen: z.array(z.number()).describe("Ids of the open tickets this round read"),
   }),
-  execute: async () => {
+  execute: async ({ inputData }) => {
     const { config, llm, skill } = await getFactory();
     const rules = loadRules();
     const analyst = new LlmAnalyst({
@@ -97,13 +113,14 @@ const analyze = createStep({
       maxProposals: config.maxProposalsPerRound,
       minImprovement: config.minRiskImprovement,
       existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
+      conditions: inputData.conditions && describeConditions(inputData.conditions),
     });
     const answer = await propose(
       {
         rules,
         history: [],
         tickets: openTickets(),
-        improvement: episodesOf(config, config.seeds.improvement),
+        improvement: episodesUnder(config, config.seeds.improvement, inputData.conditions),
       },
       // The app raises its own tickets (long waits, cracks that became potholes) from the month.
       { skill, analyst, appTickets: cli.appTicketStore() },
@@ -128,15 +145,16 @@ const replay = createStep({
     reviews: z.array(ReviewSchema),
     tickets: z.array(TicketUpdateSchema),
   }),
-  execute: async ({ inputData }) => {
+  execute: async ({ inputData, ...step }) => {
     const { config, skill } = await getFactory();
+    const { conditions } = RoundInputSchema.parse(step.getInitData());
     const { outcomes } = await review(
       {
         round: 1,
         // Step outputs are data: compile generated code again from its source.
         rules: inputData.rules.map(withCode),
         proposals: inputData.proposals.map(withCode),
-        improvement: episodesOf(config, config.seeds.improvement),
+        improvement: episodesUnder(config, config.seeds.improvement, conditions),
         minImprovement: config.minRiskImprovement,
       },
       { skill, approval: { approve: async () => "auto" } },
@@ -261,7 +279,8 @@ const adopt = createStep({
   execute: async (params) => {
     const { inputData, mastra, runId } = params;
     const { config, skill } = await getFactory();
-    const holdout = episodesOf(config, config.seeds.holdout);
+    const { conditions } = RoundInputSchema.parse(params.getInitData());
+    const holdout = episodesUnder(config, config.seeds.holdout, conditions);
     const inForce = inputData.rules.map(withCode);
     const rules: ReadonlyArray<domain.Rule> = [
       ...inForce,
@@ -269,7 +288,12 @@ const adopt = createStep({
         withCode({ ...proposal, approvedBy: "human" as const }),
       ),
     ];
-    const released = inputData.approved.length > 0 ? releaseRules(rules, "human") : undefined;
+    const released =
+      inputData.approved.length === 0
+        ? undefined
+        : conditions === undefined
+          ? releaseRules(rules, "human")
+          : releasePeriodRules(rules, conditions);
     const tickets = afterDecision(
       inputData.tickets,
       inputData.approved.map(({ id }) => id),
@@ -305,7 +329,7 @@ export const factoryRound = createWorkflow({
   id: "factory-round",
   description:
     "Compile triage judgements into rules: the analyst proposes, the replay gate filters, a person approves, the approved rules are released as a new version.",
-  inputSchema: z.object({}),
+  inputSchema: RoundInputSchema,
   outputSchema: adopt.outputSchema,
 })
   .then(analyze)

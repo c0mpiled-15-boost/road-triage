@@ -9,8 +9,14 @@ import {
 import { join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
 import type { PeriodMetrics, Rule, RuleCode } from "@road-triage/domain";
-import { release, rollback } from "@road-triage/factory";
-import type { GateResult, ProposalOutcome, Release, ReleaseApproval } from "@road-triage/factory";
+import { periodRelease, release, rollback } from "@road-triage/factory";
+import type {
+  GateResult,
+  OperatingConditions,
+  ProposalOutcome,
+  Release,
+  ReleaseApproval,
+} from "@road-triage/factory";
 import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
 import { compileRuleCode } from "./code.ts";
@@ -61,6 +67,9 @@ const ReleaseSchema = z.object({
   added: z.array(z.string()),
   removed: z.array(z.string()),
   rollbackTo: z.number().nullable(),
+  // Period releases only; older lines have neither.
+  effectiveUntil: z.string().optional(),
+  revertTo: z.number().nullable().optional(),
   rules: z.array(RunnableRuleSchema),
 }) satisfies z.ZodType<Release>;
 
@@ -102,6 +111,22 @@ export function releaseRules(
   approvedBy: "human" | "auto",
 ): Release | undefined {
   return publish(release(loadReleases(), rules, approvedNow(approvedBy)));
+}
+
+/**
+ * Records `rules` as a release for the conditions' period only. data/rules.json keeps the ordinary
+ * rules, which the factory builds on and the app returns to when the period ends.
+ */
+export function releasePeriodRules(
+  rules: ReadonlyArray<Rule>,
+  conditions: OperatingConditions,
+): Release | undefined {
+  const approval = { ...approvedNow("human"), effectiveFrom: conditions.from };
+  const entry = periodRelease(loadReleases(), rules, approval, conditions.until);
+  if (entry !== undefined) {
+    appendFileSync(RELEASES_FILE, `${JSON.stringify(entry)}\n`);
+  }
+  return entry;
 }
 
 /** Puts an earlier version's rules back in force as a new release; undefined if already in force. */
