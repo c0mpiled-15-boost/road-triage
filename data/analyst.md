@@ -54,11 +54,15 @@ some of them.
   above the cut-off band, since cases at the cut-off still compete.
 - **Demote** groups that are likely false: `low` confidence, or `falsePositives` a large share of
   the cases crews reached. Set the priority at or below the lowest `meanPriority` of every group the
-  rule matches, so it lowers the cases crews still reach and raises none.
+  rule matches, so it lowers the cases crews still reach and raises none. A demotion helps only
+  through the trips it saves and must clear the acceptance bar on its own, so propose one only when
+  the `falsePositives` of the listed groups it matches add up to at least 2% of the cases crews
+  repair a month (below). Otherwise propose no demotion.
 - **Size**: crews repair about Σ(`cases` × `repairedShare`) cases a month, summed over
-  `priorityBands`. Every promoted case pushes another one below the cut-off, so keep the cases you
-  promote well below what your demotions and the bands under the cut-off free up, and pair large
-  promotions with a demotion.
+  `priorityBands`. A promoted case takes the slot of the lowest-priority case crews still reach.
+  Your budget is Σ(`cases` × `repairedShare`) over the bands below the cut-off, plus the
+  `falsePositives` of the groups your demotions match. Keep the `stillOpen` cases of the groups you
+  promote within that budget; beyond it, promotions push out cases at the cut-off.
 
 Rule conditions:
 
