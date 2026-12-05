@@ -113,6 +113,12 @@ function tile(label: string, from: string, to: string, note: string): string {
   return `<div class="tile"><div class="tile-label">${escape(label)}</div><div class="tile-value">${escape(to)}</div><div class="tile-note">from ${escape(from)} · ${escape(note)}</div></div>`;
 }
 
+/** Generated code, folded under the rule's conditions, for rules that compute their answer. */
+const codeOf = (rule: { readonly code?: { readonly source: string } }): string =>
+  rule.code === undefined
+    ? ""
+    : `<details><summary>computed by code</summary><pre class="mono">${escape(rule.code.source.trim())}</pre></details>`;
+
 function adoptedRuleRows(records: ReadonlyArray<RoundRecord>): string {
   return records
     .flatMap((record) =>
@@ -121,7 +127,7 @@ function adoptedRuleRows(records: ReadonlyArray<RoundRecord>): string {
         .map(({ proposal, gate }) => {
           const final: Rule | undefined = record.rules.find((rule) => rule.id === proposal.id);
           const change = (1 - gate.candidateRisk / gate.baselineRisk) * 100;
-          return `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))}</td><td class="num">${proposal.then.priority}</td><td class="num">${proposal.then.deadlineHours}h</td><td>${escape(proposal.rationale)}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}<br><span class="muted">−${change.toFixed(1)}%, ${gate.candidateViolations} violations<br>${escape(describeShiftCounts(gate.shifts))}</span></td><td>${escape(final?.approvedBy ?? "")}</td></tr>`;
+          return `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))}${codeOf(proposal)}</td><td class="num">${proposal.then.priority}</td><td class="num">${proposal.then.deadlineHours}h</td><td>${escape(proposal.rationale)}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}<br><span class="muted">−${change.toFixed(1)}%, ${gate.candidateViolations} violations<br>${escape(describeShiftCounts(gate.shifts))}</span></td><td>${escape(final?.approvedBy ?? "")}</td></tr>`;
         }),
     )
     .join("");
@@ -134,7 +140,7 @@ function rejectedRows(records: ReadonlyArray<RoundRecord>): string {
         .filter((item) => !item.adopted)
         .map(
           ({ proposal, gate }) =>
-            `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))} → ${proposal.then.priority}, ${proposal.then.deadlineHours}h</td><td>${escape(gate.passed ? "declined by reviewer" : gate.reasons.join(", "))}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}</td></tr>`,
+            `<tr><td>R${record.round}</td><td class="mono">${escape(proposal.id)}</td><td>${escape(describeWhen(proposal.when))} → ${proposal.then.priority}, ${proposal.then.deadlineHours}h${codeOf(proposal)}</td><td>${escape(gate.passed ? "declined by reviewer" : gate.reasons.join(", "))}</td><td class="num">${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}</td></tr>`,
         ),
     )
     .join("");
@@ -232,6 +238,7 @@ th { text-align: left; color: var(--text-secondary); font-weight: 500; border-bo
 td { border-bottom: 1px solid var(--grid); padding: 8px; vertical-align: top; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mono { font-family: ui-monospace, Menlo, monospace; }
+pre.mono { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; }
 .note { margin-top: 40px; color: var(--text-secondary); font-size: 13px; }
 </style>
 </head>

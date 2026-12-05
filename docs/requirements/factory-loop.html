@@ -69,7 +69,7 @@ li { margin: 4px 0; }
 <div class="figure">
 <svg viewBox="0 0 1000 930" role="img" aria-labelledby="loop-title loop-desc">
 <title id="loop-title">アプリとファクトリーのループ</title>
-<desc id="loop-desc">アプリは ① 問い合わせを受け、② 今の版で判定し、③ 対応表を作って補修に回る。うまくいかなかったとき ④ チケットを起こし、ファクトリーへ渡す。ファクトリーは ⑤ 原因を仕分け、重みの問題のときだけ ⑥ ルール案を作り、⑦ 同じ1か月を再現して比べ、合格した案を持って承認待ちで止まる。アプリで ⑧ 係長が採否を決めると、ファクトリーは ⑨ 新しい版を出し、アプリは ⑩ 翌朝から版を切り替えて、以後の ② の判定に使う。</desc>
+<desc id="loop-desc">アプリは ① 問い合わせを受け、② 今の版で判定し、③ 対応表を作って補修に回る。うまくいかなかったとき ④ チケットを起こし、ファクトリーへ渡す。ファクトリーは ⑤ 原因を仕分け、重みの問題のときだけ ⑥ ルール案とコードを作り、⑦ コードを検査してから同じ1か月を再現して比べ、合格した案を持って承認待ちで止まる。アプリで ⑧ 係長が採否を決めると、ファクトリーは ⑨ 新しい版を出し、アプリは ⑩ 翌朝から版を切り替えて、以後の ② の判定に使う。</desc>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker>
 </defs>
@@ -155,16 +155,16 @@ li { margin: 4px 0; }
 
 <!-- ⑥ -->
 <rect class="box" x="560" y="500" width="380" height="84" rx="10"/>
-<text class="step-title" x="576" y="530">⑥ ルール案を作る</text>
-<text class="step-body" x="576" y="554">分析役の LLM が、状況ごとの結果の表と</text>
-<text class="step-body" x="576" y="572">過去の提案の再現結果を読んで、案を作る。</text>
+<text class="step-title" x="576" y="530">⑥ ルール案とコードを作る</text>
+<text class="step-body" x="576" y="554">分析役の LLM が結果の表と過去の再現結果を読み、</text>
+<text class="step-body" x="576" y="572">ルールと、案件ごとに答えを計算する TS を書く。</text>
 <rect class="pill" x="878" y="514" width="50" height="20" rx="10"/><circle class="sw llm" cx="889" cy="524" r="4.5"/><text class="pill-text" x="898" y="528">LLM</text>
 
 <!-- ⑦ -->
 <rect class="box" x="560" y="604" width="380" height="84" rx="10"/>
-<text class="step-title" x="576" y="634">⑦ 同じ1か月を再現して比べる</text>
-<text class="step-body" x="576" y="658">案の有無で同じ1か月を再現し、早まる案件と</text>
-<text class="step-body" x="576" y="676">遅れる案件を数える。悪化・安全基準違反は棄却。</text>
+<text class="step-title" x="576" y="634">⑦ 検査して、同じ1か月で比べる</text>
+<text class="step-body" x="576" y="658">コードは禁止語・tsc・2,160通りのテスト。通れば</text>
+<text class="step-body" x="576" y="676">案の有無で再現。リスク悪化・安全基準違反は棄却。</text>
 <rect class="pill" x="866" y="618" width="62" height="20" rx="10"/><circle class="sw code" cx="877" cy="628" r="4.5"/><text class="pill-text" x="886" y="632">コード</text>
 
 <!-- waiting for approval -->
@@ -241,8 +241,8 @@ li { margin: 4px 0; }
 <ul>
 <li><b>② 毎日の判定では呼ばない。</b>SKILL（<code>gpt-6-luna</code>）は、損傷の種類・緊急輸送道路・学校・交通量・確信度の帯の144通りを、1回のリクエストでまとめて判断し、その表を版に含めます。毎日の判定は表を引くだけなので、同じ案件を何度判定しても結果は同じです。</li>
 <li><b>④ 自由記述のフィードバック。</b>LLM が原文から対象・期待・理由を起こし、書いた職員が確かめてからチケットにします。</li>
-<li><b>⑥ ルール案。</b>分析役（<code>gpt-6.2-sol</code>）が、コードが集計した表（状況ごとの結果、優先度の帯ごとの補修率、過去の提案とその再現結果）を読んで案を作ります。</li>
-<li><b>⑦ の再現と、② の安全基準は固定のコードです。</b>案を作る側が、合否の基準を書き換えられないようにするためです。ファクトリーが作るのはルールだけで、ゲート・安全基準・構成の lint は人が書いて変えます。</li>
+<li><b>⑥ ルール案とコード。</b>分析役（<code>gpt-6.2-sol</code>）が、コードが集計した表（状況ごとの結果、優先度の帯ごとの補修率、過去の提案とその再現結果）を読んで案を作ります。固定の優先度1つでは足りないグループには、TypeScript の <code>function decide(facts)</code> を書き、検知回数・交通量・確信度などから案件ごとに優先度と期限を計算させます。採用されたコードは、② の判定で LLM を呼ばずに機械的に動きます。</li>
+<li><b>⑦ の検査と再現、② の安全基準は固定のコードです。</b>案を作る側が、合否の基準を書き換えられないようにするためです。生成コードは、モジュール・時計・乱数・ループなどの禁止語の検査、<code>tsc</code>（strict）の型検査、ルールが当たる全パターン（最大2,160通り）でのテスト（例外なし・同じ入力に同じ答え・範囲内）を通ってから再現にかけます。実行は空の <code>node:vm</code> の中で、事実の凍結した写しだけを渡します。ファクトリーが作るのはルールとそのコードだけで、ゲート・安全基準・構成の lint は人が書いて変えます。</li>
 </ul>
 
 <h2>アプリとファクトリーの受け渡し</h2>
@@ -264,8 +264,8 @@ li { margin: 4px 0; }
 <tr><td>①〜③</td><td>シミュレーターが問い合わせ（検知）と補修の結果を作る。重複の統合・安全基準・ルール・SKILL・配班は本番と同じコード</td><td><code>packages/sim</code>、<code>packages/triage</code></td></tr>
 <tr><td>④ チケット</td><td>本体は未実装。ファクトリーはチケットを受けず、1か月分の結果をまとめて読む（図の「月1回の定期見直し」に当たる）。下書きを係長が発行する流れはモックで試せる（本体にはつながっていない）</td><td><code>mock/</code></td></tr>
 <tr><td>⑤ 仕分け</td><td>未実装。誰が A〜D を判定するか（コード・LLM・人）もまだ決めていない</td><td><a href="factory-tickets.md">factory-tickets.md</a></td></tr>
-<tr><td>⑥ ルール案</td><td>動いている。ただし作るのは when → then のルールの追加で、factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
-<tr><td>⑦ 再現</td><td>動いている。改善用の10シードで案の有無を比べ、損傷ごとに早まった・遅れた日数を数える</td><td><code>packages/factory/src/gate.ts</code></td></tr>
+<tr><td>⑥ ルール案とコード</td><td>動いている。作るのは when → then のルールと、案件ごとに答えを計算する TypeScript の <code>decide(facts)</code>。factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
+<tr><td>⑦ 検査と再現</td><td>動いている。生成コードを禁止語・<code>tsc</code>・全パターンのテストで検査し、通った案を改善用の10シードで再現して、損傷ごとに早まった・遅れた日数を数える</td><td><code>apps/cli/src/adapters/code.ts</code>、<code>packages/factory/src/code-check.ts</code>、<code>packages/factory/src/gate.ts</code></td></tr>
 <tr><td>承認待ち・⑧</td><td>動いている。CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態はメモリ上だけで、サーバーを止めると消える</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code></td></tr>
 <tr><td>⑨ 版</td><td>動いている。承認のたびに版番号・承認者・適用日（翌朝）・追加と削除したルールを記録し、<code>data/rules.json</code> を最新の版から書き出す。<code>rollback &lt;版&gt;</code> で以前の版を新しい版として出し直す。期間を区切った版はまだ無い</td><td><code>data/releases.jsonl</code>、<code>packages/factory/src/release.ts</code></td></tr>
 <tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。承認の翌朝に未補修の案件を判定し直す流れはモックで試せる</td><td><code>packages/factory/src/loop.ts</code>、<code>mock/</code></td></tr>

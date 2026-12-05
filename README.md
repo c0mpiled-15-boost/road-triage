@@ -111,13 +111,24 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
    likely level. Answers are cached, so replays are deterministic.
 2. **Analyst** (`gpt-6.2-sol`, Responses API structured outputs, zod-validated): reads tables the
    code aggregates (outcomes per situation, repair rate per priority band, earlier proposals and their
-   replay results) and proposes up to five `when → then` rules with a rationale.
-3. **Gate** (code, not a model): replays the same ten improvement seeds with and without the rule.
+   replay results) and proposes up to five `when → then` rules with a rationale. At least one a
+   round carries code: a TypeScript `function decide(facts)` that computes the priority and
+   deadline case by case (by detection count, traffic and confidence together, say) where one fixed
+   `then` cannot fit the group.
+3. **Gate** (code, not a model): checks generated code before it ever runs in a replay. The source
+   may not use modules, host objects, clocks, randomness or loops; `tsc` type-checks it in strict
+   mode against `CaseFacts`; then it runs on every kind of case its rule matches (up to 2,160) and
+   must not throw, must give the same answer twice and must stay in range. It runs in an empty
+   `node:vm` context that sees only a frozen copy of the facts and answers as JSON. Code that fails
+   is rejected with the reason (`apps/cli/src/adapters/code.ts`,
+   `packages/factory/src/code-check.ts`). The gate then replays the same ten improvement seeds
+   with and without the rule.
    It passes only if expected risk drops by at least 0.5% and the emergency-route pothole guardrail
    (24 h) is never violated. It also compares the two replays damage by damage (the seed fixes
    which damage appears, whatever the rules) and counts the damage repaired sooner and later, with
    the moves that put the most risk at stake as examples.
-4. **Approval**: `y/N` in the terminal, or `--auto-approve`. The reviewer sees the risk change and
+4. **Approval**: `y/N` in the terminal, or `--auto-approve`. The reviewer reads the code, if any,
+   and sees the risk change and
    who gets fixed sooner and who waits longer, e.g.
    `later  transverse crack (D10), near a school, traffic class 2, appeared day 16 (seed 1): repaired day 17 → day 30, a pothole (D40) by then`.
 5. **Release**: the rules in force after an approval become the next version in
