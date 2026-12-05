@@ -55,6 +55,19 @@ export const ReplicateSchema = z.object({
   riskBefore: z.number(),
   riskAfter: z.number(),
   cutPercent: z.number(),
+  /** What the analyst proposed and what the gate said, for auditing failure modes. */
+  details: z
+    .array(
+      z.object({
+        when: z.record(z.string(), z.unknown()),
+        priority: z.number(),
+        code: z.string().nullable(),
+        adopted: z.boolean(),
+        reasons: z.array(z.string()),
+        riskChangePercent: z.number(),
+      }),
+    )
+    .optional(),
 });
 export type Replicate = z.infer<typeof ReplicateSchema>;
 
@@ -183,6 +196,14 @@ async function runReplicate(
     riskBefore: before.riskExpected,
     riskAfter: report.holdout.riskExpected,
     cutPercent: (1 - report.holdout.riskExpected / before.riskExpected) * 100,
+    details: report.proposals.map(({ proposal, gate, adopted }) => ({
+      when: { ...proposal.when },
+      priority: proposal.then.priority,
+      code: proposal.code?.source ?? null,
+      adopted,
+      reasons: [...gate.reasons],
+      riskChangePercent: (gate.candidateRisk / gate.baselineRisk - 1) * 100,
+    })),
   };
   appendFileSync(outFile, `${JSON.stringify(result)}\n`);
 }
