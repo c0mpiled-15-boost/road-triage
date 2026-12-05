@@ -97,6 +97,43 @@ function storeChange(track:'prompt'|'ui',value:Change){
 }
 const sourceBase='https://github.com/c0mpiled-15-boost/road-triage/blob/ae46e6fb57d0f278f750f7cefdebe00163c6f41da8afdd10de332f5aafd4d725/'
 function src(path:string){return '<a href="'+sourceBase+path+'">'+path+'</a>'}
+type DayCase={damage:string;road:string;confidence:string;source:string;priority:string;hours:string;outcome:string}
+type RoadImage={file:string;damageClass:string;width:number;height:number;src:string;boxes:{xmin:number;ymin:number;xmax:number;ymax:number}[]}
+declare const recordedDay:{day:string;seed:string;detections:string;dayCases:DayCase[];comparison:number[][];photos:RoadImage[];config:{models:{skill:string};minRiskImprovement:number}}
+const damageNames:Record<string,string>={D00:'縦ひび割れ',D10:'横ひび割れ',D20:'亀甲状ひび割れ',D40:'ポットホール'}
+let visibleDayCases=6
+function renderDay(){
+  const {day,seed,detections,dayCases,comparison,photos,config}=recordedDay
+  const after=comparison[1],before=comparison[0]
+  const count=(origin:string)=>dayCases.filter(c=>c.source===origin).length
+  const rules=dayCases.filter(c=>/^R\d+$/.test(c.source)).length
+  const proposals=runSamples.flatMap(r=>r.proposals)
+  const mode=location.hash.split('/')[1]==='factory'?'factory':'daily'
+  const tabs='<nav class="trace-tabs" aria-label="記録の種類"><a href="#day" '+(mode==='daily'?'aria-current="page"':'')+'>毎日の判定</a><a href="#day/factory" '+(mode==='factory'?'aria-current="page"':'')+'>改善ラウンド</a></nav>'
+  const metrics=(values:[string,string|number][])=>'<dl class="trace-metrics">'+values.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+n+'</dd></div>').join('')+'</dl>'
+  const dayList=dayCases.slice(0,visibleDayCases).map((c,i)=>{
+    const photo=photos.find(p=>p.damageClass===c.damage)!
+    const ruleset=proposals.find(p=>p.id===c.source)
+    const explanation=ruleset?'採用ルールが一致':'ガードレール'===c.source?'緊急路線の固定基準':'該当ルールなし'
+    const pic='<div class="trace-photo"><img loading="lazy" width="'+photo.width+'" height="'+photo.height+'" src="'+photo.src+'" alt="'+damageNames[c.damage]+'">'+photo.boxes.map(b=>'<i style="left:'+100*b.xmin/photo.width+'%;top:'+100*b.ymin/photo.height+'%;width:'+100*(b.xmax-b.xmin)/photo.width+'%;height:'+100*(b.ymax-b.ymin)/photo.height+'%"></i>').join('')+'</div>'
+    return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl></div></div></details>'
+  }).join('')
+  const header='<header class="trace-head"><h2>道路トリアージ</h2><span>シミュレーション · Day '+day+' / Seed '+seed+'</span></header>'
+  if(mode==='factory'){
+    const last=runSamples[runSamples.length-1]
+    byId('day').innerHTML=header+tabs+metrics([['ルール候補',proposals.length],['検査合格',proposals.filter(p=>p.gate.passed).length],['採用済み',proposals.filter(p=>p.adopted).length]])+
+      '<div class="trace-section"><h3>採用後の期待リスク</h3><span>独立した検証条件</span></div><div class="round-plot">'+runSamples.map(r=>'<a href="#changes/run/'+r.round+'"><span>R'+r.round+'</span><i style="width:'+100*r.risk/runSamples[0].risk+'%"></i><b>'+r.risk.toFixed(2)+'</b></a>').join('')+'</div><p class="trace-detail">分析モデルの提案 → 同じ条件で再検証 → 承認 → 採用ルール</p><a class="trace-link" href="#changes/run/'+last.round+'">ラウンドの採否を見る →</a>'
+    return
+  }
+  byId('day').innerHTML=header+tabs+metrics([['検出',detections],['重複統合後',dayCases.length],['修理完了',after[3]]])+
+    '<div class="trace-section"><h3>判定の内訳</h3><details class="brief-pop"><summary>変更前と比較</summary><dl class="trace-facts"><dt>出動</dt><dd>'+before[2]+' → '+after[2]+'</dd><dt>修理完了</dt><dd>'+before[3]+' → '+after[3]+'</dd><dt>誤検知で出動</dt><dd>'+before[4]+' → '+after[4]+'</dd></dl></details></div>'+
+    '<div class="trace-band" aria-hidden="true"><i style="flex:'+rules+'"></i><i style="flex:'+count('LLM スキル')+'"></i></div><div class="trace-legend"><span>固定基準 '+count('ガードレール')+'</span><span>採用ルール '+rules+'</span><span>LLM スキル '+count('LLM スキル')+'</span></div>'+
+    '<div class="trace-section"><h3>当日の新規案件</h3><small>'+dayCases.length+'</small></div><div class="trace-table"><div class="trace-labels"><span>損傷</span><span>判定元</span><span>優先度</span><span>対応</span></div>'+dayList+'</div>'+
+    (visibleDayCases<dayCases.length?button('moreTrace','すべての案件を表示'):'')+
+    '<details class="source-note"><summary>データの出典</summary><p>検出と配班は保存済みの合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p><p>RDD2022 · Arya, Maeda, Sekimoto et al. (2022) · <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></details>'
+  on('moreTrace',()=>{visibleDayCases=dayCases.length;renderDay();byId('day').querySelectorAll<HTMLElement>('.trace-case summary')[6]?.focus()})
+}
+
 function runPaper(){
   const n=Number(location.hash.split('/')[2]??1)
   const r=runSamples.find(row=>row.round===n)??runSamples[1]
@@ -164,9 +201,9 @@ function renderProduct(){
   const status=d.decision?decisionNames[d.decision]:d.proposed?'提供会社で審査中':'職員の評価を受付中'
   const scope=d.decision==='standard'?'標準版のお知らせ':city==='shiomino'?'個別アップデート':'試用版のお知らせ'
   const preview='<div class="reply-preview"><span>住民への回答案</span><p>'+replyText(2,1,owner||replyIsEnabled(d,city)||(!d.decision&&city==='yamabuki'))+'</p></div>'
-  const side='<aside class="flow-side"><h3>更新の経緯</h3><ol><li><b>個別版を配信</b><small>潮見野市の回答文を更新</small></li><li><b>'+ (Object.keys(d.feedback).length?'職員の評価を受領':'職員が評価')+'</b><small>窓口での使いやすさを確認</small></li><li class="'+(d.proposed?'':'future')+'"><b>共通化を提案</b><small>提供会社の受信箱へ</small></li><li class="'+(d.decision?'':'future')+'"><b>'+ (d.decision?decisionNames[d.decision]:'オーナーが適用範囲を判断')+'</b><small>'+ (d.decision?'判断を自治体に通知':'標準・選択・個別から決定')+'</small></li></ol></aside>'
+  const side='<aside class="flow-side"><details><summary>更新の経緯</summary><ol><li><b>個別版を配信</b><small>潮見野市の回答文を更新</small></li><li><b>'+ (Object.keys(d.feedback).length?'職員の評価を受領':'職員が評価')+'</b><small>窓口での使いやすさを確認</small></li><li class="'+(d.proposed?'':'future')+'"><b>共通化を提案</b><small>提供会社の受信箱へ</small></li><li class="'+(d.decision?'':'future')+'"><b>'+ (d.decision?decisionNames[d.decision]:'オーナーが適用範囲を判断')+'</b><small>'+ (d.decision?'判断を自治体に通知':'標準・選択・個別から決定')+'</small></li></ol></details></aside>'
   if(!owner){
-    home.innerHTML='<header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3><p>「工事日は決まりですか」という再照会を受け、予定日を伝えるときに、確定前であることを明記しました。</p>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
+    home.innerHTML='<header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
     '<form id="feedbackForm" class="feedback-box"><h3>窓口で使えそうですか？</h3><div class="votes">'+(['good','bad'] as const).map(v=>'<button type="button" data-vote="'+v+'" aria-pressed="'+(vote?.vote===v)+'">'+fbIcon(v)+(v==='good'?'役に立つ':'改善してほしい')+'</button>').join('')+'</div><label for="noteText">現場で気づいたこと <small>任意</small></label><textarea id="noteText" rows="2" maxlength="500" placeholder="例：予定なのか確定なのか、電話で説明しやすくなった">'+safe(vote?.comment??'')+'</textarea><button class="primary" type="submit">'+(vote?'評価を更新':'評価を送る')+'</button></form>'+
     (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+(d.reason?'<span translate=no>'+safe(d.reason)+'</span>':'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
     let selectedVote=vote?.vote
@@ -188,7 +225,7 @@ function renderProduct(){
     const quote=entry?.comment||(!entry&&c==='yamabuki'?'委託先との調整前は、住民には日付自体を伝えていません。':'')
     return '<div class="evidence-row"><strong>'+cities[c].name+'</strong><div><b>'+ (entry?(entry.vote==='good'?'役に立つ':'改善してほしい'):c==='yamabuki'?'試用時の聞き取り（架空）':'評価待ち')+'</b>'+(quote?'<p'+(entry?' translate=no':'')+'>'+safe(quote)+'</p>':'')+'</div></div>'
   }).join('')
-  home.innerHTML=header+'<div class="feed-layout"><article class="release"><div class="slip"><span>'+fbIcon('bell')+' Factory からの提案</span><small>共通化票 001</small></div><h3>予定と確定の区別を、他の自治体にも届ける</h3><p>窓口の回答に共通する部分は「確定状況を伝えること」。いつ日付を開示するかは自治体が決めます。</p><h4>判断材料</h4>'+evidence+
+  home.innerHTML=header+'<div class="feed-layout"><article class="release"><div class="slip"><span>'+fbIcon('bell')+' Factory からの提案</span><small>共通化票 001</small></div><h3>予定と確定の区別を、他の自治体にも届ける</h3><h4>判断材料</h4>'+evidence+
    '<dl class="criteria"><dt>プロダクト方針</dt><dd>住民に確定前の工事を約束しない</dd><dt>再利用できる部分</dt><dd>回答文に日程の確定状況を添える</dd><dt>導入先への影響</dt><dd>日付を開示しない窓口では、別の回答文が必要</dd></dl>'+
    (d.decision?'<div class="decision-notice"><h3>'+decisionNames[d.decision]+'</h3><p>'+'<span translate=no>'+safe(d.reason??'')+'</span>'+'</p><a href="#updates">自治体に届いた通知を見る →</a></div>':
     '<form id="ownerForm"><h4>適用範囲を決める</h4><div class="scope-options">'+(['standard','optional','local'] as const).map(key=>'<label><input required type="radio" name="scope" value="'+key+'"><span><b>'+decisionNames[key]+'</b><small>'+({standard:'全自治体の回答文を更新',optional:'各自治体が利用を選択',local:'潮見野市の個別版を維持'})[key]+'</small></span></label>').join('')+'</div><label for="reason">判断理由</label><textarea id="reason" required maxlength="500" rows="2" placeholder="自治体に伝える判断理由"></textarea><button type="submit" class="primary">判断を確定して通知</button></form>')+'</article>'+side+'</div>'
@@ -248,7 +285,7 @@ function renderChanges(){
 
 /** An offline interaction model for the municipal desk. All events and costs are fictional. */
 type City = 'shiomino' | 'yamabuki'
-type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner'
+type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner' | 'day'
 type Stage = '未対応' | '確認を依頼済み' | '現地確認済み'
 type IntakeReport = { channel: string; time: string; text: string }
 type RoadCase = {
@@ -264,7 +301,7 @@ const cities = {
   shiomino: { name:'潮見野市', unit:'市道', crews:2, budget:300000, places:['青葉小学校 北門前','桜町駅 東口通り','港橋 西詰','若松一丁目 交差点','中央市場 南通り'] },
   yamabuki: { name:'山吹町', unit:'町道', crews:1, budget:260000, places:['山吹小学校 正門前','役場前通り','山吹橋 東詰','松原地区 入口','中央商店街'] }
 }
-const pageNames: Record<Page,string> = {updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
+const pageNames: Record<Page,string> = {day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
 const icons: Record<string,string> = {
  inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
@@ -378,17 +415,18 @@ function on(id:string,fn:()=>void){const b=document.getElementById(id);if(b)b.on
 function chip(stage:string){return '<span class="chip '+(stage==='未対応'||stage==='未検証'?'attention':stage==='現地確認済み'?'':'idle')+'">'+safe(stage)+'</span>'}
 function crumbs(){
   if(page==='owner'){byId('crumb').textContent='提供会社　›　共通化の提案';return}
+  if(page==='day'){byId('crumb').textContent='Road Triage';return}
   const caseName=page==='intake'&&mobileDetail?caseBy(selected)?.place:''
   byId('crumb').innerHTML='<a href="#intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+
     (caseName?'<a href="#intake">受付台帳</a>'+icon('arrow')+'<span aria-current="page">'+safe(caseName)+'</span>':'<span aria-current="page">'+pageNames[page]+'</span>')
 }
 function route(){
   const parts=location.hash.slice(1).split('/')
-  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':'updates'
+  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':'day'
   document.body.classList.toggle('owner-mode',page==='owner')
   byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
   byId<HTMLAnchorElement>('switchRole').href=page==='owner'?'#updates':'#owner'
-  byId('restart').hidden=['owner','updates'].includes(page)
+  byId('restart').hidden=['owner','updates','day'].includes(page)
   const record=state.cases.find(c=>c.id===Number(parts[1]))
   mobileDetail=page==='intake'&&!!record
   if(record){if(page==='intake') selected=record.id; if(page==='dispatch')job=record.id}
@@ -627,6 +665,7 @@ function render(){
   const count=state.trials.filter(actionable).length
   byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
   if(page==='updates'||page==='owner')renderProduct()
+  if(page==='day')renderDay()
   if(page==='changes')renderChanges()
   if(page==='intake')inbox()
   if(page==='dispatch')schedule()
