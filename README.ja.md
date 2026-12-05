@@ -63,6 +63,7 @@ GitHub では HTML ファイルはソースとして表示されます。ダウ�
 
 - [docs/sample-run/dashboard.html](docs/sample-run/dashboard.html): 1回の実行を段階ごとに見せるダッシュボード。一つの損傷について、LLM の判断から、それを直したルールまでを追える
 - [mock/docs/index.html](mock/docs/index.html): 市の職員と係長が操作する画面のモック
+- [docs/requirements/factory-loop.html](docs/requirements/factory-loop.html)（日本語）: アプリとファクトリーがチケット・ルール案・ルールの版をどう受け渡すかと、いま動いている範囲
 - ファクトリーを自分で動かす場合は [動かし方](#動かし方) を参照（OpenAI の API キーが必要）
 
 ## ループ

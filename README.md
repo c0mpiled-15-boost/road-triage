@@ -88,6 +88,8 @@ GitHub shows HTML files as source. Download them and open them in a browser.
 - [docs/sample-run/dashboard.en.html](docs/sample-run/dashboard.en.html): one run, stage by stage,
   following a single damage from the LLM's decision to the rule that fixed it
 - [mock/docs/index.html](mock/docs/index.html): what city staff and the section chief would click
+- [docs/requirements/factory-loop.html](docs/requirements/factory-loop.html) (Japanese): how the app
+  and the factory hand tickets, proposals and rule versions to each other, and what runs today
 - To run the factory yourself, see [Run it](#run-it) (needs an OpenAI API key)
 
 ## The loop

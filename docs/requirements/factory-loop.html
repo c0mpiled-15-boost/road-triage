@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アプリとファクトリーのループ｜road-triage</title>
+<style>
+:root { color-scheme: light; --surface-1: #ffffff; --surface-2: #f6f6f4; --grid: #e4e4e2; --text-primary: #191919; --text-secondary: #666666; --llm: #257de0; --human: #f47230; --code: #8a8a8a; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --surface-1: #191919; --surface-2: #222222; --grid: #383838; --text-primary: #efefef; --text-secondary: #9c9c9c; --llm: #338ced; --human: #e76624; --code: #8f8f8f; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary); font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif; padding: 32px clamp(16px, 4vw, 48px) 64px; }
+main { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 26px; margin: 0 0 6px; }
+h2 { font-size: 19px; margin: 44px 0 8px; }
+p { max-width: 52em; }
+.lead { margin: 0 0 18px; }
+.muted { color: var(--text-secondary); }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
+a { color: var(--llm); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 10px; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.dot.human { background: var(--human); }
+.dot.llm { background: var(--llm); }
+.dot.code { background: var(--code); }
+.dash { display: inline-block; width: 22px; height: 12px; border: 1.5px dashed var(--text-secondary); border-radius: 3px; }
+.figure { overflow-x: auto; border-radius: 12px; }
+.figure svg { display: block; width: 100%; min-width: 860px; height: auto; }
+svg text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.lane { fill: var(--surface-2); }
+.lane-title { fill: var(--text-primary); font-size: 18px; font-weight: 700; }
+.lane-sub { fill: var(--text-secondary); font-size: 12.5px; }
+.box { fill: var(--surface-1); stroke: var(--grid); stroke-width: 1.5; }
+.box.wait, .note-box { fill: none; stroke: var(--text-secondary); stroke-dasharray: 6 5; }
+.step-title { fill: var(--text-primary); font-size: 16px; font-weight: 700; }
+.step-body { fill: var(--text-secondary); font-size: 12.5px; }
+.note-title { fill: var(--text-primary); font-size: 15px; font-weight: 700; }
+.note-body { fill: var(--text-secondary); font-size: 12.5px; }
+.edge { fill: none; stroke: var(--text-secondary); stroke-width: 1.6; }
+.edge.back { stroke-width: 2; }
+.arrowhead { fill: var(--text-secondary); }
+.edge-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+.pill { fill: var(--surface-2); }
+.pill-text { fill: var(--text-primary); font-size: 11.5px; }
+.sw.human { fill: var(--human); }
+.sw.llm { fill: var(--llm); }
+.sw.code { fill: var(--code); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 0; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 600; font-size: 13px; white-space: nowrap; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+ul { padding-left: 1.3em; max-width: 52em; }
+li { margin: 4px 0; }
+.note { margin-top: 44px; color: var(--text-secondary); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>アプリとファクトリーのループ</h1>
+<p class="lead">毎日の判定はアプリの中だけで回り、ファクトリーはチケットが届いたときだけ動きます。ファクトリーが作ったルールの新しい版は、係長が採用すると、翌朝からアプリの判定に使われます。図の ①〜⑩ はその順番です。これはめざす形で、いまの実装との違いは<a href="#now">最後の表</a>にまとめました。チケットの種類と原因の仕分けは <a href="factory-tickets.md">factory-tickets.md</a> に詳しく書いてあります。</p>
+
+<p class="legend" aria-hidden="true">
+<span><i class="dot human"></i>人（住民・職員・係長）</span>
+<span><i class="dot llm"></i>LLM</span>
+<span><i class="dot code"></i>固定のコード</span>
+<span><i class="dash"></i>待っている状態・補足</span>
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 1000 930" role="img" aria-labelledby="loop-title loop-desc">
+<title id="loop-title">アプリとファクトリーのループ</title>
+<desc id="loop-desc">アプリは ① 問い合わせを受け、② 今の版で判定し、③ 対応表を作って補修に回る。うまくいかなかったとき ④ チケットを起こし、ファクトリーへ渡す。ファクトリーは ⑤ 原因を仕分け、重みの問題のときだけ ⑥ ルール案を作り、⑦ 同じ1か月を再現して比べ、合格した案を持って承認待ちで止まる。アプリで ⑧ 係長が採否を決めると、ファクトリーは ⑨ 新しい版を出し、アプリは ⑩ 翌朝から版を切り替えて、以後の ② の判定に使う。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+
+<!-- lanes -->
+<rect class="lane" x="40" y="10" width="420" height="906" rx="14"/>
+<text class="lane-title" x="60" y="40">アプリ</text>
+<text class="lane-sub" x="60" y="62">受付・判定・対応表・承認の画面とバックエンド</text>
+<rect class="lane" x="540" y="10" width="420" height="906" rx="14"/>
+<text class="lane-title" x="560" y="40">Software Factory</text>
+<text class="lane-sub" x="560" y="62">チケットを受けて、ルールの新しい版を作る</text>
+
+<!-- ① -->
+<rect class="box" x="60" y="84" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="114">① 問い合わせを受ける</text>
+<text class="step-body" x="76" y="138">電話・通報アプリ・巡回車のカメラ検知が届く。</text>
+<text class="step-body" x="76" y="156">同じ損傷への問い合わせは1つの案件にまとめる。</text>
+<rect class="pill" x="388" y="98" width="40" height="20" rx="10"/><circle class="sw human" cx="399" cy="108" r="4.5"/><text class="pill-text" x="408" y="112">人</text>
+
+<!-- ② -->
+<rect class="box" x="60" y="188" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="218">② 今の版で判定する</text>
+<text class="step-body" x="76" y="242">安全基準（固定）→ 承認済みルール → SKILL の表。</text>
+<text class="step-body" x="76" y="260">新しい案件と悪化の申告のたびに。LLM は呼ばない。</text>
+<rect class="pill" x="366" y="202" width="62" height="20" rx="10"/><circle class="sw code" cx="377" cy="212" r="4.5"/><text class="pill-text" x="386" y="216">コード</text>
+
+<!-- ③ -->
+<rect class="box" x="60" y="292" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="322">③ 対応表を作り、補修に回る</text>
+<text class="step-body" x="76" y="346">班数と予算の中で、今日回る順を決める。</text>
+<text class="step-body" x="76" y="364">職員が順を入れ替えたら理由を残す。結果も記録。</text>
+<rect class="pill" x="320" y="306" width="62" height="20" rx="10"/><circle class="sw code" cx="331" cy="316" r="4.5"/><text class="pill-text" x="340" y="320">コード</text>
+<rect class="pill" x="388" y="306" width="40" height="20" rx="10"/><circle class="sw human" cx="399" cy="316" r="4.5"/><text class="pill-text" x="408" y="320">人</text>
+
+<!-- ④ -->
+<rect class="box" x="60" y="396" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="426">④ チケットを起こす</text>
+<text class="step-body" x="76" y="450">職員のフィードバック（F・T1・T5）と</text>
+<text class="step-body" x="76" y="468">アプリの自動起票（T2〜T4）。当時の事実を添える。</text>
+<rect class="pill" x="264" y="410" width="50" height="20" rx="10"/><circle class="sw llm" cx="275" cy="420" r="4.5"/><text class="pill-text" x="284" y="424">LLM</text>
+<rect class="pill" x="320" y="410" width="62" height="20" rx="10"/><circle class="sw code" cx="331" cy="420" r="4.5"/><text class="pill-text" x="340" y="424">コード</text>
+<rect class="pill" x="388" y="410" width="40" height="20" rx="10"/><circle class="sw human" cx="399" cy="420" r="4.5"/><text class="pill-text" x="408" y="424">人</text>
+
+<!-- app note while the factory runs -->
+<rect class="note-box" x="60" y="500" width="380" height="188" rx="10"/>
+<text class="note-title" x="84" y="540">その間も、アプリは今の版で動く</text>
+<text class="note-body" x="84" y="568">ファクトリーが案を作って再現している間も、</text>
+<text class="note-body" x="84" y="588">判定と対応表は今の版のまま続く。</text>
+<text class="note-body" x="84" y="624">判定が変わるのは、⑧ で案を採用したあと、</text>
+<text class="note-body" x="84" y="644">⑩ の翌朝からだけ。</text>
+
+<!-- ⑧ -->
+<rect class="box" x="60" y="708" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="738">⑧ 係長が採否を決める</text>
+<text class="step-body" x="76" y="762">リスクの変化と、早まる案件・遅れる案件を見る。</text>
+<text class="step-body" x="76" y="780">採用しなければ、現場の順位は変わらない。</text>
+<rect class="pill" x="388" y="722" width="40" height="20" rx="10"/><circle class="sw human" cx="399" cy="732" r="4.5"/><text class="pill-text" x="408" y="736">人</text>
+
+<!-- ⑩ -->
+<rect class="box" x="60" y="812" width="380" height="84" rx="10"/>
+<text class="step-title" x="76" y="842">⑩ 翌朝から版を切り替える</text>
+<text class="step-body" x="76" y="866">翌朝の対応表から、新しい版で判定する。</text>
+<text class="step-body" x="76" y="884">未補修の案件だけ判定し直す。補修済みはそのまま。</text>
+<rect class="pill" x="366" y="826" width="62" height="20" rx="10"/><circle class="sw code" cx="377" cy="836" r="4.5"/><text class="pill-text" x="386" y="840">コード</text>
+
+<!-- factory note: not part of the daily loop -->
+<rect class="note-box" x="560" y="84" width="380" height="292" rx="10"/>
+<text class="note-title" x="584" y="122">ファクトリーは毎日の判定に加わらない</text>
+<text class="note-body" x="584" y="150">①〜③ はアプリの中だけで、問い合わせのたびに回る。</text>
+<text class="note-body" x="584" y="170">判定は版の中身（ルールと SKILL の表）を引くだけ。</text>
+<text class="note-body" x="584" y="214">ファクトリーが動くのは、次の3つのときだけ。</text>
+<text class="note-body" x="584" y="238">・チケットが届いたとき（④ → ⑤）</text>
+<text class="note-body" x="584" y="260">・月1回の定期見直し（1か月分の結果を読む）</text>
+<text class="note-body" x="584" y="282">・人が手で動かしたとき</text>
+<text class="note-body" x="584" y="324">補修や悪化の結果は数週間かけて出るので、</text>
+<text class="note-body" x="584" y="344">毎時や問い合わせごとには回さない。</text>
+
+<!-- ⑤ -->
+<rect class="box" x="560" y="396" width="380" height="84" rx="10"/>
+<text class="step-title" x="576" y="426">⑤ 原因を仕分ける</text>
+<text class="step-body" x="576" y="450">当時の待ち行列を再現し、原因を4つに分ける。</text>
+<text class="step-body" x="576" y="468">A 入力不足・B 重み・C ルール外の滞留・D 妥当</text>
+
+<!-- ⑥ -->
+<rect class="box" x="560" y="500" width="380" height="84" rx="10"/>
+<text class="step-title" x="576" y="530">⑥ ルール案を作る</text>
+<text class="step-body" x="576" y="554">分析役の LLM が、状況ごとの結果の表と</text>
+<text class="step-body" x="576" y="572">過去の提案の再現結果を読んで、案を作る。</text>
+<rect class="pill" x="878" y="514" width="50" height="20" rx="10"/><circle class="sw llm" cx="889" cy="524" r="4.5"/><text class="pill-text" x="898" y="528">LLM</text>
+
+<!-- ⑦ -->
+<rect class="box" x="560" y="604" width="380" height="84" rx="10"/>
+<text class="step-title" x="576" y="634">⑦ 同じ1か月を再現して比べる</text>
+<text class="step-body" x="576" y="658">案の有無で同じ1か月を再現し、早まる案件と</text>
+<text class="step-body" x="576" y="676">遅れる案件を数える。悪化・安全基準違反は棄却。</text>
+<rect class="pill" x="866" y="618" width="62" height="20" rx="10"/><circle class="sw code" cx="877" cy="628" r="4.5"/><text class="pill-text" x="886" y="632">コード</text>
+
+<!-- waiting for approval -->
+<rect class="box wait" x="560" y="708" width="380" height="84" rx="10"/>
+<text class="step-title" x="576" y="738">承認待ちで止まる</text>
+<text class="step-body" x="576" y="762">ワークフローが一時停止し、係長の採否を待つ。</text>
+<text class="step-body" x="576" y="780">いまは Mastra の suspend / resume。</text>
+
+<!-- ⑨ -->
+<rect class="box" x="560" y="812" width="380" height="84" rx="10"/>
+<text class="step-title" x="576" y="842">⑨ 新しい版を出す</text>
+<text class="step-body" x="576" y="866">ルール一式・版番号・承認者・適用日を残す。</text>
+<text class="step-body" x="576" y="884">前の版に戻せる。期間を区切った版も作れる。</text>
+<rect class="pill" x="866" y="826" width="62" height="20" rx="10"/><circle class="sw code" cx="877" cy="836" r="4.5"/><text class="pill-text" x="886" y="840">コード</text>
+
+<!-- app arrows -->
+<path class="edge" d="M250 170 V186" marker-end="url(#arrow)"/>
+<path class="edge" d="M250 274 V290" marker-end="url(#arrow)"/>
+<path class="edge" d="M250 378 V394" marker-end="url(#arrow)"/>
+<text class="edge-label" x="262" y="391">うまくいかなかったとき</text>
+
+<!-- factory arrows -->
+<path class="edge" d="M750 482 V498" marker-end="url(#arrow)"/>
+<text class="edge-label" x="762" y="495">B（重みの問題）のときだけ</text>
+<path class="edge" d="M750 586 V602" marker-end="url(#arrow)"/>
+<path class="edge" d="M750 690 V706" marker-end="url(#arrow)"/>
+<text class="edge-label" x="762" y="703">合格した案だけ</text>
+<path class="edge" d="M750 794 V810" marker-end="url(#arrow)"/>
+<text class="edge-label" x="762" y="807">採用した案があれば</text>
+
+<!-- between the lanes -->
+<path class="edge" d="M442 426 H558" marker-end="url(#arrow)"/>
+<text class="edge-label" x="500" y="418" text-anchor="middle">チケット</text>
+<path class="edge" d="M558 458 H442" marker-end="url(#arrow)"/>
+<text class="edge-label" x="500" y="476" text-anchor="middle">仕分けの結果</text>
+<path class="edge" d="M558 738 H442" marker-end="url(#arrow)"/>
+<text class="edge-label" x="500" y="730" text-anchor="middle">案と再現の結果</text>
+<path class="edge" d="M442 770 H558" marker-end="url(#arrow)"/>
+<text class="edge-label" x="500" y="788" text-anchor="middle">採否</text>
+<path class="edge" d="M558 854 H442" marker-end="url(#arrow)"/>
+<text class="edge-label" x="500" y="846" text-anchor="middle">新しい版</text>
+
+<!-- back to ② -->
+<path class="edge back" d="M60 854 H26 V230 H56" marker-end="url(#arrow)"/>
+<text class="edge-label" transform="translate(20 542) rotate(-90)" text-anchor="middle">翌朝から、② の判定はすべて新しい版で</text>
+</svg>
+</div>
+
+<h2>扱う単位</h2>
+<table>
+<thead><tr><th>単位</th><th>持ち主</th><th>いつできるか</th><th>優先度との関係</th></tr></thead>
+<tbody>
+<tr><td>問い合わせ</td><td>アプリ</td><td>電話・通報・検知が届くたび</td><td>優先度は付かない。損傷案件にひも付ける</td></tr>
+<tr><td>損傷案件</td><td>アプリ</td><td>まだ案件の無い場所の損傷を受けたとき</td><td>優先度と期限が付く。対応表に並ぶのはこの単位</td></tr>
+<tr><td>チケット</td><td>アプリが起こし、ファクトリーが受ける</td><td>判断がうまくいかなかったとき（F・T1〜T5）</td><td>優先度は付かない。チケット1枚で案件の順位を直接は変えない</td></tr>
+<tr><td>ルールの版</td><td>ファクトリーが作り、係長が採用する</td><td>⑧ で案を採用したとき</td><td>アプリはこの版で全部の案件を判定する</td></tr>
+</tbody>
+</table>
+<p class="muted">個別の案件の順位をすぐ変えたいときは、職員・係長が対応表で上書きします（理由は必須）。その上書きが T1 のチケットになり、同じことが続くならルールの版で直します。</p>
+
+<h2>いつ判定し直すか</h2>
+<table>
+<thead><tr><th>出来事</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>新しい場所の問い合わせ</td><td>損傷案件を作り、今の版で判定する</td></tr>
+<tr><td>同じ損傷の悪化の申告</td><td>その損傷案件を、今の版で判定し直す</td></tr>
+<tr><td>同じ損傷の進捗照会・重複</td><td>判定は変わらない。受付の履歴に加える</td></tr>
+<tr><td>新しい版の採用</td><td>翌朝、未補修の損傷案件をすべて新しい版で判定し直す</td></tr>
+<tr><td>補修済みの案件</td><td>判定し直さない。そのとき使った版を記録に残す</td></tr>
+</tbody>
+</table>
+
+<h2>LLM が呼ばれるところ</h2>
+<ul>
+<li><b>② 毎日の判定では呼ばない。</b>SKILL（<code>gpt-6-luna</code>）は、損傷の種類・緊急輸送道路・学校・交通量・確信度の帯の144通りを、1回のリクエストでまとめて判断し、その表を版に含めます。毎日の判定は表を引くだけなので、同じ案件を何度判定しても結果は同じです。</li>
+<li><b>④ 自由記述のフィードバック。</b>LLM が原文から対象・期待・理由を起こし、書いた職員が確かめてからチケットにします。</li>
+<li><b>⑥ ルール案。</b>分析役（<code>gpt-6.2-sol</code>）が、コードが集計した表（状況ごとの結果、優先度の帯ごとの補修率、過去の提案とその再現結果）を読んで案を作ります。</li>
+<li><b>⑦ の再現と、② の安全基準は固定のコードです。</b>案を作る側が、合否の基準を書き換えられないようにするためです。ファクトリーが作るのはルールだけで、ゲート・安全基準・構成の lint は人が書いて変えます。</li>
+</ul>
+
+<h2>アプリとファクトリーの受け渡し</h2>
+<table>
+<thead><tr><th>向き</th><th>渡すもの</th><th>中身</th></tr></thead>
+<tbody>
+<tr><td>アプリ → ファクトリー</td><td>チケット（④ → ⑤）</td><td>種別（F・T1〜T5）、対象の案件や条件、当時の事実のスナップショット、そのときのルールの版</td></tr>
+<tr><td>ファクトリー → アプリ</td><td>仕分けの結果（⑤ → ④）</td><td>A〜D のどれかと理由。B 以外はここで終わり、フィードバックを書いた職員にも返す</td></tr>
+<tr><td>ファクトリー → アプリ</td><td>案と再現の結果（承認待ち → ⑧）</td><td>ルール案と理由、リスクの変化、早まる案件・遅れる案件の数と例</td></tr>
+<tr><td>アプリ → ファクトリー</td><td>採否（⑧ → 承認待ち）</td><td>採用するルールの id（空なら全部却下）と承認者</td></tr>
+<tr><td>ファクトリー → アプリ</td><td>新しい版（⑨ → ⑩）</td><td>ルール一式、版番号、承認者、適用日（期間を区切った版なら戻す日も）</td></tr>
+</tbody>
+</table>
+
+<h2 id="now">いまどこまで動いているか</h2>
+<table>
+<thead><tr><th>手順</th><th>いまの実装</th><th>場所</th></tr></thead>
+<tbody>
+<tr><td>①〜③</td><td>シミュレーターが問い合わせ（検知）と補修の結果を作る。重複の統合・安全基準・ルール・SKILL・配班は本番と同じコード</td><td><code>packages/sim</code>、<code>packages/triage</code></td></tr>
+<tr><td>④ チケット</td><td>本体は未実装。ファクトリーはチケットを受けず、1か月分の結果をまとめて読む（図の「月1回の定期見直し」に当たる）。職員が優先度に異議を出す画面はモックにある</td><td><code>mock/</code></td></tr>
+<tr><td>⑤ 仕分け</td><td>未実装。誰が A〜D を判定するか（コード・LLM・人）もまだ決めていない</td><td><a href="factory-tickets.md">factory-tickets.md</a></td></tr>
+<tr><td>⑥ ルール案</td><td>動いている。ただし作るのは when → then のルールの追加で、factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
+<tr><td>⑦ 再現</td><td>動いている。改善用の10シードで案の有無を比べ、損傷ごとに早まった・遅れた日数を数える</td><td><code>packages/factory/src/gate.ts</code></td></tr>
+<tr><td>承認待ち・⑧</td><td>動いている。CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態はメモリ上だけで、サーバーを止めると消える</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code></td></tr>
+<tr><td>⑨ 版</td><td><code>data/rules.json</code> を書き換える。版番号と適用日はまだ無い。実行ごとの写しは <code>runs/&lt;run-id&gt;/round-N/</code> に残る</td><td><code>data/rules.json</code></td></tr>
+<tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。アプリ側は未実装</td><td><code>packages/factory/src/loop.ts</code></td></tr>
+<tr><td>キック</td><td>手で動かす（<code>pnpm factory</code> か Mastra Studio）</td><td><code>apps/cli</code>、<code>apps/agent</code></td></tr>
+</tbody>
+</table>
+
+<p class="note">関連: <a href="factory-tickets.md">チケットと優先順位が変わるユースケース</a> ・ <a href="requirements.html">企画・要件書</a> ・ <a href="../sample-run/dashboard.html">サンプル実行のダッシュボード</a> ・ <a href="../../mock/docs/index.html">操作モック</a></p>
+</main>
+</body>
+</html>
