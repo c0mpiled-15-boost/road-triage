@@ -3,10 +3,12 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
+import type { DecisionCreateParams } from "openai/resources/decisions";
 import type { z } from "zod";
 
 export interface LlmUsage {
   calls: number;
+  decisionCalls: number;
   cacheHits: number;
   failures: number;
   inputTokens: number;
@@ -14,8 +16,11 @@ export interface LlmUsage {
   costUsd: number;
 }
 
+type Role = "skill" | "analyst";
+type Api = "responses" | "decisions";
+
 export interface StructuredRequest<Schema extends z.ZodType> {
-  readonly role: "skill" | "analyst";
+  readonly role: Role;
   readonly model: string;
   readonly instructions: string;
   readonly input: string;
@@ -23,8 +28,15 @@ export interface StructuredRequest<Schema extends z.ZodType> {
   readonly schema: Schema;
 }
 
+export interface DecisionRequest<Schema extends z.ZodType> {
+  readonly role: Role;
+  readonly params: DecisionCreateParams;
+  readonly schema: Schema;
+}
+
 interface LogEntry {
-  readonly role: "skill" | "analyst";
+  readonly api: Api;
+  readonly role: Role;
   readonly model: string;
   readonly key: string;
   readonly ms: number;
@@ -35,15 +47,23 @@ interface LogEntry {
   readonly error?: string;
 }
 
+interface RawAnswer {
+  readonly value: unknown;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+}
+
 type Prices = Readonly<Record<string, { readonly input: number; readonly output: number }>>;
 
 /**
  * Every model call goes through here: disk cache (re-runs cost nothing and replay identically),
  * JSONL log, schema validation (broken output is dropped and logged), and cost accounting.
+ * Prices are looked up as `<model>` for the Responses API and `decisions/<model>` for Decisions.
  */
 export class Llm {
   readonly usage: LlmUsage = {
     calls: 0,
+    decisionCalls: 0,
     cacheHits: 0,
     failures: 0,
     inputTokens: 0,
@@ -56,22 +76,62 @@ export class Llm {
   private readonly prices: Prices;
 
   constructor(options: { apiKey: string; runsDir: string; prices: Prices }) {
-    this.client = new OpenAI({ apiKey: options.apiKey });
+    this.client = new OpenAI({ apiKey: options.apiKey, timeout: 180_000 });
     this.cacheDir = join(options.runsDir, "cache", "llm");
     this.logFile = join(options.runsDir, "llm.jsonl");
     this.prices = options.prices;
     mkdirSync(this.cacheDir, { recursive: true });
   }
 
-  async structured<Schema extends z.ZodType>(
+  /** Free-form generation constrained to a zod schema (Responses API structured outputs). */
+  structured<Schema extends z.ZodType>(
     request: StructuredRequest<Schema>,
   ): Promise<z.output<Schema> | undefined> {
+    const { role, model, instructions, input, name, schema } = request;
+    return this.cached("responses", role, model, schema, [name, instructions, input], async () => {
+      const response = await this.client.responses.parse({
+        model,
+        instructions,
+        input,
+        text: { format: zodTextFormat(schema, name) },
+      });
+      return {
+        value: response.output_parsed,
+        inputTokens: response.usage?.input_tokens ?? 0,
+        outputTokens: response.usage?.output_tokens ?? 0,
+      };
+    });
+  }
+
+  /** Bounded questions with fixed answers and probabilities (Decisions API). */
+  decide<Schema extends z.ZodType>(
+    request: DecisionRequest<Schema>,
+  ): Promise<z.output<Schema> | undefined> {
+    const { role, params, schema } = request;
+    return this.cached("decisions", role, params.model, schema, [params], async () => {
+      const decision = await this.client.decisions.create(params);
+      return {
+        value: decision,
+        inputTokens: decision.usage.input_tokens,
+        outputTokens: decision.usage.output_tokens,
+      };
+    });
+  }
+
+  private async cached<Schema extends z.ZodType>(
+    api: Api,
+    role: Role,
+    model: string,
+    schema: Schema,
+    keyParts: ReadonlyArray<unknown>,
+    call: () => Promise<RawAnswer>,
+  ): Promise<z.output<Schema> | undefined> {
     const key = createHash("sha256")
-      .update(JSON.stringify([request.model, request.name, request.instructions, request.input]))
+      .update(JSON.stringify([api, model, ...keyParts]))
       .digest("hex");
     const cacheFile = join(this.cacheDir, `${key}.json`);
     if (existsSync(cacheFile)) {
-      const cached = request.schema.safeParse(JSON.parse(readFileSync(cacheFile, "utf8")));
+      const cached = schema.safeParse(JSON.parse(readFileSync(cacheFile, "utf8")));
       if (cached.success) {
         this.usage.cacheHits += 1;
         return cached.data;
@@ -80,33 +140,29 @@ export class Llm {
 
     const started = Date.now();
     this.usage.calls += 1;
+    this.usage.decisionCalls += api === "decisions" ? 1 : 0;
     try {
-      const response = await this.client.responses.parse({
-        model: request.model,
-        instructions: request.instructions,
-        input: request.input,
-        text: { format: zodTextFormat(request.schema, request.name) },
-      });
-      const inputTokens = response.usage?.input_tokens ?? 0;
-      const outputTokens = response.usage?.output_tokens ?? 0;
-      const price = this.prices[request.model];
+      const answer = await call();
+      const price = this.prices[api === "decisions" ? `decisions/${model}` : model];
       const costUsd =
         price === undefined
           ? 0
-          : (inputTokens * price.input + outputTokens * price.output) / 1_000_000;
-      this.usage.inputTokens += inputTokens;
-      this.usage.outputTokens += outputTokens;
+          : (answer.inputTokens * price.input + answer.outputTokens * price.output) / 1_000_000;
+      this.usage.inputTokens += answer.inputTokens;
+      this.usage.outputTokens += answer.outputTokens;
       this.usage.costUsd += costUsd;
-      const checked = request.schema.safeParse(response.output_parsed);
+      const checked = schema.safeParse(answer.value);
       this.log({
-        role: request.role,
-        model: request.model,
+        api,
+        role,
+        model,
         key,
         ms: Date.now() - started,
-        inputTokens,
-        outputTokens,
+        inputTokens: answer.inputTokens,
+        outputTokens: answer.outputTokens,
         costUsd,
         ok: checked.success,
+        error: checked.success ? undefined : checked.error.message,
       });
       if (!checked.success) {
         this.usage.failures += 1;
@@ -117,8 +173,9 @@ export class Llm {
     } catch (error) {
       this.usage.failures += 1;
       this.log({
-        role: request.role,
-        model: request.model,
+        api,
+        role,
+        model,
         key,
         ms: Date.now() - started,
         ok: false,

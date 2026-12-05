@@ -1,3 +1,4 @@
+import { damageClasses } from "./road.ts";
 import type { DamageClass } from "./road.ts";
 
 /** Conditions a rule can test. All present keys must hold. */
@@ -77,6 +78,28 @@ export const situationOf = (facts: CaseFacts): Situation => ({
   trafficClass: facts.trafficClass,
   confidenceBand: confidenceBand(facts.confidence),
 });
+
+/** Every situation that can occur (4 × 2 × 2 × 3 × 3 = 144), so judgements never depend on order. */
+export function allSituations(): ReadonlyArray<Situation> {
+  const bands: ReadonlyArray<ConfidenceBand> = ["low", "mid", "high"];
+  const traffic: ReadonlyArray<1 | 2 | 3> = [1, 2, 3];
+  const flags: ReadonlyArray<boolean> = [false, true];
+  return damageClasses.flatMap((damageClass) =>
+    flags.flatMap((emergencyRoute) =>
+      flags.flatMap((nearSchool) =>
+        traffic.flatMap((trafficClass) =>
+          bands.map((confidenceBand) => ({
+            damageClass,
+            emergencyRoute,
+            nearSchool,
+            trafficClass,
+            confidenceBand,
+          })),
+        ),
+      ),
+    ),
+  );
+}
 
 export const situationKey = (situation: Situation): string =>
   [

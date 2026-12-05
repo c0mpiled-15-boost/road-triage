@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { firstMatchingRule } from "../src/index.ts";
+import { allSituations, firstMatchingRule, situationKey, situationOf } from "../src/index.ts";
 import type { CaseFacts, Rule } from "../src/index.ts";
 
 const facts: CaseFacts = {
@@ -29,4 +29,10 @@ test("the more specific matching rule wins over a broader one", () => {
 
 test("a rule whose condition fails does not match", () => {
   expect(firstMatchingRule([rule("R3", { emergencyRoute: true }, 99)], facts)).toBeUndefined();
+});
+
+test("allSituations enumerates every situation key exactly once", () => {
+  const keys = new Set(allSituations().map(situationKey));
+  expect(keys.size).toBe(144);
+  expect(keys.has(situationKey(situationOf(facts)))).toBe(true);
 });

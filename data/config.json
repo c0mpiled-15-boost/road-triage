@@ -4,7 +4,8 @@
     "analyst": "gpt-6-luna"
   },
   "pricesUsdPerMillionTokens": {
-    "gpt-6-luna": { "input": 0.1, "output": 0.5 }
+    "gpt-6-luna": { "input": 0.1, "output": 0.5 },
+    "decisions/gpt-6-luna": { "input": 0.1, "output": 0 }
   },
   "objective": {
     "risk": 1,

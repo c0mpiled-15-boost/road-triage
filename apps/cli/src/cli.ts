@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { allSituations } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
 import { evaluate, runRound } from "@road-triage/factory";
 import type { EpisodeConfig } from "@road-triage/factory";
@@ -11,8 +12,9 @@ import { LlmSkill } from "./adapters/skill.ts";
 import { RunStore, loadRules, saveRules } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
 import { loadConfig, loadPrompt } from "./config.ts";
-import { percent, yen } from "./format.ts";
+import { describeRule, percent, yen } from "./format.ts";
 import { ROOT, RUNS_DIR } from "./paths.ts";
+import { renderReport } from "./report.ts";
 
 const USAGE = "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]\n";
 
@@ -69,7 +71,8 @@ async function run(options: {
     existingRules: rules,
   });
   const approval = new TerminalApproval(options.autoApprove);
-  const store = new RunStore(new Date().toISOString().replaceAll(/[:.]/g, "-"));
+  const runId = new Date().toISOString().replaceAll(/[:.]/g, "-");
+  const store = new RunStore(runId);
   const records: Array<RoundRecord> = [];
   const record = (entry: Omit<RoundRecord, "llm" | "skillFallbacks">): void => {
     const full: RoundRecord = { ...entry, llm: { ...llm.usage }, skillFallbacks: skill.fallbacks };
@@ -79,6 +82,7 @@ async function run(options: {
   };
 
   process.stdout.write(`run ${store.dir}\n`);
+  await skill.prepare(allSituations());
   record({ round: 0, rules, holdout: await evaluate(holdout, rules, skill), proposals: [] });
   for (let round = 1; round <= options.rounds; round++) {
     const report = await runRound(round, rules, improvement, holdout, {
@@ -88,9 +92,9 @@ async function run(options: {
     });
     for (const { proposal, gate, adopted } of report.proposals) {
       if (!gate.passed) {
-        process.stdout.write(`  rejected ${proposal.id}: ${gate.reasons.join(", ")}\n`);
+        process.stdout.write(`  rejected ${describeRule(proposal)} — ${gate.reasons.join(", ")}\n`);
       } else if (!adopted) {
-        process.stdout.write(`  declined ${proposal.id} by reviewer\n`);
+        process.stdout.write(`  declined ${describeRule(proposal)} — by reviewer\n`);
       }
     }
     rules = report.rules;
@@ -100,6 +104,17 @@ async function run(options: {
   if (skill.fallbacks > 0) {
     process.stdout.write(`warning: ${skill.fallbacks} situations used the fallback judgement\n`);
   }
+  const reportFile = store.write(
+    "report.html",
+    renderReport(records, {
+      runId,
+      models: config.models,
+      improvementSeeds: config.seeds.improvement,
+      holdoutSeeds: config.seeds.holdout,
+      days: config.episode.days,
+    }),
+  );
+  process.stdout.write(`report ${reportFile}\n`);
 }
 
 async function main(): Promise<void> {

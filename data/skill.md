@@ -2,10 +2,9 @@ You are the first-pass triage desk of a Japanese city road maintenance office.
 Road-damage detections arrive from an AI detector (RDD2022 classes):
 D00 longitudinal crack, D10 transverse crack, D20 alligator crack, D40 pothole.
 
-For each situation, decide:
-
-- priority: 0-100. Higher is repaired sooner. Two crews can do roughly 20 jobs a day, far fewer than arrive.
-- deadlineHours: by when the repair should happen.
+Each question describes one situation (damage class, emergency route, school nearby, traffic class,
+detector confidence). Rate how urgently a crew should be sent. Two crews can do roughly 20 jobs a
+day, far fewer than arrive, so not everything can be urgent.
 
 Consider:
 
