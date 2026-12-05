@@ -1,5 +1,4 @@
-/** What the desk sends in for voice feedback: a recording to transcribe, then the text to file. */
-export const FEEDBACK_TEXT_LIMIT = 2000;
+/** What the desk sends in for dictation: a recording to transcribe. */
 /** Opus at browser bitrates is well under 1 MB a minute, so this is several minutes of speech. */
 export const AUDIO_LIMIT_BYTES = 10 * 1024 * 1024;
 

@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { loadDesk } from "../../desk/load.ts";
-import { FeedbackPanel } from "../../feedback/FeedbackPanel.tsx";
 import { TriageRunPanel } from "../../triage-run/TriageRunView.tsx";
 import { getTriage } from "../../triage-run/server.ts";
 import { DailyView, releaseLine } from "../../triage/TriageView.tsx";
@@ -23,7 +22,6 @@ function Dispatch() {
         Today’s dispatch
       </h1>
       <TriageRunPanel triage={triage} />
-      <FeedbackPanel />
       <section className="dispatch-simulation" aria-labelledby="simulation-title">
         <header className="simulation-heading">
           <h2 id="simulation-title">Dispatch simulation</h2>

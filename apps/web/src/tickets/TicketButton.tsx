@@ -7,6 +7,7 @@ import type {
 } from "@road-triage/factory";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { DictateButton } from "../feedback/DictateButton.tsx";
 import { fileTicket } from "./server.ts";
 import { expectationLabel, holdLabel, kickMessage, kindLabel } from "./wording.ts";
 
@@ -26,6 +27,9 @@ export function reportSnapshot(
 const kinds: ReadonlyArray<TicketKind> = ["opinion", "outcome"];
 const expectations: ReadonlyArray<TicketExpectation> = ["sooner", "later", "other"];
 const holds: ReadonlyArray<TicketHold> = ["none", "jurisdiction", "ordering", "contractor"];
+
+/** The longest reason the form accepts, typed and dictated together. */
+const REASON_LIMIT = 500;
 
 const placeholder = {
   opinion: "For example, many children use this school route and the repair should happen sooner.",
@@ -116,7 +120,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
         ))}
       </fieldset>
       <fieldset>
-        <legend>止まっていた理由</legend>
+        <legend>Held up by</legend>
         {holds.map((value) => (
           <label key={value}>
             <input
@@ -130,10 +134,19 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
         ))}
       </fieldset>
       <label className="ticket-reason">
-        Reason
+        <span className="ticket-reason-head">
+          Reason
+          <DictateButton
+            onText={(text) =>
+              setReason((typed) =>
+                (typed.trim() === "" ? text : `${typed.trim()} ${text}`).slice(0, REASON_LIMIT),
+              )
+            }
+          />
+        </span>
         <textarea
           required
-          maxLength={500}
+          maxLength={REASON_LIMIT}
           rows={3}
           value={reason}
           placeholder={placeholder[kind]}

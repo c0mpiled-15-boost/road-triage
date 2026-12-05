@@ -1489,138 +1489,41 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Voice feedback on the triage. */
-.feedback {
-  min-width: 0;
-}
-.feedback-head {
+/* Dictation: speak a ticket's reason instead of typing it (Parakeet, on this machine). */
+.ticket-reason-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
-.feedback-head h3 {
-  color: var(--ink);
-  font-size: 1.1rem;
-  font-weight: 650;
+.dictate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: normal;
 }
-.feedback-head p {
-  color: var(--muted);
-  font-size: 0.82rem;
+.dictate-button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
 }
-.feedback-mic {
-  flex: none;
+.dictate-button .icon {
+  width: 16px;
+  height: 16px;
 }
-.dispatch .feedback-mic.primary {
-  color: var(--brand);
-  border-color: #9caec0;
-  background: var(--canvas);
-}
-.dispatch .feedback-mic.primary:hover {
-  background: var(--action-surface);
-}
-.feedback-mic.recording {
-  background: var(--warm);
+.dictate-button.recording {
   color: var(--warn);
   border-color: var(--warn);
-}
-.feedback-clock {
-  min-width: 2.6em;
-  text-align: left;
-}
-.feedback-note {
-  margin: 12px 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-  max-width: 760px;
-}
-.feedback-review {
-  display: grid;
-  gap: 10px;
-  margin: 12px 0;
-  max-width: 760px;
-}
-.feedback-review textarea {
-  resize: vertical;
-}
-.feedback-problem {
-  display: flex;
-  align-items: start;
-  gap: 10px;
-  margin: 12px 0;
-}
-.feedback-error {
-  flex: 1;
-  margin: 12px 0;
-  padding: 10px 12px;
   background: var(--warm);
+}
+.dictate-clock {
+  font-variant-numeric: tabular-nums;
+}
+.dictate-error {
   color: var(--warn);
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: 0.8rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.feedback-problem .feedback-error {
-  margin: 0;
-}
-.feedback-recent h4 {
-  margin: 18px 0 6px;
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-.feedback-recent:has(> .feedback-note) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-.feedback-recent:has(> .feedback-note) > :is(h4, .feedback-note) {
-  margin: 0;
-}
-.feedback-tickets {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.feedback-tickets li {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 11px;
-  border-top: 1px solid var(--soft);
-}
-.feedback-tickets p {
-  overflow-wrap: anywhere;
-}
-.feedback-tickets small {
-  color: var(--muted);
   font-size: 0.76rem;
-}
-.feedback-state {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--warm);
-  color: var(--warn);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-.feedback-state.read {
-  background: var(--soft);
-  color: var(--muted);
-}
-@media (max-width: 800px) {
-  .feedback-tickets li {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
-@media (max-width: 480px) {
-  .feedback-head {
-    align-items: start;
-  }
+  white-space: pre-wrap;
 }
 
 /* Area 1: keep recent report times visible beside longer English place names. */

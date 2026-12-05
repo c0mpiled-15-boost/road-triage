@@ -19,10 +19,10 @@ export const kindLabel = {
 } as const satisfies Record<TicketKind, string>;
 
 export const holdLabel = {
-  none: "なし",
-  jurisdiction: "所管の照会",
-  ordering: "発注待ち",
-  contractor: "業者待ち",
+  none: "Nothing",
+  jurisdiction: "An inquiry to another office",
+  ordering: "An order",
+  contractor: "A contractor",
 } as const satisfies Record<TicketHold, string>;
 
 export const verdictLabel = {

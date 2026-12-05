@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { FEEDBACK_TEXT_LIMIT } from "./input.ts";
 import { transcribeFeedback } from "./server.ts";
 
-/** Where the staff are in one piece of feedback; the screen follows this and nothing else. */
+/** Where one dictation is; the button follows this and nothing else. */
 type Step =
   | { readonly status: "idle" }
   | { readonly status: "recording"; readonly startedAt: number }
   | { readonly status: "transcribing" }
-  | { readonly status: "review"; readonly text: string }
   | { readonly status: "error"; readonly message: string };
 
 function clock(ms: number): string {
@@ -57,8 +55,8 @@ function MicIcon({ recording }: { recording: boolean }) {
   );
 }
 
-/** Voice feedback on the triage: record and check the transcript. */
-export function FeedbackPanel() {
+/** Speak instead of typing: records, transcribes on this machine with Parakeet, hands the text over. */
+export function DictateButton({ onText }: { onText: (text: string) => void }) {
   const [step, setStep] = useState<Step>({ status: "idle" });
   const [now, setNow] = useState(() => Date.now());
   const recorder = useRef<MediaRecorder | null>(null);
@@ -72,7 +70,7 @@ export function FeedbackPanel() {
     return () => clearInterval(timer);
   }, [recording]);
 
-  // Leaving the page mid-recording frees the microphone and sends nothing.
+  // Closing the form mid-recording frees the microphone and sends nothing.
   useEffect(
     () => () => {
       const current = recorder.current;
@@ -87,14 +85,15 @@ export function FeedbackPanel() {
   const transcribe = async (clip: Blob) => {
     setStep({ status: "transcribing" });
     const data = new FormData();
-    data.set("audio", clip, "feedback");
+    data.set("audio", clip, "dictation");
     try {
       const result = await transcribeFeedback({ data });
-      setStep(
-        result.status === "done"
-          ? { status: "review", text: result.text }
-          : { status: "error", message: result.error },
-      );
+      if (result.status === "done") {
+        onText(result.text);
+        setStep({ status: "idle" });
+      } else {
+        setStep({ status: "error", message: result.error });
+      }
     } catch (error) {
       setStep({ status: "error", message: messageOf(error) });
     }
@@ -124,78 +123,34 @@ export function FeedbackPanel() {
   };
 
   return (
-    <section className="feedback" aria-labelledby="feedback-title">
-      <div className="feedback-head">
-        <div>
-          <h3 id="feedback-title">Feedback on this triage</h3>
-          <p>Record a note about the dispatch decisions.</p>
-        </div>
-        {step.status === "recording" ? (
-          <button
-            type="button"
-            className="feedback-mic recording"
-            aria-pressed="true"
-            onClick={() => recorder.current?.stop()}
-          >
-            <MicIcon recording />
-            Stop <span className="feedback-clock">{clock(now - step.startedAt)}</span>
-          </button>
-        ) : step.status === "transcribing" ? (
-          <button type="button" className="feedback-mic" disabled>
-            Transcribing…
-          </button>
-        ) : step.status === "review" ? null : (
-          <button
-            type="button"
-            className="feedback-mic primary"
-            aria-pressed="false"
-            onClick={() => void start()}
-          >
-            <MicIcon recording={false} />
-            Record
-          </button>
-        )}
-      </div>
-
-      {step.status === "idle" ? (
-        <p className="feedback-note">
-          Press Record and speak in English. You can correct the transcript after recording.
-        </p>
-      ) : null}
+    <span className="dictate">
       {step.status === "recording" ? (
-        <p className="feedback-note" role="status">
-          Recording. Press Stop when you are done.
-        </p>
-      ) : null}
-      {step.status === "transcribing" ? (
-        <p className="feedback-note" role="status">
-          Transcribing on this machine. It takes a few seconds; the very first run also downloads
-          the speech model.
-        </p>
-      ) : null}
-      {step.status === "review" ? (
-        <div className="feedback-review">
-          <label className="field">
-            Transcript
-            <textarea
-              value={step.text}
-              onChange={(event) => setStep({ status: "review", text: event.target.value })}
-              rows={4}
-              maxLength={FEEDBACK_TEXT_LIMIT}
-            />
-          </label>
-          <div className="form-actions">
-            <button type="button" onClick={() => setStep({ status: "idle" })}>
-              Discard
-            </button>
-          </div>
-        </div>
-      ) : null}
+        <button
+          type="button"
+          className="dictate-button recording"
+          aria-pressed="true"
+          onClick={() => recorder.current?.stop()}
+        >
+          <MicIcon recording />
+          Stop <span className="dictate-clock">{clock(now - step.startedAt)}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="dictate-button"
+          aria-pressed="false"
+          disabled={step.status === "transcribing"}
+          onClick={() => void start()}
+        >
+          <MicIcon recording={false} />
+          {step.status === "transcribing" ? "Transcribing…" : "Dictate"}
+        </button>
+      )}
       {step.status === "error" ? (
-        <pre className="feedback-error" role="alert">
+        <span className="dictate-error" role="alert">
           {step.message}
-        </pre>
+        </span>
       ) : null}
-    </section>
+    </span>
   );
 }
