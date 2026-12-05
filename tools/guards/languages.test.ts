@@ -4,10 +4,14 @@ import { expect, test } from "vite-plus/test";
 
 /**
  * The repository is TypeScript only. Data and docs formats the toolchain needs are allowed;
- * any other programming language (js, mjs, cjs, py, sh, css, ...) fails this test.
+ * any other programming language (js, mjs, cjs, py, sh, ...) fails this test. CSS is allowed
+ * only inside browser apps.
  */
 const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".json", ".yaml", ".md", ".jpg"]);
 const ALLOWED_FILES = new Set([".gitignore", ".env", ".env.example"]);
+/** Browser apps need stylesheets; nowhere else may hold them. */
+const BROWSER_APP_DIRS = ["apps/web/"];
+const BROWSER_EXTENSIONS = new Set([".css"]);
 const SKIPPED_DIRS = new Set([
   "node_modules",
   ".git",
@@ -37,6 +41,8 @@ test("every source file is TypeScript or an allowed data format", () => {
     const allowed =
       ALLOWED_FILES.has(file) ||
       ALLOWED_EXTENSIONS.has(extname(file)) ||
+      (BROWSER_EXTENSIONS.has(extname(file)) &&
+        BROWSER_APP_DIRS.some((dir) => file.startsWith(dir))) ||
       file.endsWith(".DS_Store");
     return allowed ? [] : [file];
   });

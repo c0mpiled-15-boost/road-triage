@@ -96,11 +96,18 @@ pnpm factory --rounds 4 --auto-approve --fresh    # ルールなしから始め�
 
 - `report.html`: 周ごとのグラフ、採用したルールとその理由・再現の根拠、却下した提案
 - `dashboard.html`（日本語）と `dashboard.en.html`（英語）: 処理の流れの図。一つの損傷を、LLM skill の判断から、それを直したルール、同じシードでの再テストまで追う。損傷の種類ごとに検知器が報告する内容（データセットの写真付き）。ルールなしと最終ルールでのシミュレーションの1日と、すべての判断の理由。各周の提案と再現結果
+- `snapshot.json`: ダッシュボードが示す1日と各周の結果をデータとして書き出したもの（`packages/domain` の `RunSnapshot`）。`apps/web` が読む
 - `rounds.jsonl` と `round-N/` のスナップショット（`rules.json`、`metrics.json`、`skill.md`）
 
-`node apps/cli/src/cli.ts dashboard <run-id>` で、過去の実行の両方のダッシュボードを `rounds.jsonl` から作り直せます。skill の回答は `runs/cache/` から読みます。写真は RDD2022（日本）の4枚で、CC BY-SA 4.0 です。`data/rdd2022/README.md` を参照してください。road-triage はこれらの写真を処理しません。検知器はシミュレーションです。
+`node apps/cli/src/cli.ts dashboard <run-id>` で、過去の実行の両方のダッシュボードと `snapshot.json` を `rounds.jsonl` から作り直せます。skill の回答は `runs/cache/` から読みます。写真は RDD2022（日本）の4枚で、CC BY-SA 4.0 です。`data/rdd2022/README.md` を参照してください。road-triage はこれらの写真を処理しません。検知器はシミュレーションです。
 
 サンプル実行（4周、`--auto-approve --fresh`）は `docs/sample-run/` にあります。検証用シードでは、期待リスクが周ごとに下がり、13.10から11.68（−11%）になりました。ルールで決まった案件の割合は2.3%から16.4%に増え、安全基準の違反はゼロでした。モデルの呼び出し費用は、最初の実行時で $0.10 未満です。サンプルはキャッシュから作り直したので、レポート上は $0 になっています。10個の改善用シードで、採用された各ルールは166〜610件の補修を平均8.6〜11.4日早め、450〜1,006件を平均3.0〜5.9日遅らせました。シミュレーターでの1回の結果で、実測ではありません。
+
+`apps/web` の職員向け画面は、モックの道路トリアージ画面を表示します。読むのは最新の `runs/<run-id>/snapshot.json`、または `ROAD_TRIAGE_RUN_DIR` に指定した実行ディレクトリです。
+
+```sh
+pnpm --filter @road-triage/web dev   # http://localhost:3000
+```
 
 同じ1周は Mastra のワークフロー `factory-round` としても動きます（analyze → replay → approve → adopt）。
 
@@ -123,6 +130,7 @@ packages/triage   dedupe → guardrail → compiled rules → LLM skill port →
 packages/factory  エピソードの実行、再現ゲート、改善ループ、analyst / approval の port（純粋）
 apps/cli          アダプター: OpenAI の skill と analyst、ターミナルでの承認、ファイル保存、HTML レポート
 apps/agent        ファクトリーの1周を Mastra のワークフローとして動かす。CLI のアダプターを再利用
+apps/web          職員向け画面（TanStack Start）。実行の snapshot.json を表示する。domain だけを import する
 ```
 
 - 純粋な層は、内側のワークスペースの層だけを import します。npm パッケージも `node:` の組み込みも使いません。

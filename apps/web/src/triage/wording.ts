@@ -1,0 +1,38 @@
+import type { CaseFacts, CaseOutcome, DamageClass, Decision } from "@road-triage/domain";
+
+/** Japanese wording, as the Mock desk (mock/app.ts) and the CLI dashboard write it. */
+export const damageName = {
+  D00: "縦ひび割れ",
+  D10: "横ひび割れ",
+  D20: "亀甲状ひび割れ",
+  D40: "ポットホール",
+} as const satisfies Record<DamageClass, string>;
+
+export const origin = {
+  guardrail: { label: "ガードレール", reason: "緊急路線の固定基準" },
+  rule: { label: "採用ルール", reason: "採用ルールが一致" },
+  llm: { label: "LLM スキル", reason: "該当ルールなし" },
+} as const satisfies Record<Decision["origin"], { label: string; reason: string }>;
+
+export const outcome = {
+  repaired: "✓ 修理",
+  falsePositive: "✕ 誤検知",
+  waiting: "待ち",
+} as const satisfies Record<CaseOutcome, string>;
+
+/** The rule id for a rule decision, otherwise who decided. */
+export function sourceOf(decision: Decision): string {
+  return decision.origin === "rule"
+    ? (decision.ruleId ?? origin.rule.label)
+    : origin[decision.origin].label;
+}
+
+export function roadOf(facts: CaseFacts): string {
+  return [
+    facts.emergencyRoute ? "緊急路線" : undefined,
+    facts.nearSchool ? "通学路" : undefined,
+    `交通量${facts.trafficClass}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join("・");
+}

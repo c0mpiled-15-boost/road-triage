@@ -38,5 +38,6 @@ export const TEST_ONLY_MODULES: ReadonlyArray<string> = ["vite-plus/test"];
  */
 export const confinedModules = {
   "@mastra/": ["apps/agent/"],
+  "@tanstack/": ["apps/web/"],
   openai: ["apps/cli/src/adapters/", "apps/agent/src/"],
 } as const satisfies Readonly<Record<string, ReadonlyArray<string>>>;

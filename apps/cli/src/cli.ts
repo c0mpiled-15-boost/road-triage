@@ -12,13 +12,14 @@ import { RunStore, loadReferenceImages, loadRules, saveRules } from "./adapters/
 import type { RoundRecord } from "./adapters/store.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
+import { SNAPSHOT_FILE, snapshotOf } from "./snapshot.ts";
 import { describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
 const USAGE = [
   "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
-  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html",
+  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html and snapshot.json",
   "",
 ].join("\n");
 
@@ -120,7 +121,7 @@ async function run(options: {
 /** The simulated day the dashboard walks through: mid-month, once a queue has built up. */
 const DASHBOARD_DAY = 14;
 
-/** Writes the Japanese and the English dashboard; returns their paths. */
+/** Writes the Japanese and the English dashboard and the snapshot apps/web reads; returns their paths. */
 async function writeDashboard(
   store: RunStore,
   records: ReadonlyArray<RoundRecord>,
@@ -153,9 +154,12 @@ async function writeDashboard(
     after: await traceDay(last.rules),
     days: config.episode.days,
   };
-  return (["ja", "en"] as const).map((lang) =>
-    store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),
-  );
+  return [
+    ...(["ja", "en"] as const).map((lang) =>
+      store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),
+    ),
+    store.write(SNAPSHOT_FILE, `${JSON.stringify(snapshotOf(input))}\n`),
+  ];
 }
 
 /** Rebuilds dashboard.html for an earlier run from its rounds.jsonl (skill answers come from the cache). */
