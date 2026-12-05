@@ -12,7 +12,7 @@ import {
 import { C, cubic, FONT, sec } from "../theme";
 
 // シーンC: 決める人が減っている
-// 尺: 14秒（全体の 0:22–0:36）
+// 尺: 10秒（全体の 0:17–0:27）
 
 const Source: React.FC<{ text: string }> = ({ text }) => (
   <div
@@ -67,13 +67,13 @@ const StaffBars: React.FC = () => {
   const { fps } = useVideoConfig();
   const BAR_MAX = 620;
   const a = spring({ frame: frame - 6, fps, config: { damping: 20 } });
-  const b = interpolate(frame, [sec(2.5), sec(5.8)], [1, 0.74], {
+  const b = interpolate(frame, [sec(1.8), sec(4.4)], [1, 0.74], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(cubic),
   });
   const bIn = spring({ frame: frame - 18, fps, config: { damping: 20 } });
-  const pct = interpolate(frame, [sec(5.8), sec(6.3)], [0, 1], {
+  const pct = interpolate(frame, [sec(4.4), sec(4.9)], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -142,7 +142,7 @@ const OneInFour: React.FC = () => {
       .slice(0, 25),
   );
   const order = [...off];
-  const big = spring({ frame: frame - sec(1.2), fps, config: { damping: 16 } });
+  const big = spring({ frame: frame - sec(0.4), fps, config: { damping: 16 } });
   return (
     <AbsoluteFill style={{ background: C.paper }}>
       <div style={{ position: "absolute", left: 180, top: 170 }}>
@@ -223,14 +223,14 @@ const OneInFour: React.FC = () => {
   );
 };
 
-export const SCENE_C_DURATION = sec(14);
+export const SCENE_C_DURATION = sec(10);
 
 export const SceneC: React.FC = () => (
   <AbsoluteFill>
-    <Sequence durationInFrames={sec(8.3)}>
+    <Sequence durationInFrames={sec(6)}>
       <StaffBars />
     </Sequence>
-    <Sequence from={sec(8.3)} durationInFrames={sec(5.7)}>
+    <Sequence from={sec(6)} durationInFrames={sec(4)}>
       <OneInFour />
     </Sequence>
   </AbsoluteFill>

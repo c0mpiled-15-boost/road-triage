@@ -10,15 +10,14 @@ import {
 } from "remotion";
 import { C, cubic, FONT, sec } from "../theme";
 
-// シーンA: 人口は減るが道路は減らない（実写5カット×2秒）
-// 尺: 10秒（全体の 0:00–0:10）
+// シーンA: 人口は減るが道路は減らない（実写4カット×2秒）
+// 尺: 8秒（全体の 0:00–0:08）
 
 const CUT = sec(2);
 
 const clips = [
   "broll/a1_station.mp4",
   "broll/a2_shutters.mp4",
-  "broll/a3_akiya.mp4",
   "broll/a4_pothole.mp4",
   "broll/a5_child.mp4",
 ];
@@ -94,7 +93,7 @@ const Title: React.FC = () => {
   );
 };
 
-export const SCENE_A_DURATION = sec(10);
+export const SCENE_A_DURATION = sec(8);
 
 export const SceneA: React.FC = () => (
   <AbsoluteFill>
@@ -103,7 +102,7 @@ export const SceneA: React.FC = () => (
         <Clip src={src} />
       </Sequence>
     ))}
-    <Sequence from={sec(6.4)} durationInFrames={sec(3.6)}>
+    <Sequence from={sec(4.6)} durationInFrames={sec(3.4)}>
       <Title />
     </Sequence>
   </AbsoluteFill>

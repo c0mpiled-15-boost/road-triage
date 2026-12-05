@@ -5,8 +5,8 @@ import { SCENE_B_DURATION, SceneB } from "./scenes/SceneB";
 import { SceneC } from "./scenes/SceneC";
 import { sec } from "./theme";
 
-// 試作: 全体の 0:00–0:36（シーンA〜C）
-export const PROTOTYPE_DURATION = sec(36);
+// 試作: 90秒版の 0:00–0:27（シーンA〜C）
+export const PROTOTYPE_DURATION = sec(27);
 
 const A = 0;
 const B = SCENE_A_DURATION;
@@ -14,11 +14,11 @@ const C0 = SCENE_A_DURATION + SCENE_B_DURATION;
 
 // 仮ナレーション（macOS Samantha）: [開始秒, ファイル]
 const narration: Array<[number, string]> = [
-  [0.5, "audio/a1.wav"],
-  [10.2, "audio/b1.wav"],
-  [19.6, "audio/b2.wav"],
-  [22.3, "audio/c1.wav"],
-  [30.6, "audio/c2.wav"],
+  [0.4, "audio/a1.wav"],
+  [8.3, "audio/b1.wav"],
+  [15.3, "audio/b2.wav"],
+  [17.3, "audio/c1.wav"],
+  [23.3, "audio/c2.wav"],
 ];
 
 export const Prototype: React.FC = () => (

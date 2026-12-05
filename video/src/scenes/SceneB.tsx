@@ -14,7 +14,7 @@ import { staticFile } from "remotion";
 import { C, cubic, FONT, MONO, sec } from "../theme";
 
 // シーンB: 見つけることは自動化された → 「どれから？」で止める
-// 尺: 12秒（全体の 0:10–0:22）
+// 尺: 9秒（全体の 0:08–0:17）
 
 const Kicker: React.FC<{ text: string; dark?: boolean }> = ({ text, dark }) => {
   const frame = useCurrentFrame();
@@ -217,7 +217,7 @@ const PIN_COUNT = 64;
 const pins = Array.from({ length: PIN_COUNT }, (_, i) => ({
   x: 160 + random(`x${i}`) * 1600,
   y: 200 + random(`y${i}`) * 760,
-  at: Math.floor(Math.pow(i / PIN_COUNT, 0.8) * sec(2.6)),
+  at: Math.floor(Math.pow(i / PIN_COUNT, 0.8) * sec(2.2)),
 }));
 
 const roads = [
@@ -303,7 +303,7 @@ const WhichFirst: React.FC = () => {
   });
   return (
     <AbsoluteFill>
-      <PinMap startFrame={sec(3)} dim={dim} showCount={false} />
+      <PinMap startFrame={sec(2.5)} dim={dim} showCount={false} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
         <div
           style={{
@@ -323,20 +323,20 @@ const WhichFirst: React.FC = () => {
   );
 };
 
-export const SCENE_B_DURATION = sec(12);
+export const SCENE_B_DURATION = sec(9);
 
 export const SceneB: React.FC = () => (
   <AbsoluteFill>
-    <Sequence durationInFrames={sec(3.2)}>
+    <Sequence durationInFrames={sec(2)}>
       <PhoneReport />
     </Sequence>
-    <Sequence from={sec(3.2)} durationInFrames={sec(2.4)}>
+    <Sequence from={sec(2)} durationInFrames={sec(2)}>
       <CameraDetect />
     </Sequence>
-    <Sequence from={sec(5.6)} durationInFrames={sec(3)}>
+    <Sequence from={sec(4)} durationInFrames={sec(2.5)}>
       <PinMap startFrame={0} dim={0} showCount />
     </Sequence>
-    <Sequence from={sec(8.6)} durationInFrames={sec(3.4)}>
+    <Sequence from={sec(6.5)} durationInFrames={sec(2.5)}>
       <WhichFirst />
     </Sequence>
   </AbsoluteFill>

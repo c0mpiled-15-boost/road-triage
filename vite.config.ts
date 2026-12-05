@@ -3,12 +3,12 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ["docs/**", "mock/**"],
+    ignorePatterns: ["docs/**", "mock/**", "video/**"],
   },
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: [...cloudflare.ignorePatterns, "docs/**", "mock/**"],
+    ignorePatterns: [...cloudflare.ignorePatterns, "docs/**", "mock/**", "video/**"],
     options: { typeCheck: true },
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
