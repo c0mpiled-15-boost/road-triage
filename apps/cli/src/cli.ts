@@ -16,6 +16,9 @@ import { describeRule, percent, yen } from "./format.ts";
 import { ROOT, RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
+/** First one set wins: a service-account key, then a regular API key under either common name. */
+const API_KEY_VARIABLES = ["OPEN_AI_SERVICE_ACCOUNT", "OPEN_AI_API_KEY", "OPENAI_API_KEY"] as const;
+
 const USAGE = "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]\n";
 
 function summary(round: number, metrics: PeriodMetrics, rules: number, llm: Llm): string {
@@ -40,9 +43,13 @@ async function run(options: {
   if (existsSync(envFile)) {
     process.loadEnvFile(envFile);
   }
-  const apiKey = process.env["OPEN_AI_SERVICE_ACCOUNT"];
-  if (apiKey === undefined || apiKey === "") {
-    throw new Error("OPEN_AI_SERVICE_ACCOUNT is not set (put it in .env at the repository root)");
+  const apiKey = API_KEY_VARIABLES.map((name) => process.env[name]).find(
+    (value) => value !== undefined && value !== "",
+  );
+  if (apiKey === undefined) {
+    throw new Error(
+      `Set one of ${API_KEY_VARIABLES.join(", ")} (in the environment or .env at the repository root)`,
+    );
   }
 
   const config = loadConfig();
@@ -121,6 +128,7 @@ async function run(options: {
     }),
   );
   process.stdout.write(`report ${reportFile}\n`);
+  approval.dispose();
 }
 
 async function main(): Promise<void> {

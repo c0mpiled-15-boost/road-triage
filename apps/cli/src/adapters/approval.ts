@@ -1,10 +1,15 @@
-import { createInterface } from "node:readline/promises";
+import { createInterface } from "node:readline";
 import type { ApprovalPort, GateResult, RuleProposal } from "@road-triage/factory";
 import { describeRule } from "../format.ts";
 
-/** The person says yes or no after the replay gate passed. `--auto-approve` records "auto". */
+/**
+ * The person says yes or no after the replay gate passed. `--auto-approve` records "auto".
+ * One line reader for the whole run, so piped answers are not lost; end of input means "no".
+ */
 export class TerminalApproval implements ApprovalPort {
   private readonly autoApprove: boolean;
+  private lines: AsyncIterator<string> | undefined;
+  private close: (() => void) | undefined;
 
   constructor(autoApprove: boolean) {
     this.autoApprove = autoApprove;
@@ -28,9 +33,26 @@ export class TerminalApproval implements ApprovalPort {
       process.stdout.write("  adopt?   yes (--auto-approve)\n");
       return "auto";
     }
-    const prompt = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await prompt.question("  adopt? [y/N] ");
-    prompt.close();
-    return /^y(es)?$/i.test(answer.trim()) ? "human" : undefined;
+    process.stdout.write("  adopt? [y/N] ");
+    const answer = await this.nextLine();
+    if (answer === undefined) {
+      process.stdout.write("(no input: declined)\n");
+    }
+    return /^y(es)?$/i.test(answer?.trim() ?? "") ? "human" : undefined;
+  }
+
+  /** Releases stdin so the process can exit. */
+  dispose(): void {
+    this.close?.();
+  }
+
+  private async nextLine(): Promise<string | undefined> {
+    if (this.lines === undefined) {
+      const reader = createInterface({ input: process.stdin, terminal: false });
+      this.lines = reader[Symbol.asyncIterator]();
+      this.close = () => reader.close();
+    }
+    const next = await this.lines.next();
+    return next.done === true ? undefined : next.value;
   }
 }

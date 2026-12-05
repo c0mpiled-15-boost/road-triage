@@ -1,34 +1,78 @@
 # road-triage
 
 c0mpiled-15 (theme: Software Factory) entry. A triage system for road-damage detections that
-compiles staff judgments and simulated outcomes into rules, then verifies each new rule by replay
-before a person approves it.
+compiles judgments into rules: an LLM judges what no rule covers, an analyst model proposes rules
+from simulated outcomes, code replays each proposal on fixed seeds, and a person approves it.
+
+## The loop
+
+```
+detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LLM skill (the rest) ──▶ crew plan
+                                          ▲
+        analyst proposes rules ──▶ replay gate (code) ──▶ person approves ──┘
+```
+
+1. **Skill** (`gpt-6-luna`, OpenAI Decisions API): judges every situation (damage class × emergency
+   route × school × traffic × confidence band, 144 in total) in one request. Each answer is a
+   probability over five urgency levels; priority is the expected level and the deadline is the most
+   likely level. Answers are cached, so replays are deterministic.
+2. **Analyst** (`gpt-6.2-sol`, Responses API structured outputs, zod-validated): reads tables the
+   code aggregates (outcomes per situation, repair rate per priority band, earlier proposals and their
+   replay results) and proposes up to five `when → then` rules with a rationale.
+3. **Gate** (code, not a model): replays the same ten improvement seeds with and without the rule.
+   It passes only if expected risk drops by at least 0.5% and the emergency-route pothole guardrail
+   (24 h) is never violated.
+4. **Approval**: `y/N` in the terminal, or `--auto-approve`.
+5. **Report**: every figure is measured on five held-out seeds that never influence adoption.
+
+## Run it
+
+```sh
+pnpm install
+echo 'OPEN_AI_API_KEY=sk-...' > .env              # gitignored; OPEN_AI_SERVICE_ACCOUNT or OPENAI_API_KEY also work
+pnpm factory --rounds 4                           # asks y/N for each rule that passes the gate
+pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve automatically
+```
+
+Each run writes `runs/<run-id>/`:
+
+- `report.html`: charts by round, adopted rules with rationale and replay evidence, rejected proposals
+- `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
+
+`data/rules.json` holds the rules in force. Every model call is logged to `runs/llm.jsonl` and
+cached under `runs/cache/`. Models, seeds, simulator load and the gate margin are in
+`data/config.json`; the skill and analyst prompts are `data/skill.md` and `data/analyst.md`.
 
 ## Architecture
 
 Dependencies point inward. The single source of truth is `tools/lint/layers.ts`.
 
 ```
-packages/domain   rules, decisions, metrics (pure TypeScript, no dependencies)
+packages/domain   rules, decisions, metrics, situations (pure TypeScript, no dependencies)
 packages/sim      synthetic road network, deterioration, noisy detection stream (pure)
 packages/triage   dedupe → guardrail → compiled rules → LLM skill port → crew plan (pure)
 packages/factory  episode runner, replay gate, improvement loop, analyst/approval ports (pure)
-apps/cli          adapters: LLM, files, report (planned)
-apps/agent        Mastra adapter (optional)
+apps/cli          adapters: OpenAI skill and analyst, terminal approval, file store, HTML report
+apps/agent        Mastra adapter (placeholder)
 ```
 
 - Pure layers import only inner workspace layers: no npm packages, no `node:` built-ins.
 - `@mastra/*` and `openai` are confined to adapter directories.
 - `architecture/layer-imports` (oxlint plugin in `tools/lint/architecture.ts`) enforces both in `vp check`.
 - `tools/guards/languages.test.ts` fails if any non-TypeScript source file appears.
-
-## Commands
+- The simulator splits randomness into per-damage streams, so two rule sets replayed on one seed
+  face the same damage and detector noise (common random numbers).
 
 ```sh
-pnpm install
 pnpm exec vp check   # format, lint (including architecture), type check
 pnpm exec vp test    # unit tests, lint-rule tests, language guard
 ```
 
-All figures in the simulator are synthetic or taken from public sources cited in code comments.
-Nothing here has been validated with a real municipality.
+## Caveats
+
+- Everything runs on a synthetic simulator. Unit repair costs use the MLIT reference figures cited in
+  `packages/sim/src/costs.ts`; damage, deterioration, detection noise and risk are modelled, not
+  measured. Nothing here has been validated with a real municipality.
+- Analyst output differs between runs, so the rules adopted and the size of the improvement vary.
+- Token prices in `data/config.json` are reference values from third-party pricing pages, used only
+  to estimate API spend in the report.
