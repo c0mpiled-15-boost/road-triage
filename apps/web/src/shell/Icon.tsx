@@ -19,6 +19,18 @@ const paths = {
       <path d="m8 13 3 3 5-6" />
     </>
   ),
+  compose: (
+    <>
+      <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" />
+      <path d="m17.5 3.5 3 3L12 15l-4 1 1-4z" />
+    </>
+  ),
+  sidebar: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M9.5 4.5v15" />
+    </>
+  ),
   bell: <path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4" />,
   phone: <path d="m6 3 3 4-2 3c2 3 4 5 7 7l3-2 4 3c-1 3-3 4-6 3C8 18 3 12 2.5 6z" />,
   location: (

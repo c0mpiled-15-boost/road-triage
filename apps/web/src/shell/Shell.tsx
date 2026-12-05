@@ -1,9 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { ReactNode } from "react";
+import { CityEmblem } from "./CityEmblem.tsx";
+import type { Inquiry } from "../inbox/store.ts";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./Icon.tsx";
 
-export const CITY = { name: "潮見野市", unit: "道路維持課" } as const;
+export const CITY = {
+  name: "潮見野市",
+  office: "潮見野市役所",
+  department: "建設部 道路維持課",
+} as const;
 
 const menu = [
   { to: "/", label: "届いた連絡", icon: "inbox", count: "pending" },
@@ -17,54 +24,96 @@ const menu = [
   count: "pending" | "review" | undefined;
 }>;
 
-export interface ShellCounts {
+export interface ShellData {
   readonly pending: number;
   /** Factory proposals waiting for the supervisor's decision. */
   readonly review: number;
   /** The desk's date, written by the server so the page does not change on hydration. */
   readonly today: string;
+  /** Newest reports first, for the sidebar's history list. */
+  readonly recent: ReadonlyArray<Pick<Inquiry, "id" | "place" | "receivedAt">>;
 }
 
-export function Shell({ counts, children }: { counts: ShellCounts; children: ReactNode }) {
+export function Shell({ data, children }: { data: ShellData; children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
   return (
-    <div className="shell">
+    <div className={collapsed ? "shell collapsed" : "shell"}>
       <aside id="sidebar">
-        <div className="identity">
-          <span className="seal" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <div>
-            <b>{CITY.name}</b>
-            <span>{CITY.unit}</span>
-          </div>
+        <div className="side-head">
+          <Link to="/" className="city" aria-label={`${CITY.name} ${CITY.department}`}>
+            <CityEmblem size={30} />
+            <span className="city-name">
+              <b>{CITY.name}</b>
+              <small>{CITY.department}</small>
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="side-toggle"
+            aria-label={collapsed ? "サイドバーを開く" : "サイドバーを閉じる"}
+            aria-expanded={!collapsed}
+            aria-controls="sidebar"
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            <Icon name="sidebar" />
+          </button>
         </div>
         <nav aria-label="業務メニュー" className="menu">
+          <Link to="/" search={{ record: true }} className="menu-action" title="電話を記録">
+            <Icon name="compose" />
+            <span className="label">電話を記録</span>
+          </Link>
           {menu.map((item) => (
             <Link
               key={item.to}
               to={item.to}
+              title={item.label}
               activeOptions={{ exact: true, includeSearch: false }}
               activeProps={{ "aria-current": "page" }}
             >
               <Icon name={item.icon} />
-              {item.label}
-              {item.count === undefined || counts[item.count] === 0 ? null : (
-                <small>{counts[item.count]}</small>
+              <span className="label">{item.label}</span>
+              {item.count === undefined || data[item.count] === 0 ? null : (
+                <small className="badge">{data[item.count]}</small>
               )}
             </Link>
           ))}
         </nav>
+        {data.recent.length === 0 ? null : (
+          <nav aria-label="最近の連絡" className="history">
+            <h2>最近の連絡</h2>
+            {data.recent.map((item) => (
+              <Link
+                key={item.id}
+                to="/inquiries/$id"
+                params={{ id: String(item.id) }}
+                activeProps={{ "aria-current": "page" }}
+              >
+                <span className="label">{item.place}</span>
+                <time>{item.receivedAt}</time>
+              </Link>
+            ))}
+          </nav>
+        )}
+        <div className="side-foot">
+          <span className="avatar" aria-hidden="true">
+            道
+          </span>
+          <span className="label">
+            <b>道路維持課 職員</b>
+            <small>{CITY.office}</small>
+          </span>
+        </div>
       </aside>
       <div className="workspace">
         <div className="topbar">
           <nav className="crumb" aria-label="パンくずリスト">
-            {CITY.name} {CITY.unit}
+            {CITY.office} {CITY.department}
+            <span className="fiction">架空の自治体</span>
           </nav>
           <span className="workdate">
             <Icon name="calendar" />
-            {counts.today}
+            {data.today}
           </span>
         </div>
         <main id="main">{children}</main>

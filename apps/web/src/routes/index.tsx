@@ -1,12 +1,22 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import type { FormEvent } from "react";
 import { addCall, getInbox } from "../inbox/server.ts";
 import type { Inquiry } from "../inbox/store.ts";
 import { Icon } from "../shell/Icon.tsx";
 import type { IconName } from "../shell/Icon.tsx";
 
+/** ?record=true opens the call form, as the sidebar's 電話を記録 does; anything else is ignored. */
+const SearchSchema = z.object({
+  record: z
+    .unknown()
+    .optional()
+    .transform((value): true | undefined => (value === true ? true : undefined)),
+});
+
 export const Route = createFileRoute("/")({
+  validateSearch: SearchSchema,
   loader: () => getInbox(),
   component: Inbox,
 });
@@ -72,7 +82,12 @@ function CallForm({ onDone }: { onDone: () => void }) {
 
 function Inbox() {
   const { inquiries } = Route.useLoaderData();
-  const [recording, setRecording] = useState(false);
+  const { record } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const recording = record === true;
+  // Closing replaces the history entry, so Back does not reopen an empty form.
+  const setRecording = (open: boolean) =>
+    void navigate(open ? { search: { record: true } } : { search: {}, replace: true });
   const pending = inquiries.filter(({ caseId }) => caseId === null);
   const done = inquiries.filter(({ caseId }) => caseId !== null);
   return (
