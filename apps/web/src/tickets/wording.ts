@@ -16,6 +16,8 @@ export const expectationLabel = {
 export const kindLabel = {
   opinion: "Decision feedback",
   outcome: "Report an outcome",
+  longWait: "Long wait / past deadline",
+  worsened: "Worsened while deferred",
 } as const satisfies Record<TicketKind, string>;
 
 export const holdLabel = {

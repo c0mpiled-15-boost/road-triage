@@ -23,6 +23,8 @@ export {
   TICKETS_FILE,
   TicketFilingSchema,
   TicketUpdateSchema,
+  appTicketStore,
+  fileAppTickets,
   fileTicket,
   loadTickets,
   openTickets,

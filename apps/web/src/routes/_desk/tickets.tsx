@@ -49,8 +49,11 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
       <header>
         <strong>Ticket #{ticket.id}</strong>
         <small>
-          {filedFormat.format(new Date(ticket.filedAt))} · {kindLabel[ticket.kind]} · Expected
-          outcome · {expectationLabel[ticket.expectation]}
+          {filedFormat.format(new Date(ticket.filedAt))} ·{" "}
+          {ticket.source === "app"
+            ? `Raised by the app · ${kindLabel[ticket.kind]}`
+            : kindLabel[ticket.kind]}{" "}
+          · Expected outcome · {expectationLabel[ticket.expectation]}
           {ticket.hold === "none" ? null : ` · Held up by: ${holdLabel[ticket.hold]}`}
         </small>
         <span className={`ticket-status ticket-status-${ticket.status}`}>
@@ -60,6 +63,9 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
       <p>{caseOf(ticket)}</p>
       <p className="ticket-snapshot">Decision when filed · {decisionOf(ticket)}</p>
       <blockquote>{ticket.reason}</blockquote>
+      {ticket.snapshot.detail === undefined ? null : (
+        <p className="ticket-snapshot">What happened next · {ticket.snapshot.detail}</p>
+      )}
       {ticket.verdict === null ? (
         <p className="ticket-verdict">Awaiting factory classification.</p>
       ) : (

@@ -50,7 +50,10 @@ positive; above that, higher confidence tends to mean more severe damage.
   learn from what worked.
 - `tickets`: staff objections to single decisions, each with a `snapshot` of what triage knew
   then. Classify each in `verdicts`; for B, propose a rule that changes that case's decision and
-  cite the ticket.
+  cite the ticket. Tickets with `source: "app"` were raised from the simulated month itself:
+  `longWait` (a high-risk case waited past its deadline or among the month's longest) and
+  `worsened` (a crack left waiting became a pothole before repair); `snapshot.detail` says what
+  happened after the decision. Classify them the same way.
 
 ## Choosing a priority that changes outcomes
 

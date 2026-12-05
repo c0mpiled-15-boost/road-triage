@@ -12,8 +12,19 @@ export type Verdict = (typeof verdicts)[number];
 /** What the staff member filing the ticket wanted instead. */
 export type TicketExpectation = "sooner" | "later" | "other";
 
-/** An opinion about the decision (F), or a report of what crews found afterwards. */
-export type TicketKind = "opinion" | "outcome";
+/** What a staff member files: an opinion about the decision (F), or what crews found afterwards. */
+export type StaffTicketKind = "opinion" | "outcome";
+
+/**
+ * What the app raises from the simulated month (factory-tickets.md §2): T2 a high-risk case waited
+ * past its deadline or among the month's longest, T3 a crack left waiting became a pothole.
+ */
+export type AppTicketKind = "longWait" | "worsened";
+
+export type TicketKind = StaffTicketKind | AppTicketKind;
+
+/** Who raised the ticket: a staff member, or the app from the data. */
+export type TicketOrigin = "staff" | "app";
 
 /** Why work on the case stood still, if it did: inquiries to another office, orders, contractors. */
 export const ticketHolds = ["none", "jurisdiction", "ordering", "contractor"] as const;
@@ -26,6 +37,8 @@ export interface TicketSnapshot {
   /** The release that judged the case, or null before the factory has released any. */
   readonly release: number | null;
   readonly source: TicketSource;
+  /** App tickets: what the data showed after the decision (days waited, what the damage became). */
+  readonly detail?: string;
 }
 
 /** The case a ticket is about: one built from residents' reports, or a simulated desk day. */
@@ -48,10 +61,11 @@ export type TicketSource =
 
 export type TicketStatus = "open" | "classified" | "released" | "declined";
 
-/** A staff member's objection to one triage decision, and what the factory made of it. */
+/** An objection to one triage decision, and what the factory made of it. */
 export interface Ticket {
   readonly id: number;
   readonly filedAt: string;
+  readonly source: TicketOrigin;
   readonly kind: TicketKind;
   readonly expectation: TicketExpectation;
   readonly reason: string;

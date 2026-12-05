@@ -79,7 +79,7 @@ const plainUpdate = (update: factory.TicketUpdate) => ({ ...update, ruleIds: [..
 const analyze = createStep({
   id: "analyze",
   description:
-    "Simulate a month under the rules in data/rules.json; the analyst model proposes new rules and classifies the staff's open tickets (A–D).",
+    "Simulate a month under the rules in data/rules.json, raise the app's own tickets from it (long waits, cracks that became potholes); the analyst model proposes new rules and classifies the open tickets (A–D).",
   inputSchema: z.object({}),
   outputSchema: z.object({
     rules: z.array(RuleSchema),
@@ -98,21 +98,22 @@ const analyze = createStep({
       minImprovement: config.minRiskImprovement,
       existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
     });
-    const tickets = openTickets();
     const answer = await propose(
       {
         rules,
         history: [],
-        tickets,
+        tickets: openTickets(),
         improvement: episodesOf(config, config.seeds.improvement),
       },
-      { skill, analyst },
+      // The app raises its own tickets (long waits, cracks that became potholes) from the month.
+      { skill, analyst, appTickets: cli.appTicketStore() },
     );
     return {
       rules: rules.map(citing),
       proposals: answer.proposals.map(citing),
       verdicts: [...answer.verdicts],
-      seen: tickets.map(({ id }) => id),
+      // The open tickets read plus the app's tickets raised this round.
+      seen: [...answer.seen],
     };
   },
 });

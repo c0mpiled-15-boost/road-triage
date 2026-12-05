@@ -2,7 +2,7 @@ import type { DeskTriage } from "@road-triage/cli";
 import type {
   TicketExpectation,
   TicketHold,
-  TicketKind,
+  StaffTicketKind,
   TicketSnapshot,
 } from "@road-triage/factory";
 import { useRouter } from "@tanstack/react-router";
@@ -24,7 +24,7 @@ export function reportSnapshot(
   };
 }
 
-const kinds: ReadonlyArray<TicketKind> = ["opinion", "outcome"];
+const kinds: ReadonlyArray<StaffTicketKind> = ["opinion", "outcome"];
 const expectations: ReadonlyArray<TicketExpectation> = ["sooner", "later", "other"];
 const holds: ReadonlyArray<TicketHold> = ["none", "jurisdiction", "ordering", "contractor"];
 
@@ -34,7 +34,7 @@ const REASON_LIMIT = 500;
 const placeholder = {
   opinion: "For example, many children use this school route and the repair should happen sooner.",
   outcome: "For example, the patrol found a false detection or the crew found worse damage.",
-} as const satisfies Record<TicketKind, string>;
+} as const satisfies Record<StaffTicketKind, string>;
 
 type State =
   | { readonly step: "closed" }
@@ -47,7 +47,7 @@ type State =
 export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ step: "closed" });
-  const [kind, setKind] = useState<TicketKind>("opinion");
+  const [kind, setKind] = useState<StaffTicketKind>("opinion");
   const [expectation, setExpectation] = useState<TicketExpectation>("sooner");
   const [reason, setReason] = useState("");
   const [hold, setHold] = useState<TicketHold>("none");

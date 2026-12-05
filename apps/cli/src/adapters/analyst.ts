@@ -181,8 +181,9 @@ export class LlmAnalyst implements AnalystPort {
           replayRiskChangePercent: round2((gate.candidateRisk / gate.baselineRisk - 1) * 100),
           rejectedBecause: gate.reasons,
         })),
-        tickets: input.tickets.map(({ id, kind, expectation, reason, hold, snapshot }) => ({
+        tickets: input.tickets.map(({ id, source, kind, expectation, reason, hold, snapshot }) => ({
           id,
+          source,
           kind,
           expectation,
           reason,

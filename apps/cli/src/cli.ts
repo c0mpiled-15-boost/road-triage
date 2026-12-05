@@ -16,7 +16,7 @@ import {
   rollbackRules,
 } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
-import { openTickets, updateTickets } from "./adapters/tickets.ts";
+import { appTicketStore, openTickets, updateTickets } from "./adapters/tickets.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
 import { describeRelease, describeRule, percent, yen } from "./format.ts";
@@ -100,7 +100,7 @@ async function run(options: {
         holdout,
         minImprovement: config.minRiskImprovement,
       },
-      { skill, analyst, approval },
+      { skill, analyst, approval, appTickets: appTicketStore() },
     );
     for (const { proposal, gate, adopted } of report.proposals) {
       if (!gate.passed) {

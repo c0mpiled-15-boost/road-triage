@@ -1,8 +1,15 @@
 import type { Decision } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { expect, test } from "vite-plus/test";
-import { gate, isSooner, runEpisode, runRound } from "../src/index.ts";
-import type { AnalystPort, ApprovalPort, DayTrace, EpisodeConfig, Ticket } from "../src/index.ts";
+import { gate, isSooner, needsFollowUp, propose, runEpisode, runRound } from "../src/index.ts";
+import type {
+  AnalystPort,
+  AppTicketPort,
+  ApprovalPort,
+  DayTrace,
+  EpisodeConfig,
+  Ticket,
+} from "../src/index.ts";
 
 const config = (seed: number): EpisodeConfig => ({
   days: 10,
@@ -44,6 +51,7 @@ const potholesFirst: AnalystPort = {
 const ticket: Ticket = {
   id: 1,
   filedAt: "2026-12-05T09:00:00.000Z",
+  source: "staff",
   kind: "opinion",
   expectation: "sooner",
   hold: "none",
@@ -117,6 +125,53 @@ test("records carry the facts each decision was made on", async () => {
   );
   expect(records.length).toBeGreaterThan(0);
   expect(contradicting).toEqual([]);
+});
+
+test("propose files the app's tickets from the month and has the analyst classify them too", async () => {
+  const stored: Array<Ticket> = [];
+  const store: AppTicketPort = {
+    tickets: () => stored,
+    release: () => 4,
+    file: (filings) => {
+      const raised = filings.map((filing, index): Ticket => ({
+        ...filing,
+        id: 100 + index,
+        filedAt: "2026-12-05T09:00:00.000Z",
+        source: "app",
+        status: "open",
+        verdict: null,
+        verdictReason: null,
+        ruleIds: [],
+        version: null,
+      }));
+      stored.push(...raised);
+      return raised;
+    },
+  };
+  let seen: ReadonlyArray<Ticket> = [];
+  const analyst: AnalystPort = {
+    propose: async ({ tickets }) => {
+      seen = tickets;
+      return {
+        proposals: [],
+        verdicts: tickets.map(({ id }) => ({ ticketId: id, verdict: "D", reason: "妥当" })),
+      };
+    },
+  };
+  // Every case waits at priority 10, so potholes wait long and cracks have time to worsen.
+  const answer = await propose(
+    { rules: [], history: [], tickets: [ticket], improvement: [config(1)] },
+    { skill: lowPrioritySkill, analyst, appTickets: store },
+  );
+  const raised = seen.filter(({ source }) => source === "app");
+  expect(seen[0]).toBe(ticket);
+  expect(raised.length).toBeGreaterThan(0);
+  expect(raised.every(({ snapshot }) => snapshot.release === 4)).toBe(true);
+  expect(raised.every(({ snapshot }) => snapshot.detail !== undefined)).toBe(true);
+  expect(answer.verdicts.map(({ ticketId }) => ticketId)).toEqual(seen.map(({ id }) => id));
+  // The app's new tickets count as seen, so they never start a follow-up round on their own.
+  expect(answer.seen).toEqual(seen.map(({ id }) => id));
+  expect(needsFollowUp([ticket, ...stored], answer.seen)).toBe(false);
 });
 
 test("the gate finds no repair shifts when the rules do not change", async () => {

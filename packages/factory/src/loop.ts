@@ -3,6 +3,8 @@ import type { SkillPort } from "@road-triage/triage";
 import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
 import { summarizeByConfidence, summarizeByPriority, summarizeBySituation } from "./analysis.ts";
+import { raiseAppTickets } from "./auto-tickets.ts";
+import type { AppTicketPort } from "./auto-tickets.ts";
 import { gate } from "./gate.ts";
 import type {
   AnalystAnswer,
@@ -28,6 +30,8 @@ export interface LoopDeps {
   readonly skill: SkillPort;
   readonly analyst: AnalystPort;
   readonly approval: ApprovalPort;
+  /** Where the tickets the app raises from the analysed month are saved; none raised without it. */
+  readonly appTickets?: AppTicketPort;
 }
 
 export interface RoundInput {
@@ -35,7 +39,7 @@ export interface RoundInput {
   readonly rules: ReadonlyArray<Rule>;
   /** Earlier proposals with their replay results. */
   readonly history: ReadonlyArray<ProposalOutcome>;
-  /** Open staff tickets for the analyst to classify. */
+  /** Open tickets (staff and earlier app tickets) for the analyst to classify. */
   readonly tickets: ReadonlyArray<Ticket>;
   /** Seeds the gate replays to decide adoption. */
   readonly improvement: ReadonlyArray<EpisodeConfig>;
@@ -59,18 +63,34 @@ export async function runRound(input: RoundInput, deps: LoopDeps): Promise<Round
 }
 
 /**
- * Runs one month under the adopted rules on the first improvement seed and asks the analyst;
- * its ticket verdicts are held to the contract (settleVerdicts).
+ * Runs one month under the adopted rules on the first improvement seed, raises the app's own
+ * tickets from it (when a store is given) and asks the analyst to classify them with the open
+ * tickets; its ticket verdicts are held to the contract (settleVerdicts). `seen` lists every
+ * ticket the analyst was given, the app's new ones included, so a follow-up check
+ * (needsFollowUp) never mistakes them for tickets filed during the round.
  */
 export async function propose(
   input: Pick<RoundInput, "rules" | "history" | "improvement" | "tickets">,
-  deps: Pick<LoopDeps, "skill" | "analyst">,
-): Promise<AnalystAnswer> {
+  deps: Pick<LoopDeps, "skill" | "analyst" | "appTickets">,
+): Promise<AnalystAnswer & { readonly seen: ReadonlyArray<number> }> {
   const [first] = input.improvement;
   if (first === undefined) {
     throw new Error("at least one improvement seed is required");
   }
   const result = await runEpisode(first, input.rules, deps.skill);
+  const store = deps.appTickets;
+  const raised =
+    store === undefined
+      ? []
+      : store.file(
+          raiseAppTickets(result, {
+            seed: first.world.seed,
+            days: first.days,
+            release: store.release(),
+            existing: store.tickets(),
+          }),
+        );
+  const tickets = [...input.tickets, ...raised];
   const answer = await deps.analyst.propose({
     rules: input.rules,
     metrics: result.metrics,
@@ -78,9 +98,9 @@ export async function propose(
     priorityBands: summarizeByPriority(result.records),
     confidenceBands: summarizeByConfidence(result.records, result.fates),
     history: input.history,
-    tickets: input.tickets,
+    tickets,
   });
-  return settleVerdicts(input.tickets, answer);
+  return { ...settleVerdicts(tickets, answer), seen: tickets.map(({ id }) => id) };
 }
 
 /**
