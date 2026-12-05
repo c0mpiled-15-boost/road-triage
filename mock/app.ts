@@ -881,6 +881,7 @@ function render(){
   if(page==='day')renderDay()
   if(page==='changes')renderChanges()
   if(page==='workflow')renderWorkflow()
+  renderPractice()
   if(page==='intake')inbox()
   if(page==='dispatch')schedule()
   if(page==='review')review()
@@ -906,7 +907,7 @@ select('municipality').onchange=()=>{
   city=target;state=readWorkspace();initCity()
 }
 on('newReport',()=>addReport())
-on('guide',()=>{form('使い方と仕組み','<ol><li>受付台帳で通報と巡回所見を記録します。デモでは届いた巡回記録も取り込めます。</li><li>補修が目安の日に間に合わないと、Software Factory が自治体の改善票を作り、優先度の重みを変えて同じ案件を再配班します。</li><li>係長が採用すると、作業予定と次に届く案件に新しい基準が適用されます。採用時の案件は、次回の検査にも使います。</li></ol><p class="guidecopy">このデモはブラウザー内の候補探索で試算します。記録は自治体別にこのブラウザーへ保存します。</p>','閉じる',()=>{});byId('cancel').hidden=true})
+on('guide',startPractice)
 on('restart',()=>form('デモを初期化','<p>'+cities[city].name+'の入力、改善票、承認履歴を初期状態に戻します。</p>','この自治体の記録を初期化',()=>{
   state=openingWorkspace();save();history.replaceState(null,'','#review');initCity();say('初期状態に戻しました。')
 }))
