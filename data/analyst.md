@@ -82,10 +82,16 @@ Rule conditions:
 ## Rules with code
 
 A rule may carry `code`: TypeScript that computes the decision for each case its `when` matches,
-instead of one fixed `then` for the whole group. Use it where one priority cannot fit the group,
-for example to grade priority by `detectionCount` (how many detections were merged into the case;
-repeated detections are rarely false positives), `trafficClass` and `confidence` together. Propose
-at least one rule with code each round; leave `code` null for the others.
+instead of one fixed `then` for the whole group. Use it where one priority cannot fit the group
+because it mixes cases that need opposite treatment. Propose at least one rule with code each round;
+leave `code` null for the others.
+
+`detectionCount` is how many detections were merged into the case on the day it was first seen
+(cases are triaged once, then). A false positive arrives as a single detection; real damage is
+often detected twice or more that day. So `detectionCount` ≥ 2 almost always means real damage,
+while a single detection may be either, more likely false at low confidence. That is the split a
+fixed `then` cannot make: a group whose `falsePositives` and `stillOpen` are both high can be
+promoted when detections repeat and demoted when there is one.
 
 The code defines exactly one function and nothing else:
 
@@ -107,6 +113,9 @@ function decide(facts: CaseFacts): RuleThen | undefined {
   answer.
 - Code is type-checked (strict), then run on every kind of case the rule matches before any replay.
   Code that fails is rejected with the reason, which you will see in `history`.
+- New code must cut `riskExpected` by at least 0.5% against the same rule without it, or it is
+  rejected as not worth reading. Send the cases it separates to clearly different priorities
+  (across the cut-off), not a few points apart.
 
 ## Acceptance
 

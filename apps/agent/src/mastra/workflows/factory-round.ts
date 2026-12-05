@@ -13,6 +13,7 @@ import {
   loadApiKey,
   loadConfig,
   loadPrompt,
+  loadReleases,
   loadRules,
   releaseRules,
   withCode,
@@ -69,7 +70,7 @@ const analyze = createStep({
       model: config.models.analyst,
       instructions: loadPrompt("analyst"),
       maxProposals: config.maxProposalsPerRound,
-      existingRules: rules,
+      existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
     });
     const proposals = await propose(
       { rules, history: [], improvement: episodesOf(config, config.seeds.improvement) },

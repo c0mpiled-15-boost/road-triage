@@ -15,6 +15,8 @@ interface RankedShift {
   readonly stake: number;
 }
 
+const withoutCode = ({ code: _code, ...rule }: Rule): Rule => rule;
+
 const pointOf = ({ repairedDay, damage, triage }: DamageFate): RepairPoint => ({
   day: repairedDay ?? null,
   damageClass: damage.damageClass,
@@ -78,7 +80,8 @@ const largest = (shifts: ReadonlyArray<RankedShift>): Array<RepairShift> =>
 
 /**
  * Replays the same detection streams (same seeds) with and without the candidate.
- * Generated code is tested first (codeProblems) and is not replayed if it fails.
+ * Generated code is tested first (codeProblems) and is not replayed if it fails; new code must
+ * also cut risk by `minImprovement` against the same rule without it.
  * Pass = north star improves by at least `minImprovement` (a fraction, so noise-level changes are
  * not adopted) and the guardrail stays at zero. Decided by code, not by the model.
  */
@@ -96,6 +99,14 @@ export async function gate(
   const broken = candidateRules.flatMap((rule) =>
     codeProblems(rule).map((problem) => `${rule.id}: ${problem}`),
   );
+  // New code must also beat the same rule without it, or a fixed `then` would do.
+  const newCode = candidateRules.filter(
+    (rule) => rule.code !== undefined && !baselineRules.includes(rule),
+  );
+  const plainRules = candidateRules.map((rule) =>
+    newCode.includes(rule) ? withoutCode(rule) : rule,
+  );
+  let plainRisk = 0;
   for (const config of configs) {
     const baseline = await runEpisode(config, baselineRules, skill);
     // Code that failed its tests never runs in a replay: the candidate stands still and fails.
@@ -104,6 +115,9 @@ export async function gate(
     baselineRisk += baseline.metrics.riskExpected;
     candidateRisk += candidate.metrics.riskExpected;
     candidateViolations += candidate.metrics.deadlineViolations;
+    if (broken.length === 0 && newCode.length > 0) {
+      plainRisk += (await runEpisode(config, plainRules, skill)).metrics.riskExpected;
+    }
     shifts.push(...shiftsOf(config, baseline.fates, candidate.fates));
   }
   const reasons: Array<string> = [...broken];
@@ -112,6 +126,15 @@ export async function gate(
   }
   if (candidateViolations > 0) {
     reasons.push("guardrail violated");
+  }
+  if (
+    broken.length === 0 &&
+    newCode.length > 0 &&
+    candidateRisk > plainRisk * (1 - minImprovement)
+  ) {
+    reasons.push(
+      `code did not beat the same rule without it by ${(minImprovement * 100).toFixed(1)}% (${plainRisk.toFixed(2)} without, ${candidateRisk.toFixed(2)} with)`,
+    );
   }
   const sooner = shifts.filter(({ shift }) => isSooner(shift));
   const later = shifts.filter(({ shift }) => !isSooner(shift));

@@ -68,7 +68,8 @@ async function run(options: {
     model: config.models.analyst,
     instructions: loadPrompt("analyst"),
     maxProposals: config.maxProposalsPerRound,
-    existingRules: rules,
+    // Ids stay unique across every release, even when a --fresh run starts from no rules.
+    existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
   });
   const approval = new TerminalApproval(options.autoApprove);
   const runId = new Date().toISOString().replaceAll(/[:.]/g, "-");

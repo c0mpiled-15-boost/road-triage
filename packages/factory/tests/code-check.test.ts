@@ -91,3 +91,23 @@ test("the gate rejects code that fails its tests without replaying it", async ()
   expect(result.reasons[0]).toMatch(/^R1: code returned priority 101/);
   expect(result.candidateRisk).toBe(result.baselineRisk);
 });
+
+test("the gate rejects code that does no better than its rule's then", async () => {
+  const config: EpisodeConfig = {
+    days: 5,
+    crews: 1,
+    world: {
+      seed: 4,
+      segments: 30,
+      newDamagesPerDay: 20,
+      detectionRate: 0.5,
+      duplicateRate: 0.3,
+      falsePositivesPerDay: 2,
+    },
+  };
+  const echo = potholes(() => ({ priority: 60, deadlineHours: 72 }));
+  const result = await gate([config], [], [echo], lowPrioritySkill, 0.005);
+  expect(result.reasons).toContain(
+    `code did not beat the same rule without it by 0.5% (${result.candidateRisk.toFixed(2)} without, ${result.candidateRisk.toFixed(2)} with)`,
+  );
+});
