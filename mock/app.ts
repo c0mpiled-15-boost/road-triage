@@ -661,6 +661,7 @@ function form(title:string,fields:string,submitLabel:string,fn:()=>void){
     if(blank){blank.setCustomValidity(deskText('内容を入力してください。'));blank.reportValidity();blank.oninput=()=>blank.setCustomValidity('');return}
     fn();byId<HTMLDialogElement>('dialog').close();render()}
   byId<HTMLDialogElement>('dialog').showModal()
+  renderPractice()
 }
 function requestInspection(c:RoadCase){
   form('現地確認を依頼', '<p>'+safe(c.place)+'</p><label class="field">確認する班<select id="assignee"><option>東地区巡回班</option><option>西地区巡回班</option></select></label><label class="field">確認期限（12月1日）<input type="time" value="10:00" min="08:35" required id="due"></label>', '依頼を記録する',()=>{
@@ -908,6 +909,7 @@ select('municipality').onchange=()=>{
 }
 on('newReport',()=>addReport())
 on('guide',startPractice)
+byId('dialog').addEventListener('close',renderPractice)
 on('restart',()=>form('デモを初期化','<p>'+cities[city].name+'の入力、改善票、承認履歴を初期状態に戻します。</p>','この自治体の記録を初期化',()=>{
   state=openingWorkspace();save();history.replaceState(null,'','#review');initCity();say('初期状態に戻しました。')
 }))

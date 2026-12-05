@@ -32,6 +32,21 @@ function placeAperture(target:HTMLElement){
     slide?.cancel()
     Object.assign(aperture.style,geometry)
   }
+  const note=byId('instructions')
+  const withinDialog=target.closest('dialog')?.getBoundingClientRect()
+  const leftBound=Math.max(0,withinDialog?.left??0)+8
+  const rightBound=Math.min(innerWidth,withinDialog?.right??innerWidth)-8
+  const topBound=Math.max(0,withinDialog?.top??0)+8
+  const bottomBound=Math.min(innerHeight,withinDialog?.bottom??innerHeight)-8
+  const mid=rect.left+rect.width/2
+  const x=Math.max(leftBound,Math.min(mid-note.offsetWidth/2,rightBound-note.offsetWidth))
+  const above=rect.top-note.offsetHeight-12
+  const below=rect.bottom+12
+  const useAbove=above>=topBound||below+note.offsetHeight>bottomBound
+  note.dataset.side=useAbove?'above':'below'
+  note.style.left=Math.round(x)+'px'
+  note.style.top=Math.round(Math.min(bottomBound-note.offsetHeight,Math.max(topBound,useAbove?above:below)))+'px'
+  note.style.setProperty('--tip-x',Math.max(10,Math.min(note.offsetWidth-10,mid-x))+'px')
   return geometry
 }
 function spotlight(target:HTMLElement|null){
@@ -42,11 +57,17 @@ function spotlight(target:HTMLElement|null){
   const sameLayer=shade.parentElement===host
   observedLayout.disconnect()
   slide?.cancel()
+  if(litControl){
+    const descriptions=(litControl.getAttribute('aria-describedby')??'').split(/\s+/).filter(id=>id&&id!=='guideHint')
+    if(descriptions.length)litControl.setAttribute('aria-describedby',descriptions.join(' '))
+    else litControl.removeAttribute('aria-describedby')
+  }
   litControl=target
   if(!target){
     shade.classList.remove('is-lit')
     return
   }
+  target.setAttribute('aria-describedby',[target.getAttribute('aria-describedby'),'guideHint'].filter(Boolean).join(' '))
   if(!sameLayer)host.append(shade)
   const to=placeAperture(target)
   shade.classList.add('is-lit')
@@ -54,7 +75,8 @@ function spotlight(target:HTMLElement|null){
     slide=aperture.animate([from,to],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'})
   }
   observedLayout.observe(target)
-  observedLayout.observe(host===document.body?byId('instructions'):host)
+  observedLayout.observe(byId('instructions'))
+  observedLayout.observe(host===document.body?byId('workflow'):host)
 }
 window.addEventListener('scroll',queuePlacement,{capture:true,passive:true})
 window.addEventListener('resize',queuePlacement)

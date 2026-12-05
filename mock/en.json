@@ -603,5 +603,16 @@
   "交通量の多い道のひび割れが、何日も後回しになっています。": "Cracks on busy streets have been left waiting for days.",
   "ここをクリック": "Click here",
   "配班して次へ": "Assign crew and continue",
-  "理由を確認したら、下書きを保存してください。": "Review the reason, then save the draft."
+  "理由を確認したら、下書きを保存してください。": "Review the reason, then save the draft.",
+  "通報内容を確認し、このボタンで対応表へ。": "Review the report, then open the dispatch board here.",
+  "翌朝の優先度をこの行で確認できます。": "This row shows the priority for the next morning.",
+  "現地を確認する班を選んでください。": "Choose the crew that will inspect the road.",
+  "ここから、対応順を変えたい理由を伝えます。": "Use this button to explain why the order should change.",
+  "改善票を発行し、過去の案件で検証します。": "Issue the ticket to test the change on past cases.",
+  "早まる案件と遅れる案件を確認し、承認するか「見送る」を選んでください。": "Compare earlier and later repairs. Approve here or select “Decline.”",
+  "翌朝に進み、未補修案件の判定を確認します。": "Open tomorrow’s board to see how open cases rank.",
+  "理由を確認して下書きを保存します。": "Review the reason, then save the draft here.",
+  "入力を確認して、この操作を完了してください。": "Check the details, then finish this action.",
+  "ここを選ぶとガイドの続きに戻ります。": "Select here to return to the current step.",
+  "補修済みの記録をここで確認できます。": "Open this section to see the completed repair."
 }
