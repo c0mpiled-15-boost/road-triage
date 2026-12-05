@@ -23,13 +23,16 @@ pnpm install
 pnpm run dev
 ```
 
-| To try this              | Start here                                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Read a resident’s report | Open the [staff desk](http://localhost:3000/) and select the **08:42 call from the bus driver**.                    |
-| Submit a road photo      | Open the [resident form](http://localhost:3000/report), select a location, and describe the damage.                 |
-| Question a priority      | Open **今日の対応** (Today’s work). Select **この判断は違う** on a case and explain why its priority should change. |
-| Follow up on a ticket    | Open **チケット** (Tickets) to read the factory’s decision and its reasoning.                                       |
-| Review a rule change     | Open **改善案レビュー** (Factory review) to see which cases move and choose which changes to approve.               |
+| To try this              | Start here                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read a resident’s report | Open the [staff desk](http://localhost:3000/) and select the **08:42 call from the bus driver**.                                                |
+| Submit a road photo      | Open the [resident form](http://localhost:3000/report), select a location, and describe the damage.                                             |
+| Triage the reports       | Open **Today’s dispatch** and select **Triage**. A vision model reads each photo, groups reports of the same damage into cases, and ranks them. |
+| Question a priority      | On **Today’s dispatch**, select **Dispute this decision** on a case and explain why its priority should change.                                 |
+| Follow up on a ticket    | Open **Tickets** to read the factory’s decision and its reasoning.                                                                              |
+| Review a rule change     | Open **Factory review** to see which cases move and choose which changes to approve.                                                            |
+| Roll back a release      | Open **Release updates** and select **Restore these rules** on an earlier version.                                                              |
+| Plan for a hard month    | Open **Operating conditions**, enter crews, damage rate, and dates, then select **Save and run a factory round**.                               |
 
 The [bilingual mock](mock/docs/index.html) lets you explore the staff and supervisor roles in English or Japanese. The [pitch video prototype](video/) shows the workflow in Remotion.
 
@@ -141,7 +144,7 @@ The analyst uses `gpt-6.2-sol` through the Responses API to review repair rates,
 
 The checker type-checks each generated function against `CaseFacts` and tests up to 2,160 matching inputs for errors, repeatability, and valid output. It runs the function with frozen inputs and restricts loops, clocks, randomness, modules, and host objects. The code must also reduce risk by at least 0.5% compared with the same rule without its function. [Code checks](packages/factory/src/code-check.ts) · [CLI adapter](apps/cli/src/adapters/code.ts)
 
-The desk’s simulation view compares day 15 under the latest and previous releases. It reuses cached model judgments for cases outside the rules. A missing answer defaults to priority 50 and a 168-hour deadline.
+The desk’s simulation view compares day 15 under the release in force and the one before it. It reuses cached model judgments for cases outside the rules. A missing answer defaults to priority 50 and a 168-hour deadline.
 
 Model calls are logged in `runs/llm.jsonl`, and responses are cached in `runs/cache/`. The first run’s model calls cost an estimated $0.10 or less. Rebuilding the report from the cache incurred no additional model charges.
 
@@ -149,15 +152,15 @@ Model calls are logged in `runs/llm.jsonl`, and responses are cached in `runs/ca
 
 ## Architecture
 
-| Directory          | Responsibility                                                     |
-| ------------------ | ------------------------------------------------------------------ |
-| `packages/domain`  | Case types, rules, decisions, and metrics                          |
-| `packages/sim`     | Road network, deterioration, and detection noise                   |
-| `packages/triage`  | Duplicate reports, safety checks, rule matching, and crew planning |
-| `packages/factory` | Simulation, replay, and rule approval                              |
-| `apps/cli`         | Model adapters, terminal review, storage, and reports              |
-| `apps/agent`       | Mastra workflow for one factory round                              |
-| `apps/web`         | Resident form and municipal staff desk, built with TanStack Start  |
+| Directory          | Responsibility                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `packages/domain`  | Case types, rules, decisions, and metrics                                                                  |
+| `packages/sim`     | Road network, deterioration, and detection noise                                                           |
+| `packages/triage`  | Duplicate reports, safety checks, rule matching, and crew planning                                         |
+| `packages/factory` | Simulation, replay, rule approval, ticket verdicts, app-raised tickets, releases, and operating conditions |
+| `apps/cli`         | Model adapters (triage skill, analyst, photo reading), terminal review, storage, and reports               |
+| `apps/agent`       | Mastra workflow for a factory round, plus follow-up and monthly rounds                                     |
+| `apps/web`         | Resident form and municipal staff desk, built with TanStack Start                                          |
 
 The core packages use TypeScript. Repository checks enforce import boundaries and source languages. [Layer definitions](tools/lint/layers.ts) · [Import checks](tools/lint/architecture.ts) · [Language guard](tools/guards/languages.test.ts)
 
