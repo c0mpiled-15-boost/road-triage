@@ -1,31 +1,109 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
-import { loadDesk } from "../desk/load.ts";
-import { TriageView } from "../triage/TriageView.tsx";
-import type { TriageTab } from "../triage/TriageView.tsx";
-
-/** An unknown or missing tab opens the daily view rather than an error. */
-const SearchSchema = z.object({
-  tab: z
-    .string()
-    .optional()
-    .transform((value): TriageTab => (value === "factory" ? "factory" : "daily")),
-});
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { addCall, getInbox } from "../inbox/server.ts";
+import type { Inquiry } from "../inbox/store.ts";
+import { Icon } from "../shell/Icon.tsx";
+import type { IconName } from "../shell/Icon.tsx";
 
 export const Route = createFileRoute("/")({
-  validateSearch: SearchSchema,
-  loader: () => loadDesk(),
-  // The tab lives in the search params; switching it must not re-send the reference photos.
-  staleTime: Number.POSITIVE_INFINITY,
-  component: Home,
+  loader: () => getInbox(),
+  component: Inbox,
 });
 
-function Home() {
-  const view = Route.useLoaderData();
-  const { tab } = Route.useSearch();
+const channelIcon = {
+  電話: "phone",
+  通報アプリ: "inbox",
+  巡回: "location",
+} as const satisfies Record<Inquiry["channel"], IconName>;
+
+function Row({ inquiry }: { inquiry: Inquiry }) {
   return (
-    <main className="desk">
-      <TriageView view={view} tab={tab} />
-    </main>
+    <div className="inquiry-row">
+      <span className="channel-icon">
+        <Icon name={channelIcon[inquiry.channel]} />
+      </span>
+      <span>
+        <small>
+          {inquiry.channel} · {inquiry.sender}
+        </small>
+        <strong>{inquiry.place}</strong>
+        <span>{inquiry.text}</span>
+      </span>
+      <time>{inquiry.receivedAt}</time>
+      <b aria-hidden="true">›</b>
+    </div>
+  );
+}
+
+function CallForm({ onDone }: { onDone: () => void }) {
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    await addCall({ data: { place: String(form.get("place")), text: String(form.get("text")) } });
+    await router.invalidate();
+    setSaving(false);
+    onDone();
+  };
+  return (
+    <form className="call-form" onSubmit={(event) => void submit(event)}>
+      <label className="field">
+        場所・目印
+        <input name="place" required maxLength={80} />
+      </label>
+      <label className="field">
+        受け取った内容
+        <textarea name="text" required rows={3} maxLength={500} />
+      </label>
+      <div className="form-actions">
+        <button type="button" onClick={onDone}>
+          やめる
+        </button>
+        <button type="submit" className="primary" disabled={saving}>
+          記録する
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Inbox() {
+  const { inquiries } = Route.useLoaderData();
+  const [recording, setRecording] = useState(false);
+  const pending = inquiries.filter(({ caseId }) => caseId === null);
+  const done = inquiries.filter(({ caseId }) => caseId !== null);
+  return (
+    <section>
+      <header className="desk-head">
+        <div>
+          <h2>届いた連絡</h2>
+          <span>受付待ち {pending.length}</span>
+        </div>
+        {recording ? null : (
+          <button type="button" onClick={() => setRecording(true)}>
+            電話を記録
+          </button>
+        )}
+      </header>
+      {recording ? <CallForm onDone={() => setRecording(false)} /> : null}
+      <div className="desk-list">
+        {pending.length === 0 ? <p>届いた連絡はすべて受付済みです。</p> : null}
+        {pending.map((inquiry) => (
+          <Row key={inquiry.id} inquiry={inquiry} />
+        ))}
+      </div>
+      {done.length === 0 ? null : (
+        <details>
+          <summary>受付済み {done.length}</summary>
+          {done.map((inquiry) => (
+            <Row key={inquiry.id} inquiry={inquiry} />
+          ))}
+        </details>
+      )}
+      <p className="trace-detail">架空の訓練用データ</p>
+    </section>
   );
 }

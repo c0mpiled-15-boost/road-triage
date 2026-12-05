@@ -1,10 +1,7 @@
 import type { DeskCase, DeskDay } from "@road-triage/domain";
-import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import type { DeskView } from "../desk/build.ts";
 import { approver, damageName, origin, outcome, roadOf, sourceOf } from "./wording.ts";
-
-export type TriageTab = "daily" | "factory";
 
 /** Rows shown before "すべての案件を表示", as in the Mock desk. */
 const FIRST_ROWS = 6;
@@ -19,22 +16,6 @@ function Metrics({ values }: { values: ReadonlyArray<readonly [string, number]> 
         </div>
       ))}
     </dl>
-  );
-}
-
-function Tabs({ tab }: { tab: TriageTab }) {
-  const tabs = [
-    ["daily", "毎日の判定"],
-    ["factory", "ルールの版"],
-  ] as const;
-  return (
-    <nav className="trace-tabs" aria-label="記録の種類">
-      {tabs.map(([id, label]) => (
-        <Link key={id} to="/" search={{ tab: id }} aria-current={tab === id ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
-    </nav>
   );
 }
 
@@ -132,7 +113,7 @@ function Comparison({ label, before, after }: { label: string; before: DeskDay; 
   );
 }
 
-function DailyView({ view }: { view: DeskView }) {
+export function DailyView({ view }: { view: DeskView }) {
   const before = view.baseline.day;
   const after = view.today;
   const label =
@@ -196,7 +177,7 @@ function DailyView({ view }: { view: DeskView }) {
   );
 }
 
-function ReleasesView({ view }: { view: DeskView }) {
+export function ReleasesView({ view }: { view: DeskView }) {
   const latest = view.releases[0];
   return (
     <>
@@ -238,21 +219,12 @@ function ReleasesView({ view }: { view: DeskView }) {
   );
 }
 
-export function TriageView({ view, tab }: { view: DeskView; tab: TriageTab }) {
+/** Which rules judged the day, shown beside a page title. */
+export function releaseLine(view: DeskView): string {
   const { release } = view;
-  return (
-    <section className="day">
-      <header className="trace-head">
-        <h2>道路トリアージ</h2>
-        <span>
-          {release === null
-            ? "ルールの版なし"
-            : `第${release.version}版（${release.effectiveFrom} から適用）`}{" "}
-          · シミュレーション · Day {view.today.day + 1} / Seed {view.seed}
-        </span>
-      </header>
-      <Tabs tab={tab} />
-      {tab === "factory" ? <ReleasesView view={view} /> : <DailyView view={view} />}
-    </section>
-  );
+  const rules =
+    release === null
+      ? "ルールの版なし"
+      : `第${release.version}版（${release.effectiveFrom} から適用）`;
+  return `${rules} · シミュレーション · Day ${view.today.day + 1} / Seed ${view.seed}`;
 }

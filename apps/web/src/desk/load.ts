@@ -6,7 +6,8 @@ import { deskInput, deskVersion } from "./files.ts";
 /** Simulating the day twice takes a moment; recompute only when the config or a release changes. */
 let cached: { readonly version: string; readonly view: Promise<DeskView> } | undefined;
 
-export const loadDesk = createServerFn({ method: "GET" }).handler(async (): Promise<DeskView> => {
+/** Server only: the desk for the current data files. */
+export function currentDesk(): Promise<DeskView> {
   const version = deskVersion();
   if (cached?.version !== version) {
     const view = buildDesk(deskInput());
@@ -16,4 +17,8 @@ export const loadDesk = createServerFn({ method: "GET" }).handler(async (): Prom
     });
   }
   return cached.view;
-});
+}
+
+export const loadDesk = createServerFn({ method: "GET" }).handler(async (): Promise<DeskView> =>
+  currentDesk(),
+);
