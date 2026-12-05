@@ -57,33 +57,6 @@ individual cases across it. A group's `meanPriority` is an average, so a group b
 average can still have cases above it; `falsePositives` > 0 or `repaired` > 0 shows crews reached
 some of them.
 
-- **Promote** groups that are real, harmful and waiting: `meanPriority` below the cut-off,
-  `stillOpen` / `cases` high, long `meanAgeDays`, few `falsePositives`. Set the priority in the band
-  above the cut-off band, since cases at the cut-off still compete.
-- **Demote** groups that are likely false: `low` confidence, or `falsePositives` a large share of
-  the cases crews reached. Set the priority at or below the lowest `meanPriority` of every group the
-  rule matches, so it lowers the cases crews still reach and raises none. A demotion helps only
-  through the trips it saves and must clear the acceptance bar on its own, so propose one only when
-  the `falsePositives` of the listed groups it matches add up to at least 2% of the cases crews
-  repair a month (below). Otherwise propose no demotion.
-- **Size**: crews repair about Σ(`cases` × `repairedShare`) cases a month, summed over
-  `priorityBands`. A promoted case takes the slot of the lowest-priority case crews still reach.
-  Your budget is Σ(`cases` × `repairedShare`) over the bands below the cut-off, plus the
-  `falsePositives` of the groups your demotions match. Keep the `stillOpen` cases of the groups you
-  promote within that budget; beyond it, promotions push out cases at the cut-off. When candidates
-  exceed the budget, take them in order of `pain` / `stillOpen` (harm per waiting case).
-
-Rule conditions:
-
-- Never raise a group restricted to `low` confidence.
-- A rule sets the priority of every case it matches, listed or not. Leave a condition null only when
-  every case it lets in should get the new priority: a promotion must lower none of them and a
-  demotion must raise none, so restrict damage classes and confidence bands you cannot see in
-  `situations`. A broader rule cuts LLM calls, but not at that cost.
-- Demote only `low` confidence, or groups whose `falsePositives` outnumber their `repaired`. Never
-  widen a demotion to reach the 2% threshold.
-- Use `deadlineHours` 72 to 168 for promotions and 720 for demotions unless you have a reason.
-
 ## Rules with code
 
 A rule may carry `code` that computes the decision for each case its `when` matches, instead of
@@ -98,8 +71,7 @@ how severe the damage likely is and whether it is real at all (both from `confid
 `detectionCount`, read through `confidenceBands`), weighted as `riskExpected` weighs them, mapped
 onto priorities so that likely false positives fall below the cut-off and the most harmful real
 damage lands well above it. The most specific rule wins, so it takes only the cases no other rule
-matches; the guardrail and the other rules still come first. The rules about null conditions above
-apply to fixed priorities, not to a scoring rule. Its rationale should name which inputs drive the
+matches; the guardrail and the other rules still come first. Its rationale should name which inputs drive the
 score and why. If it beats the skill in replay, the skill is no longer asked for those cases.
 
 Leave `code` null for the other rules unless one priority cannot fit their group because it mixes

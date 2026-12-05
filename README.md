@@ -123,7 +123,9 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
    conditions, so it takes every case no other rule matches, and a TypeScript
    `function decide(facts)` that computes the priority and deadline case by case from class,
    traffic, school, confidence and detection count. Other rules carry code only where one fixed
-   `then` cannot fit their group.
+   `then` cannot fit their group. What the gate enforces is appended to its instructions,
+   generated from the code that enforces it; the rest of `data/analyst.md` is what survived a
+   pre-registered ablation ([docs/ablation/](docs/ablation/README.md)).
 3. **Gate** (code, not a model): checks generated code before it ever runs in a replay. The source
    may not use modules, host objects, clocks, randomness or loops; `tsc` type-checks it in strict
    mode against `CaseFacts`; then it runs on every kind of case its rule matches (up to 2,160) and
