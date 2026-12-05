@@ -14,7 +14,7 @@ The mock opens in English. Use **EN / JP** at the top of any screen or dialog. T
 
 本体の [Mastra workflow](../apps/agent/src/mastra/workflows/factory-round.ts) は分析・再検証・承認・採用を実装し、採用済みルールを共通の `data/rules.json` に保存します。[判定順序](../packages/triage/src/triage.ts) は固定の安全基準 → 採用済みルール → Skill。[Skill 指示](../data/skill.md) と [分析者の指示](../data/analyst.md) は別です。自治体別の指示更新と共通UIのチケット処理は将来案です。比較基準のコミットは `ae46e6f` です。
 
-操作結果は同一ブラウザー内に保存します。自治体はサイドバーで切り替えられます。Node 24 以降でリポジトリのルートから `node Mock/build.ts` を実行すると、TypeScriptと保存済み試算から単体HTMLを再生成します。画面のマークアップとスタイルは `Mock/docs/index.html` にあります。
+操作結果は同一ブラウザー内に保存します。自治体はサイドバーで切り替えられます。Node 24 以降でリポジトリのルートから `node mock/build.ts` を実行すると、TypeScriptと保存済み試算から単体HTMLを再生成します。画面のマークアップとスタイルは `mock/docs/index.html` にあります。
 
 ### 個別の更新から、共通化の判断まで
 
