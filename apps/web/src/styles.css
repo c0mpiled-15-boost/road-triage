@@ -822,3 +822,50 @@ a.inquiry-row {
     display: none;
   }
 }
+
+/* Factory review queue. */
+.review-run {
+  max-width: 760px;
+  margin-bottom: 18px;
+}
+.review-run h3 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+.review-candidate {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.review-candidate label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.94rem;
+}
+.review-candidate p,
+.review-candidate blockquote {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+.review-candidate blockquote {
+  color: var(--muted);
+}
+.review-candidate pre {
+  overflow-x: auto;
+  font-size: 0.75rem;
+  background: var(--soft);
+  padding: 10px;
+  border-radius: 5px;
+}
+.review-progress {
+  padding: 12px 14px;
+  background: var(--warm);
+  color: var(--warn);
+  border-radius: 6px;
+  margin-bottom: 18px;
+  max-width: 760px;
+  font-size: 0.84rem;
+}

@@ -196,8 +196,14 @@ simulated day (day 15, the dashboard's seed) with the newest release in `data/re
 compares it with the release before; no factory run is needed. Until the desk calls an LLM, cases
 no rule covers get the CLI's fallback judgement (priority 50, 168 h).
 
+Its review page (改善案レビュー) drives the Mastra workflow below over HTTP
+(`ROAD_TRIAGE_FACTORY_URL`, default `http://localhost:4111`): it starts a round, shows the rules
+that passed the replay gate with their evidence and generated code, and a person adopts or declines
+them. An adoption is released as the next version, and the desk judges the day with it at once.
+
 ```sh
-pnpm --filter @road-triage/web dev   # http://localhost:3000
+pnpm --filter @road-triage/agent dev   # the factory, http://localhost:4111
+pnpm --filter @road-triage/web dev     # http://localhost:3000
 ```
 
 The same round also runs as a Mastra workflow, `factory-round`: analyze → replay → approve → adopt.

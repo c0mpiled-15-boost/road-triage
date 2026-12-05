@@ -112,8 +112,11 @@ node apps/cli/src/cli.ts rollback 1               # v1 のルールを、次の�
 
 `apps/web` の職員向け画面は、モックの道路トリアージ画面を表示します。サーバー側で、`data/releases.jsonl` の最新の版のルールを使ってシミュレーションの1日（15日目、ダッシュボードと同じシード）を判定し、ひとつ前の版と比べます。ファクトリーの実行結果は要りません。画面から LLM を呼ぶまでは、ルールに当てはまらない案件に CLI と同じ既定値（優先度50、168時間）を使います。
 
+改善案レビューの画面は、下の Mastra ワークフローを HTTP で動かします（`ROAD_TRIAGE_FACTORY_URL`、既定は `http://localhost:4111`）。1周を始め、再現ゲートを通ったルールを根拠・再現結果・生成コードと一緒に表示し、人が採用か見送りを選びます。採用すると次の版として発行され、職員向け画面はすぐにその版で1日を判定し直します。
+
 ```sh
-pnpm --filter @road-triage/web dev   # http://localhost:3000
+pnpm --filter @road-triage/agent dev   # ファクトリー、http://localhost:4111
+pnpm --filter @road-triage/web dev     # http://localhost:3000
 ```
 
 同じ1周は Mastra のワークフロー `factory-round` としても動きます（analyze → replay → approve → adopt）。

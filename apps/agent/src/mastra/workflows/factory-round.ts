@@ -131,6 +131,17 @@ const approve = createStep({
           .describe("Generated TypeScript, when the rule computes its answer"),
         replay: z.string(),
         moves: z.array(z.string()).describe("Who gets fixed sooner and who waits longer"),
+        when: ProposalSchema.shape.when,
+        then: ProposalSchema.shape.then,
+        evidence: z
+          .object({
+            riskBefore: z.number(),
+            riskAfter: z.number(),
+            violations: z.number(),
+            sooner: z.number(),
+            later: z.number(),
+          })
+          .describe("The replay on the improvement seeds, as numbers for a desk to word"),
       }),
     ),
   }),
@@ -153,6 +164,15 @@ const approve = createStep({
           code: proposal.code?.source ?? null,
           replay: `risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${((gate.candidateRisk / gate.baselineRisk - 1) * 100).toFixed(1)}%), guardrail violations ${gate.candidateViolations}`,
           moves: describeShifts(gate.shifts),
+          when: proposal.when,
+          then: proposal.then,
+          evidence: {
+            riskBefore: gate.baselineRisk,
+            riskAfter: gate.candidateRisk,
+            violations: gate.candidateViolations,
+            sooner: gate.shifts.sooner,
+            later: gate.shifts.later,
+          },
         })),
       });
     }

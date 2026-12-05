@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { loadInbox } from "../inbox/store.ts";
+import { reviewState } from "../review/factory.ts";
 import type { ShellData } from "./Shell.tsx";
 
 const dateFormat = new Intl.DateTimeFormat("ja-JP", {
@@ -17,10 +18,13 @@ const RECENT = 5;
 export const getShellData = createServerFn({ method: "GET" }).handler(
   async (): Promise<ShellData> => {
     const { inquiries } = loadInbox();
+    const review = await reviewState();
     return {
       pending: inquiries.filter(({ caseId }) => caseId === null).length,
-      // Filled once the factory hands proposals to the desk (factory-round over HTTP).
-      review: 0,
+      // Rules that passed the replay gate and wait for a person (0 while the factory is offline).
+      review: review.connected
+        ? review.runs.reduce((sum, run) => sum + run.candidates.length, 0)
+        : 0,
       today: dateFormat.format(new Date()),
       recent: inquiries
         .slice(0, RECENT)

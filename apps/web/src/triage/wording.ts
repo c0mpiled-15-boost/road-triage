@@ -54,3 +54,20 @@ export function ruleLabel(when: RuleWhen): string {
       : "一般の道路";
   return `${road} · ${when.damageClass === undefined ? "対応順の見直し" : damageName[when.damageClass]}`;
 }
+
+/** Every condition of a rule, as the review queue lists them. */
+export function conditionsOf(when: RuleWhen): string {
+  const parts = [
+    when.damageClass === undefined ? undefined : damageName[when.damageClass],
+    when.emergencyRoute === undefined
+      ? undefined
+      : when.emergencyRoute
+        ? "緊急路線"
+        : "緊急路線以外",
+    when.nearSchool === undefined ? undefined : when.nearSchool ? "通学路" : "通学路以外",
+    when.minTrafficClass === undefined ? undefined : `交通量${when.minTrafficClass}以上`,
+    when.minConfidence === undefined ? undefined : `確信度${when.minConfidence}以上`,
+    when.maxConfidence === undefined ? undefined : `確信度${when.maxConfidence}未満`,
+  ].filter((part) => part !== undefined);
+  return parts.length === 0 ? "ほかのルールに当たらないすべての案件" : parts.join("・");
+}
