@@ -5,7 +5,8 @@
   "scripts": {
     "studio": "remotion studio",
     "render": "remotion render Prototype ../runs/video/prototype.mp4",
-    "captions": "node scripts/captions.ts"
+    "captions": "node scripts/captions.ts",
+    "script": "node scripts/script.ts"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.548",
