@@ -39,6 +39,11 @@ Each run writes `runs/<run-id>/`:
 - `report.html`: charts by round, adopted rules with rationale and replay evidence, rejected proposals
 - `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
 
+A sample run (4 rounds, `--auto-approve --fresh`) is in `docs/sample-run/`. On its held-out seeds,
+expected risk went from 13.10 to 12.82 and the share of cases decided by rules from 2.3% to 10.1%,
+with zero guardrail violations, for about $0.08 of API calls. That is one run on the simulator, not
+a measured result.
+
 `data/rules.json` holds the rules in force. Every model call is logged to `runs/llm.jsonl` and
 cached under `runs/cache/`. Models, seeds, simulator load and the gate margin are in
 `data/config.json`; the skill and analyst prompts are `data/skill.md` and `data/analyst.md`.

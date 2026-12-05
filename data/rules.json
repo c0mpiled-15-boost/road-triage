@@ -14,6 +14,42 @@
     },
     "origin": "loop",
     "rationale": "All 46 high-confidence transverse-crack cases on traffic classes 2–3 remained open, with 1,865 combined pain and mean priorities of 24 and 26. Priority 35 moves qualifying cases above the 20–29 band, where only 13% were repaired, but leaves heavier-traffic potholes ahead. The 0.80 threshold is a proposed test threshold, not a reported confidence-band boundary.",
-    "approvedBy": "human"
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R006",
+    "when": {
+      "damageClass": "D10",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.65,
+      "maxConfidence": 0.79
+    },
+    "then": {
+      "priority": 33,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "The mid-confidence traffic-class 2–3 groups had 40 of 51 cases still open, with mean priorities of 21.82 and 26.50 and no recorded false positives. Priority 33 moves qualifying cases from the 20–29 band, where 13% were repaired, into the 30–39 band, where 82% were repaired, while keeping them below R004's priority 35. The proposed score window is a replay test, not a reported band boundary.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R016",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.65,
+      "maxConfidence": 0.79
+    },
+    "then": {
+      "priority": 32,
+      "deadlineHours": 144
+    },
+    "origin": "loop",
+    "rationale": "On traffic class 2, 26 of 31 mid-confidence longitudinal cracks remained open, with 546.84 pain, a mean priority of 23.39, and no recorded false positives. Priority 32 moves qualifying cases into the band where 75% were repaired, versus 9% at 20–29, while keeping them below both adopted transverse-crack rules. The score window is a replay hypothesis, not a reported band boundary; check which cases it actually matches, including on traffic class 3, before adoption.",
+    "approvedBy": "auto"
   }
 ]
