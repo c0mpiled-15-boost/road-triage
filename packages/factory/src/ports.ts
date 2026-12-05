@@ -1,5 +1,5 @@
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import type { SituationStats } from "./analysis.ts";
+import type { PriorityBand, SituationStats } from "./analysis.ts";
 
 /** A rule the analyst wants to add, before any gate has looked at it. */
 export type RuleProposal = Omit<Rule, "approvedBy">;
@@ -18,6 +18,8 @@ export interface AnalystPort {
     readonly rules: ReadonlyArray<Rule>;
     readonly metrics: PeriodMetrics;
     readonly situations: ReadonlyArray<SituationStats>;
+    /** Repair rate per priority band: shows how high a priority must be for crews to reach a case. */
+    readonly priorityBands: ReadonlyArray<PriorityBand>;
     /** Every earlier proposal with its replay result, so the analyst learns from rejections. */
     readonly history: ReadonlyArray<ProposalOutcome>;
   }): Promise<ReadonlyArray<RuleProposal>>;

@@ -30,6 +30,37 @@ interface Accumulator {
 
 const CLASS_WEIGHT = { D00: 1, D10: 1, D20: 2, D40: 4 } as const;
 
+/** How far crews reach down the priority scale: the cut-off a rule has to clear to matter. */
+export interface PriorityBand {
+  /** Lower bound of a 10-point band, e.g. 60 = priorities 60..69 (100 is folded into 90). */
+  readonly from: number;
+  readonly cases: number;
+  readonly repairedShare: number;
+  readonly meanAgeDays: number;
+}
+
+export function summarizeByPriority(
+  records: ReadonlyArray<CaseRecord>,
+): ReadonlyArray<PriorityBand> {
+  const bands = new Map<number, { cases: number; repaired: number; ageSum: number }>();
+  for (const record of records) {
+    const from = Math.min(90, Math.floor(record.decision.priority / 10) * 10);
+    const band = bands.get(from) ?? { cases: 0, repaired: 0, ageSum: 0 };
+    band.cases += 1;
+    band.repaired += record.outcome === "open" ? 0 : 1;
+    band.ageSum += record.ageDays;
+    bands.set(from, band);
+  }
+  return [...bands.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([from, band]) => ({
+      from,
+      cases: band.cases,
+      repairedShare: band.repaired / band.cases,
+      meanAgeDays: band.ageSum / band.cases,
+    }));
+}
+
 export function summarizeBySituation(
   records: ReadonlyArray<CaseRecord>,
 ): ReadonlyArray<SituationStats> {

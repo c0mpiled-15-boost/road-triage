@@ -28,6 +28,9 @@ positive.
 - `situations`: outcome per situation, worst first by `pain`. `stillOpen` = cases never repaired,
   `meanAgeDays` = how long they waited, `falsePositives` = wasted trips, `meanPriority` = the
   priority they were given, `decidedByLlm` = how many the LLM judged.
+- `priorityBands`: for each 10-point priority band, how many cases got it, what share crews
+  repaired, and how long they waited. This shows the cut-off: a rule only changes outcomes if its
+  priority moves cases across the band where repair rates drop.
 - `history`: every rule proposed in earlier rounds, whether it was adopted, and how much it changed
   risk in replay (`replayRiskChangePercent`, negative is better). Do not repeat a rejected rule;
   learn from what worked.

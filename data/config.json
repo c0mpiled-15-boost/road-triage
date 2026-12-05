@@ -1,7 +1,7 @@
 {
   "models": {
     "skill": "gpt-6-luna",
-    "analyst": "gpt-6-luna"
+    "analyst": "gpt-6.2-sol"
   },
   "pricesUsdPerMillionTokens": {
     "gpt-6-luna": { "input": 0.1, "output": 0.5 },

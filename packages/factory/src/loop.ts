@@ -2,7 +2,7 @@ import type { PeriodMetrics, Rule } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
-import { summarizeBySituation } from "./analysis.ts";
+import { summarizeByPriority, summarizeBySituation } from "./analysis.ts";
 import { gate } from "./gate.ts";
 import type { AnalystPort, ApprovalPort, ProposalOutcome } from "./ports.ts";
 
@@ -45,6 +45,7 @@ export async function runRound(input: RoundInput, deps: LoopDeps): Promise<Round
     rules,
     metrics: result.metrics,
     situations: summarizeBySituation(result.records).slice(0, 25),
+    priorityBands: summarizeByPriority(result.records),
     history,
   });
 

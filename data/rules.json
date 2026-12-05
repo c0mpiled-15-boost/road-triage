@@ -1,22 +1,5 @@
 [
   {
-    "id": "R003",
-    "when": {
-      "damageClass": "D40",
-      "emergencyRoute": false,
-      "nearSchool": false,
-      "minTrafficClass": 1,
-      "maxConfidence": 0.5
-    },
-    "then": {
-      "priority": 16,
-      "deadlineHours": 168
-    },
-    "origin": "loop",
-    "rationale": "All 26 low-confidence traffic-class 1 pothole cases remained open at a mean age of 13.12 days and a mean priority of just 3. Set a modest baseline so these cases are not left at the bottom of the queue. No repairs or wasted trips were recorded, so keep this tier below the heavier-traffic tiers rather than treating the lack of wasted trips as proof of accuracy.",
-    "approvedBy": "auto"
-  },
-  {
     "id": "R004",
     "when": {
       "damageClass": "D10",
@@ -26,80 +9,47 @@
       "minConfidence": 0.8
     },
     "then": {
-      "priority": 28,
+      "priority": 35,
       "deadlineHours": 120
     },
     "origin": "loop",
-    "rationale": "All 46 high-confidence transverse crack cases on traffic-class 2 and 3 roads remained open. The 31 class 2 cases averaged 20.26 days and priority 24; the 15 class 3 cases averaged 13.53 days and priority 26. Test a modest increase below the busy-road pothole tiers, using 0.8 as a proposed cutoff rather than assuming it matches the reported high band.",
-    "approvedBy": "auto"
-  },
-  {
-    "id": "R005",
-    "when": {
-      "damageClass": "D20",
-      "emergencyRoute": false,
-      "nearSchool": false,
-      "minTrafficClass": 2,
-      "maxConfidence": 0.5
-    },
-    "then": {
-      "priority": 19,
-      "deadlineHours": 168
-    },
-    "origin": "loop",
-    "rationale": "On traffic-class 2 roads, 23 of 24 low-confidence alligator crack cases remained open, mean priority was 8, and one trip was wasted. Raise priority enough to address deterioration on busy roads, but keep it below the busy-road pothole and high-confidence transverse crack rules to limit crew time spent on uncertain detections.",
+    "rationale": "All 46 high-confidence transverse-crack cases on traffic classes 2–3 remained open, with 1,865 combined pain and mean priorities of 24 and 26. Priority 35 moves qualifying cases above the 20–29 band, where only 13% were repaired, but leaves heavier-traffic potholes ahead. The 0.80 threshold is a proposed test threshold, not a reported confidence-band boundary.",
     "approvedBy": "auto"
   },
   {
     "id": "R006",
     "when": {
-      "damageClass": "D00",
+      "damageClass": "D10",
       "emergencyRoute": false,
       "nearSchool": false,
       "minTrafficClass": 2,
-      "minConfidence": 0.8
-    },
-    "then": {
-      "priority": 28,
-      "deadlineHours": 144
-    },
-    "origin": "loop",
-    "rationale": "All 49 high-confidence longitudinal crack cases on traffic-class 2 and 3 roads were LLM-judged and remained open. Mean waits were 16.37 and 15.68 days, at mean priorities of 25 and 26.86. Test a modest increase, with a longer deadline than the adopted high-confidence transverse-crack rule at the same priority. Verify in replay how the 0.8 cutoff maps to the reported high band.",
-    "approvedBy": "auto"
-  },
-  {
-    "id": "R014",
-    "when": {
-      "damageClass": "D40",
-      "emergencyRoute": false,
-      "nearSchool": true,
-      "minTrafficClass": 1,
-      "maxConfidence": 0.35
-    },
-    "then": {
-      "priority": 18,
-      "deadlineHours": 168
-    },
-    "origin": "loop",
-    "rationale": "Of 10 low-confidence school-area pothole cases on class 1 roads, two cost wasted trips, none were repaired, and eight remained open. The group averaged priority 24. Test a lower priority only at the weakest scores, retaining a premium over the non-school baseline of 16. The table does not show where the two false positives scored, so replay must verify that the 0.35 cutoff saves crew time without worsening school-area risk.",
-    "approvedBy": "auto"
-  },
-  {
-    "id": "R017",
-    "when": {
-      "damageClass": "D00",
-      "emergencyRoute": false,
-      "nearSchool": false,
-      "minTrafficClass": 2,
-      "minConfidence": 0.75,
+      "minConfidence": 0.65,
       "maxConfidence": 0.79
     },
     "then": {
-      "priority": 27,
+      "priority": 33,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "The mid-confidence traffic-class 2–3 groups had 40 of 51 cases still open, with mean priorities of 21.82 and 26.50 and no recorded false positives. Priority 33 moves qualifying cases from the 20–29 band, where 13% were repaired, into the 30–39 band, where 82% were repaired, while keeping them below R004's priority 35. The proposed score window is a replay test, not a reported band boundary.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R016",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.65,
+      "maxConfidence": 0.79
+    },
+    "then": {
+      "priority": 32,
       "deadlineHours": 144
     },
     "origin": "loop",
-    "rationale": "On class 2 and 3 roads, 44 of 50 high-band longitudinal crack cases went to the LLM and 48 remained open; one trip was wasted. Test the narrow slice below the adopted 0.80 cutoff at a slightly lower priority, rather than repeating the broad mid-confidence proposal that increased risk by 1.06%. The table does not identify which scores fell in this slice, so check coverage and wasted trips in replay.",
+    "rationale": "On traffic class 2, 26 of 31 mid-confidence longitudinal cracks remained open, with 546.84 pain, a mean priority of 23.39, and no recorded false positives. Priority 32 moves qualifying cases into the band where 75% were repaired, versus 9% at 20–29, while keeping them below both adopted transverse-crack rules. The score window is a replay hypothesis, not a reported band boundary; check which cases it actually matches, including on traffic class 3, before adoption.",
     "approvedBy": "auto"
   }
 ]

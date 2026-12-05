@@ -1,13 +1,10 @@
 import { damageClasses } from "@road-triage/domain";
-import type { PeriodMetrics, Rule, RuleWhen } from "@road-triage/domain";
-import type {
-  AnalystPort,
-  ProposalOutcome,
-  RuleProposal,
-  SituationStats,
-} from "@road-triage/factory";
+import type { Rule, RuleWhen } from "@road-triage/domain";
+import type { AnalystPort, RuleProposal } from "@road-triage/factory";
 import { z } from "zod";
 import type { Llm } from "./llm.ts";
+
+type AnalystInput = Parameters<AnalystPort["propose"]>[0];
 
 /** Structured-output schemas need every key present, so optional conditions arrive as null. */
 const ProposalsSchema = z.object({
@@ -83,12 +80,7 @@ export class LlmAnalyst implements AnalystPort {
     this.nextNumber = Math.max(0, ...options.existingRules.map(ruleNumber)) + 1;
   }
 
-  async propose(input: {
-    readonly rules: ReadonlyArray<Rule>;
-    readonly metrics: PeriodMetrics;
-    readonly situations: ReadonlyArray<SituationStats>;
-    readonly history: ReadonlyArray<ProposalOutcome>;
-  }): Promise<ReadonlyArray<RuleProposal>> {
+  async propose(input: AnalystInput): Promise<ReadonlyArray<RuleProposal>> {
     const answer = await this.llm.structured({
       role: "analyst",
       model: this.model,
@@ -105,6 +97,12 @@ export class LlmAnalyst implements AnalystPort {
           pain: round2(pain),
           meanAgeDays: round2(meanAgeDays),
           meanPriority: round2(meanPriority),
+        })),
+        priorityBands: input.priorityBands.map(({ from, cases, repairedShare, meanAgeDays }) => ({
+          priorities: `${from}-${from === 90 ? 100 : from + 9}`,
+          cases,
+          repairedShare: round2(repairedShare),
+          meanAgeDays: round2(meanAgeDays),
         })),
         history: input.history.map(({ round, proposal, gate, adopted }) => ({
           round,
