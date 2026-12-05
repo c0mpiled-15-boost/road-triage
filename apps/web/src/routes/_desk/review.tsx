@@ -11,22 +11,27 @@ export const Route = createFileRoute("/_desk/review")({
 });
 
 const stepLabel = {
-  analyze: "分析モデルが1か月の結果とチケットを読み、改善案を作っています",
-  replay: "改善用の10シードで、案ごとに同じ1か月を再現しています",
-  adopt: "新しい版を発行し、検証用シードで測っています",
+  analyze: "The analyst is reviewing a month of results and staff tickets",
+  replay: "Replaying the same month for each proposal on 10 improvement seeds",
+  adopt: "Releasing a new version and measuring risk on held-out seeds",
 } as const;
 
 const progressOf = (step: string | null): string =>
-  Object.entries(stepLabel).find(([id]) => id === step)?.[1] ?? "実行中";
+  Object.entries(stepLabel).find(([id]) => id === step)?.[1] ?? "Running";
 
-const clock = new Intl.DateTimeFormat("ja-JP", {
+const clock = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Tokyo",
 });
 
+const releaseDate = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "Asia/Tokyo",
+});
+
 const change = (before: number, after: number): string =>
-  `${before.toFixed(2)} → ${after.toFixed(2)}（${((after / before - 1) * 100).toFixed(1)}%）`;
+  `${before.toFixed(2)} → ${after.toFixed(2)} (${((after / before - 1) * 100).toFixed(1)}%)`;
 
 function CandidateCard({
   candidate,
@@ -48,23 +53,23 @@ function CandidateCard({
       </label>
       <p>
         {candidate.code === null
-          ? `優先度${then.priority}・${then.deadlineHours}時間以内`
-          : `案件ごとにコードで計算（コードが答えないときは優先度${then.priority}・${then.deadlineHours}時間以内）`}
+          ? `Priority ${then.priority} · within ${then.deadlineHours} h`
+          : `Calculated in code for each case (defaults to priority ${then.priority} and a deadline of ${then.deadlineHours} h)`}
       </p>
       {candidate.tickets.length === 0 ? null : (
         <p className="ticket-answers">
-          {candidate.tickets.map((id) => `チケット#${id}`).join("、")} に対応
+          Answers {candidate.tickets.map((id) => `ticket #${id}`).join(", ")}
         </p>
       )}
       <p>
-        再現（改善用10シード）: リスク {change(evidence.riskBefore, evidence.riskAfter)} ·
-        安全基準の違反 {evidence.violations}件 · {evidence.sooner}件が早く直り、{evidence.later}
-        件が後回し
+        Replay on 10 improvement seeds · Risk {change(evidence.riskBefore, evidence.riskAfter)} ·
+        Guardrail violations {evidence.violations} · {evidence.sooner} repaired sooner ·{" "}
+        {evidence.later} repaired later
       </p>
-      <blockquote>分析モデルの根拠: {candidate.rationale}</blockquote>
+      <blockquote>Analyst rationale · {candidate.rationale}</blockquote>
       {candidate.code === null ? null : (
         <details>
-          <summary>生成されたコード</summary>
+          <summary>Generated code</summary>
           <pre>{candidate.code}</pre>
         </details>
       )}
@@ -81,7 +86,7 @@ function TicketVerdicts({ run }: { run: ReviewRun }) {
     <ul className="ticket-verdicts">
       {run.tickets.map((ticket) => (
         <li key={ticket.ticketId}>
-          <strong>チケット#{ticket.ticketId}</strong> · {verdictLabel[ticket.verdict]} ·{" "}
+          <strong>Ticket #{ticket.ticketId}</strong> · {verdictLabel[ticket.verdict]} ·{" "}
           {statusLabel(ticket)}
           <small>{ticket.verdictReason}</small>
         </li>
@@ -113,8 +118,8 @@ function Waiting({ run }: { run: ReviewRun }) {
   return (
     <section className="review-run">
       <h3>
-        {clock.format(new Date(run.createdAt))} 開始の周 · 再現ゲートを通った案{" "}
-        {run.candidates.length}件
+        Round started at {clock.format(new Date(run.createdAt))} · Replay passed (
+        {run.candidates.length})
       </h3>
       <TicketVerdicts run={run} />
       {run.candidates.map((candidate) => (
@@ -127,7 +132,7 @@ function Waiting({ run }: { run: ReviewRun }) {
       ))}
       <div className="form-actions">
         <button type="button" disabled={busy} onClick={() => void decide([])}>
-          すべて見送る
+          Decline all
         </button>
         <button
           type="button"
@@ -135,7 +140,7 @@ function Waiting({ run }: { run: ReviewRun }) {
           disabled={busy || adopt.size === 0}
           onClick={() => void decide([...adopt])}
         >
-          {busy ? "発行しています…" : `選んだ${adopt.size}件を採用して発行`}
+          {busy ? "Releasing…" : `Adopt and release (${adopt.size})`}
         </button>
       </div>
     </section>
@@ -144,16 +149,21 @@ function Waiting({ run }: { run: ReviewRun }) {
 
 function outcomeOf(run: ReviewRun): string {
   if (run.status === "failed") {
-    return `失敗: ${run.error ?? "理由不明"}`;
+    return `Failed · ${run.error ?? "Unknown reason"}`;
   }
   const result = run.result;
   if (result === null) {
     return "";
   }
   if (result.version === null) {
-    return "採用なし（再現ゲートを通った案がなかったか、すべて見送り）";
+    return "No rules adopted (no proposals passed replay or all were declined)";
   }
-  return `第${result.version}版を発行（${result.effectiveFrom ?? ""} から適用）: ${result.adopted.join("、")} · 検証用シードのリスク ${change(result.holdout.riskBefore, result.holdout.riskAfter)}`;
+  const effectiveFrom = result.effectiveFrom ?? "";
+  const effectiveDate = new Date(effectiveFrom);
+  const effective = Number.isNaN(effectiveDate.getTime())
+    ? effectiveFrom
+    : releaseDate.format(effectiveDate);
+  return `Released v${result.version}${effective ? ` · Effective ${effective}` : ""} · Adopted ${result.adopted.join(", ")} · Held-out risk ${change(result.holdout.riskBefore, result.holdout.riskAfter)}`;
 }
 
 function Review() {
@@ -186,26 +196,26 @@ function Review() {
     <section>
       <header className="desk-head review-head">
         <div>
-          <h2>改善案レビュー</h2>
-          <span>採否待ち {pending}</span>
+          <h2>Factory review</h2>
+          <span>Awaiting decision ({pending})</span>
         </div>
         <button
           type="button"
           disabled={!state.connected || starting || running.length > 0 || waiting.length > 0}
           onClick={() => void start()}
         >
-          ファクトリーを1周回す
+          Run a factory round
         </button>
       </header>
       {state.connected ? null : (
         <p className="review-progress">
-          ファクトリー（{state.url}）に接続できません。
-          <code>pnpm --filter @road-triage/agent dev</code> で起動してください。（{state.reason}）
+          Could not connect to the factory at {state.url}. Start it with{" "}
+          <code>pnpm --filter @road-triage/agent dev</code> ({state.reason}).
         </p>
       )}
       {running.map((run) => (
         <p key={run.runId} className="review-progress">
-          {clock.format(new Date(run.createdAt))} 開始の周: {progressOf(run.step)}…
+          Round started at {clock.format(new Date(run.createdAt))} · {progressOf(run.step)}…
         </p>
       ))}
       {waiting.map((run) => (
@@ -214,17 +224,18 @@ function Review() {
       {state.connected && running.length === 0 && waiting.length === 0 ? (
         <div className="desk-list">
           <p className="empty-note">
-            採否を待つ改善案はありません。「ファクトリーを1周回す」で、分析モデルが改善案を作り、再現ゲートを通った案がここに届きます。
+            No proposals awaiting a decision. Choose “Run a factory round” to generate proposals.
+            They appear here if they pass replay.
           </p>
         </div>
       ) : null}
       {finished.length === 0 ? null : (
         <details>
-          <summary>最近の周 {finished.length}</summary>
+          <summary>Recent rounds ({finished.length})</summary>
           {finished.map((run) => (
             <Fragment key={run.runId}>
               <p className="release-entry">
-                <small>{clock.format(new Date(run.createdAt))} 開始</small>
+                <small>Started at {clock.format(new Date(run.createdAt))}</small>
                 {outcomeOf(run)}
               </p>
               <TicketVerdicts run={run} />

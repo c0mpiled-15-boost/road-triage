@@ -11,19 +11,31 @@ import { runTriage } from "./server.ts";
 type Case = DeskTriage["cases"][number];
 
 const skippedReason = {
-  "no-photo": "写真が添付されていません",
-  "photo-unusable": "写真ファイルが見つからないか、JPEG・PNG 以外の形式です",
-  "unknown-place": "場所が道路台帳（data/roads.json）にありません",
-  unreadable: "画像モデルが写真を読み取れませんでした（API キーや接続を確認してください）",
-} as const satisfies Record<SkippedReason, string>;
+  "no-photo": {
+    label: "No photo",
+    detail: "A photo is needed to rank these reports.",
+  },
+  "photo-unusable": {
+    label: "Unusable photo",
+    detail: "Check that each photo file exists and is a JPEG or PNG.",
+  },
+  "unknown-place": {
+    label: "Unknown place",
+    detail: "Check each report’s location against the road ledger (data/roads.json).",
+  },
+  unreadable: {
+    label: "Unreadable photo",
+    detail: "The vision model could not read the photo. Check the API key or connection.",
+  },
+} satisfies Record<SkippedReason, { label: string; detail: string }>;
 
 /** The skill answers an expected level, so a priority may fall between two levels. */
 function priorityText(priority: number): string {
   return Number.isInteger(priority) ? String(priority) : priority.toFixed(1);
 }
 
-const ranAtFormat = new Intl.DateTimeFormat("ja-JP", {
-  month: "numeric",
+const ranAtFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
@@ -31,13 +43,13 @@ const ranAtFormat = new Intl.DateTimeFormat("ja-JP", {
 });
 
 function runLine(triage: DeskTriage): string {
-  const rules = triage.release === null ? "ルールの版なし" : `第${triage.release}版`;
-  return `${ranAtFormat.format(new Date(triage.ranAt))} 実行 · ${rules} · 写真判読 ${triage.visionModel}`;
+  const rules = triage.release === null ? "No rule release" : `v${triage.release}`;
+  return `Ran ${ranAtFormat.format(new Date(triage.ranAt))} · ${rules} · Vision model ${triage.visionModel}`;
 }
 
 function decidedBy(triage: DeskTriage, { decision }: Case): string {
   return decision.origin === "rule" && triage.release !== null
-    ? `${sourceOf(decision)} · 第${triage.release}版`
+    ? `${sourceOf(decision)} · v${triage.release}`
     : sourceOf(decision);
 }
 
@@ -50,11 +62,11 @@ function CaseRow({ triage, c, rank }: { triage: DeskTriage; c: Case; rank: numbe
         <strong>{c.place}</strong>
         <span className="intake-damage">
           {damageName[facts.damageClass]}
-          {c.crewToday ? <em className="crew-today">今日出動</em> : null}
+          {c.crewToday ? <em className="crew-today">Crew today</em> : null}
         </span>
         <small>
-          写真 {reading.damageClass} · 確信度 {reading.confidence.toFixed(2)}
-          {reading.note === "" ? "" : ` · ${reading.note}`} · 通報 {c.reportIds.length} 件
+          Photo {reading.damageClass} · Confidence {reading.confidence.toFixed(2)}
+          {reading.note === "" ? "" : ` · ${reading.note}`} · Reports: {c.reportIds.length}
         </small>
         <TicketButton snapshot={reportSnapshot(triage.release, c)} />
       </div>
@@ -69,43 +81,69 @@ function Skipped({ skipped }: { skipped: DeskTriage["skipped"] }) {
   if (skipped.length === 0) {
     return null;
   }
+  const reportsByReason = new Map<SkippedReason, Array<string>>();
+  for (const { reportId, reason } of skipped) {
+    const reportIds = reportsByReason.get(reason);
+    if (reportIds === undefined) {
+      reportsByReason.set(reason, [reportId]);
+    } else {
+      reportIds.push(reportId);
+    }
+  }
+  const groups = Array.from(reportsByReason);
+
   return (
-    <>
-      <div className="trace-section">
-        <h3>判定できなかった通報</h3>
-        <small>{skipped.length}</small>
-      </div>
-      <ul className="intake-skipped">
-        {skipped.map(({ reportId, reason }) => (
-          <li key={reportId}>
-            <Link to="/inquiries/$id" params={{ id: reportId }}>
-              通報 #{reportId}
-            </Link>
-            <span>{skippedReason[reason]}</span>
-          </li>
-        ))}
-      </ul>
-    </>
+    <div className="intake-skipped">
+      <details>
+        <summary>
+          <span className="skipped-heading">
+            {skipped.length} skipped {skipped.length === 1 ? "report" : "reports"}
+          </span>
+          <span className="skipped-breakdown">
+            {groups.map(([reason, reportIds]) => (
+              <span key={reason}>
+                <strong>{reportIds.length}</strong> {skippedReason[reason].label}
+              </span>
+            ))}
+          </span>
+          <span className="skipped-chevron" aria-hidden="true" />
+        </summary>
+        <div className="skipped-groups">
+          {groups.map(([reason, reportIds]) => (
+            <div className="skipped-group" key={reason}>
+              <h5>{skippedReason[reason].label}</h5>
+              <p>{skippedReason[reason].detail}</p>
+              <ul className="skipped-links">
+                {reportIds.map((reportId) => (
+                  <li key={reportId}>
+                    <Link to="/inquiries/$id" params={{ id: reportId }}>
+                      Report #{reportId}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
   );
 }
 
 function Ranking({ triage }: { triage: DeskTriage }) {
   return (
     <>
-      <div className="trace-section intake-ranking-head">
-        <h3>修理の優先順位</h3>
-        <small>{runLine(triage)}</small>
-      </div>
+      <h4 className="intake-ranking-title">Repair priorities</h4>
       {triage.cases.length === 0 ? (
-        <p className="empty-note">判定できた案件はありません。</p>
+        <p className="empty-note intake-ranking-empty">No cases ranked.</p>
       ) : (
         <div className="trace-table">
           <div className="intake-labels">
-            <span>順位</span>
-            <span>場所・損傷</span>
-            <span>優先度</span>
-            <span>期限</span>
-            <span>判定元</span>
+            <span>Rank</span>
+            <span>Place and damage</span>
+            <span>Priority</span>
+            <span>Deadline</span>
+            <span>Source</span>
           </div>
           <ol className="intake-list">
             {triage.cases.map((c, i) => (
@@ -114,22 +152,19 @@ function Ranking({ triage }: { triage: DeskTriage }) {
           </ol>
         </div>
       )}
-      <Skipped skipped={triage.skipped} />
     </>
   );
 }
 
 const EMPTY =
-  "まだトリアージしていません。「トリアージ」を押すと、受付待ちの通報の写真を画像モデルが読み、" +
-  "同じ場所・同じ損傷の通報を 1 件にまとめ、最新の採用ルールで優先度と期限を決めて、" +
-  "今日出動する案件を選びます。";
+  "No triage run yet. Select Triage to read photos from pending reports and rank repairs.";
 
 type Press =
   | { readonly status: "idle" }
   | { readonly status: "running" }
   | { readonly status: "ended"; readonly run: TriageRun };
 
-/** 通報のトリアージ: read the pending reports' photos and rank them, on the staff's press. */
+/** Read the pending reports' photos and rank the cases when staff select Triage. */
 export function TriageRunPanel({ triage }: { triage: DeskTriage | null }) {
   const router = useRouter();
   const [press, setPress] = useState<Press>({ status: "idle" });
@@ -153,19 +188,23 @@ export function TriageRunPanel({ triage }: { triage: DeskTriage | null }) {
   return (
     <section className="intake" aria-labelledby="intake-title">
       <div className="intake-head">
-        <h3 id="intake-title">通報のトリアージ</h3>
+        <div>
+          <h3 id="intake-title">Report triage</h3>
+          {triage === null ? null : <p className="intake-run-meta">{runLine(triage)}</p>}
+        </div>
         <button
           type="button"
           className="primary"
           onClick={() => void start()}
           disabled={press.status === "running"}
         >
-          {press.status === "running" ? "トリアージ中…" : "トリアージ"}
+          {press.status === "running" ? "Running triage…" : "Triage"}
         </button>
       </div>
       {press.status === "running" ? (
         <p className="intake-status" role="status">
-          受付待ちの通報の写真を読み、優先度を判定しています。写真 1 枚につき数秒かかります。
+          Reading photos from pending reports and setting priorities. Each photo takes a few
+          seconds.
         </p>
       ) : null}
       {run?.status === "failed" ? (
@@ -175,11 +214,18 @@ export function TriageRunPanel({ triage }: { triage: DeskTriage | null }) {
       ) : null}
       {run === null || run.log.length === 0 ? null : (
         <details className="intake-log">
-          <summary>実行ログ（{run.log.length} 行）</summary>
+          <summary>Run log ({run.log.length})</summary>
           <pre>{run.log.join("\n")}</pre>
         </details>
       )}
-      {triage === null ? <p className="intake-empty">{EMPTY}</p> : <Ranking triage={triage} />}
+      {triage === null ? (
+        <p className="intake-empty">{EMPTY}</p>
+      ) : (
+        <div className="intake-results">
+          <Ranking triage={triage} />
+          <Skipped skipped={triage.skipped} />
+        </div>
+      )}
     </section>
   );
 }

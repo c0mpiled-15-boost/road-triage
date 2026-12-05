@@ -4,15 +4,38 @@ import { z } from "zod";
 import { reportPhotoExtensions } from "./report.ts";
 import type { ReportPhotoExtension } from "./report.ts";
 
-const channels = ["電話", "通報アプリ", "巡回"] as const;
+const channels = ["phone", "app", "patrol"] as const;
+
+// Values written to runs/desk/inbox.json before the desk switched to English.
+const legacyChannels = new Map<string, (typeof channels)[number]>([
+  ["電話", "phone"],
+  ["通報アプリ", "app"],
+  ["巡回", "patrol"],
+]);
+const legacyPlaces = new Map([
+  ["青葉小学校 北門前", "Aoba Elementary, north gate"],
+  ["桜町駅 東口通り", "Sakuramachi Station, east exit"],
+  ["港橋 西詰", "Minato Bridge, west end"],
+  ["若松一丁目 交差点", "Wakamatsu 1-chome intersection"],
+  ["中央市場 南通り", "Central Market, south street"],
+]);
+const legacySenders = new Map([
+  ["住民", "Resident"],
+  ["路線バスの運転手", "Bus driver"],
+  ["近隣の住民", "Local resident"],
+  ["道路巡回班", "Road patrol"],
+]);
 
 export const InquirySchema = z.object({
   id: z.number().int(),
   /** HH:MM, local time of the desk. */
   receivedAt: z.string(),
-  channel: z.enum(channels),
-  sender: z.string(),
-  place: z.string(),
+  channel: z.preprocess(
+    (value) => (typeof value === "string" ? (legacyChannels.get(value) ?? value) : value),
+    z.enum(channels),
+  ),
+  sender: z.string().transform((value) => legacySenders.get(value) ?? value),
+  place: z.string().transform((value) => legacyPlaces.get(value) ?? value),
   text: z.string(),
   damage: z.enum(damageClasses).nullable(),
   kind: z.enum(["new", "worse", "followup"]).nullable(),
@@ -38,17 +61,18 @@ export function createResidentInquiry({
   now: Date;
   place: string;
   text: string;
-  source: { channel: "電話" } | { channel: "通報アプリ"; photo: ReportPhotoExtension };
+  source: { channel: "phone" } | { channel: "app"; photo: ReportPhotoExtension };
 }): Inquiry {
   return {
     id,
-    receivedAt: now.toLocaleTimeString("ja-JP", {
+    receivedAt: now.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
+      hourCycle: "h23",
       timeZone: "Asia/Tokyo",
     }),
     channel: source.channel,
-    sender: "住民",
+    sender: "Resident",
     place,
     text,
     damage: null,
@@ -56,7 +80,7 @@ export function createResidentInquiry({
     caseId: null,
     sample: false,
     referenceFile: null,
-    photo: source.channel === "通報アプリ" ? source.photo : null,
+    photo: source.channel === "app" ? source.photo : null,
   };
 }
 
@@ -92,7 +116,7 @@ export function referencePhotoMatcher(
   if (referenceFile !== null) {
     return (photo) => photo.file === referenceFile;
   }
-  if (sample && channel === "巡回" && damage !== null) {
+  if (sample && channel === "patrol" && damage !== null) {
     return (photo) => photo.damageClass === damage;
   }
   return null;

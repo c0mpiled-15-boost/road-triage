@@ -18,7 +18,7 @@ Classify the most serious damage visible, using the RDD2022 classes:
 - D20: alligator crack, a web of connected cracks
 - D40: pothole, a hole where the surface has come off
 confidence is how sure you are that this damage is really there (0-1); use a low value when the
-photo is unclear or shows no damage. note says in at most 20 Japanese characters what you saw.`;
+photo is unclear or shows no damage. note briefly describes what you saw in English.`;
 
 /** Reads the damage in a report's photo with an OpenAI vision model; answers are cached on disk. */
 export class VisionReader implements PhotoReaderPort {

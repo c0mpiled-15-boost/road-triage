@@ -8,10 +8,10 @@ import { openReports, runCommand } from "../src/triage-run/run.ts";
 const inquiry: Inquiry = {
   id: 7,
   receivedAt: "09:10",
-  channel: "通報アプリ",
-  sender: "住民",
-  place: "若松一丁目 交差点",
-  text: "穴があります。",
+  channel: "app",
+  sender: "Resident",
+  place: "Wakamatsu 1-chome intersection",
+  text: "There is a pothole.",
   damage: null,
   kind: null,
   caseId: null,
@@ -28,23 +28,28 @@ test("hands over every inquiry, filed or not, so the ranking covers all open cas
   expect(openReports([upload, filed, patrol, call], "/rdd")).toEqual([
     {
       id: "7",
-      place: "若松一丁目 交差点",
-      text: "穴があります。",
+      place: "Wakamatsu 1-chome intersection",
+      text: "There is a pothole.",
       photoFile: join(RUNS_DIR, "desk", "photos", "7.jpg"),
     },
     {
       id: "8",
-      place: "若松一丁目 交差点",
-      text: "穴があります。",
+      place: "Wakamatsu 1-chome intersection",
+      text: "There is a pothole.",
       photoFile: join(RUNS_DIR, "desk", "photos", "8.jpg"),
     },
     {
       id: "9",
-      place: "若松一丁目 交差点",
-      text: "穴があります。",
+      place: "Wakamatsu 1-chome intersection",
+      text: "There is a pothole.",
       photoFile: "/rdd/Japan_000036.jpg",
     },
-    { id: "10", place: "若松一丁目 交差点", text: "穴があります。", photoFile: null },
+    {
+      id: "10",
+      place: "Wakamatsu 1-chome intersection",
+      text: "There is a pothole.",
+      photoFile: null,
+    },
   ]);
 });
 
@@ -52,10 +57,12 @@ test("a clean exit is no failure; otherwise the exit and the end of stderr are s
   const stderr = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`);
   expect(failureOf({ code: 0, signal: null, stdout: [], stderr })).toBeNull();
   expect(failureOf({ code: 1, signal: null, stdout: [], stderr })?.split("\n")).toEqual([
-    "triage が終了コード 1 で止まりました。",
+    "Triage exited with code 1.",
     ...stderr.slice(-8),
   ]);
-  expect(failureOf({ code: null, signal: "SIGTERM", stdout: [], stderr: [] })).toContain("SIGTERM");
+  expect(failureOf({ code: null, signal: "SIGTERM", stdout: [], stderr: [] })).toBe(
+    "Triage was stopped by SIGTERM. It may have timed out.",
+  );
 });
 
 test("drops blank lines and carriage returns", () => {

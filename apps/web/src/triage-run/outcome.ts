@@ -1,6 +1,6 @@
 import type { DeskTriage } from "@road-triage/cli";
 
-/** What the 「トリアージ」 button gets back: the CLI's log, and the priorities or why there are none. */
+/** What the Triage button gets back: the CLI log and the priorities or why there are none. */
 export type TriageRun =
   | { readonly status: "done"; readonly log: ReadonlyArray<string>; readonly triage: DeskTriage }
   | { readonly status: "failed"; readonly log: ReadonlyArray<string>; readonly error: string };
@@ -27,7 +27,7 @@ export function failureOf({ code, signal, stderr }: Finished): string | null {
   }
   const stop =
     signal === null
-      ? `triage が終了コード ${code ?? "?"} で止まりました。`
-      : `triage が ${signal} で止められました（時間切れの可能性があります）。`;
+      ? `Triage exited with code ${code ?? "?"}.`
+      : `Triage was stopped by ${signal}. It may have timed out.`;
   return [stop, ...stderr.slice(-STDERR_TAIL)].join("\n");
 }

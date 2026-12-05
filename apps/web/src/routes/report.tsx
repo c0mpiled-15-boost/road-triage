@@ -6,7 +6,7 @@ import { addResidentReport, getReportPlaces } from "../inbox/server.ts";
 import { CityEmblem } from "../shell/CityEmblem.tsx";
 
 export const Route = createFileRoute("/report")({
-  head: () => ({ meta: [{ title: "潮見野市 道路の損傷を通報する" }] }),
+  head: () => ({ meta: [{ title: "Report road damage | Shiomino City" }] }),
   loader: () => getReportPlaces(),
   component: ReportPage,
 });
@@ -18,17 +18,17 @@ function ReportPage() {
       <header className="resident-report-header">
         <CityEmblem size={44} />
         <h1>
-          <span>潮見野市</span>道路の損傷を通報する
+          <span>Shiomino City</span>Report road damage
         </h1>
       </header>
       {receipt === null ? (
         <ReportForm onReceived={setReceipt} />
       ) : (
         <section className="report-receipt" role="status">
-          <h2>通報を受け付けました</h2>
-          <p>通報ありがとうございます。</p>
+          <h2>Report received</h2>
+          <p>Thank you for your report.</p>
           <p>
-            受付番号 <strong>{receipt}</strong>
+            Receipt number <strong>{receipt}</strong>
           </p>
         </section>
       )}
@@ -62,7 +62,7 @@ function ReportForm({ onReceived }: { onReceived: (id: number) => void }) {
         setError(result.message);
       }
     } catch {
-      setError("通報を送信できませんでした。もう一度お試しください。");
+      setError("Could not send your report. Please try again.");
     } finally {
       setSending(false);
     }
@@ -72,10 +72,10 @@ function ReportForm({ onReceived }: { onReceived: (id: number) => void }) {
     <form className="resident-report-form" onSubmit={(event) => void submit(event)}>
       <fieldset disabled={sending}>
         <label className="field">
-          損傷の場所
+          Location
           <select name="place" defaultValue="" required>
             <option value="" disabled>
-              場所を選んでください
+              Select a location
             </option>
             {places.map((place) => (
               <option key={place}>{place}</option>
@@ -83,12 +83,12 @@ function ReportForm({ onReceived }: { onReceived: (id: number) => void }) {
           </select>
         </label>
         <label className="field">
-          損傷の状況
+          Damage description
           <textarea name="text" rows={3} maxLength={REPORT_TEXT_LIMIT} required />
         </label>
         <div>
           <label className="field">
-            道路の写真
+            Road photo
             <input
               name="photo"
               type="file"
@@ -109,19 +109,19 @@ function ReportForm({ onReceived }: { onReceived: (id: number) => void }) {
               }}
             />
           </label>
-          <p id="report-photo-hint">JPEGまたはPNG、8 MBまで</p>
+          <p id="report-photo-hint">JPEG or PNG, up to 8 MB</p>
           {photoTooLarge ? (
             <p id="report-photo-error" role="alert">
               {REPORT_PHOTO_SIZE_ERROR}
             </p>
           ) : null}
           {preview === null ? null : (
-            <img className="report-preview" src={preview} alt="添付する写真のプレビュー" />
+            <img className="report-preview" src={preview} alt="Preview of the attached photo" />
           )}
         </div>
         {error === null ? null : <p role="alert">{error}</p>}
         <button className="primary" type="submit">
-          {sending ? "送信中…" : "通報する"}
+          {sending ? "Sending…" : "Submit report"}
         </button>
       </fieldset>
     </form>

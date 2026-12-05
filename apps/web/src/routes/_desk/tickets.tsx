@@ -16,8 +16,8 @@ export const Route = createFileRoute("/_desk/tickets")({
   component: Tickets,
 });
 
-const filedFormat = new Intl.DateTimeFormat("ja-JP", {
-  month: "numeric",
+const filedFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
@@ -28,50 +28,50 @@ function caseOf({ snapshot }: Ticket): string {
   const { source, facts } = snapshot;
   const where =
     source.kind === "reports"
-      ? `${source.place}（通報 ${source.reportIds.length} 件）`
-      : `シミュレーション Day ${source.day + 1} / Seed ${source.seed}`;
+      ? `${source.place} · Reports (${source.reportIds.length})`
+      : `Simulation · Day ${source.day + 1} / Seed ${source.seed}`;
   return `${damageName[facts.damageClass]} · ${where}`;
 }
 
 function decisionOf({ snapshot }: Ticket): string {
   const { decision, facts, release } = snapshot;
   return [
-    `優先度 ${decision.priority} · ${decision.deadlineHours} h`,
-    `${sourceOf({ ...decision, ruleId: decision.ruleId ?? undefined })}${release === null ? "" : ` · 第${release}版`}`,
+    `Priority ${decision.priority} · ${decision.deadlineHours} h`,
+    `${sourceOf({ ...decision, ruleId: decision.ruleId ?? undefined })}${release === null ? "" : ` · v${release}`}`,
     roadOf(facts),
-    `確信度 ${facts.confidence.toFixed(2)} · 検出 ${facts.detectionCount} 件`,
-  ].join(" ／ ");
+    `Confidence ${facts.confidence.toFixed(2)} · Detections (${facts.detectionCount})`,
+  ].join(" · ");
 }
 
 function TicketCard({ ticket }: { ticket: Ticket }) {
   return (
     <article className="ticket-card">
       <header>
-        <strong>チケット#{ticket.id}</strong>
+        <strong>Ticket #{ticket.id}</strong>
         <small>
-          {filedFormat.format(new Date(ticket.filedAt))} · {kindLabel[ticket.kind]} · 期待:{" "}
-          {expectationLabel[ticket.expectation]}
-          {ticket.hold === "none" ? null : ` · 止まっていた理由: ${holdLabel[ticket.hold]}`}
+          {filedFormat.format(new Date(ticket.filedAt))} · {kindLabel[ticket.kind]} · Expected
+          outcome · {expectationLabel[ticket.expectation]}
+          {ticket.hold === "none" ? null : ` · Held up by: ${holdLabel[ticket.hold]}`}
         </small>
         <span className={`ticket-status ticket-status-${ticket.status}`}>
           {statusLabel(ticket)}
         </span>
       </header>
       <p>{caseOf(ticket)}</p>
-      <p className="ticket-snapshot">受付時点の判断: {decisionOf(ticket)}</p>
+      <p className="ticket-snapshot">Decision when filed · {decisionOf(ticket)}</p>
       <blockquote>{ticket.reason}</blockquote>
       {ticket.verdict === null ? (
-        <p className="ticket-verdict">ファクトリーの仕分けを待っています。</p>
+        <p className="ticket-verdict">Awaiting factory classification.</p>
       ) : (
         <p className="ticket-verdict">
           <b>{verdictLabel[ticket.verdict]}</b> · {ticket.verdictReason}
           {ticket.ruleIds.length === 0 ? null : (
             <small>
               {ticket.status === "released"
-                ? `対応したルール: ${ticket.ruleIds.join("、")}`
+                ? `Rules adopted · ${ticket.ruleIds.join(", ")}`
                 : ticket.status === "declined"
-                  ? `見送られた変更候補: ${ticket.ruleIds.join("、")}`
-                  : `変更候補 ${ticket.ruleIds.join("、")} が改善案レビューで採否を待っています`}
+                  ? `Proposals declined · ${ticket.ruleIds.join(", ")}`
+                  : `Proposals ${ticket.ruleIds.join(", ")} are awaiting a decision in Factory review.`}
             </small>
           )}
         </p>
@@ -98,16 +98,17 @@ function Tickets() {
     <section>
       <header className="desk-head">
         <div>
-          <h2>チケット</h2>
+          <h2>Tickets</h2>
           <span>
-            未処理 {open} · 全 {tickets.length} 件
+            Open {open} · Total {tickets.length}
           </span>
         </div>
       </header>
       {tickets.length === 0 ? (
         <div className="desk-list">
           <p className="empty-note">
-            チケットはまだありません。「今日の対応」の案件で「この判断は違う」を押すと、受付時点の事実を添えてファクトリーに届きます。
+            No tickets yet. Select Dispute this decision on a case in Today’s dispatch to send it to
+            the factory with the facts on record.
           </p>
         </div>
       ) : (

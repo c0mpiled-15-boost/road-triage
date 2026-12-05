@@ -113,13 +113,13 @@ export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun 
       .safeParse(steps.find(([, step]) => step.status === "suspended")?.[1].suspendPayload);
     return payload.success
       ? { ...base, status: "waiting", ...payload.data }
-      : { ...base, status: "failed", error: "承認待ちの内容を読めませんでした" };
+      : { ...base, status: "failed", error: "Could not read the proposals awaiting approval" };
   }
   if (detail.status === "success") {
     const result = RoundResultSchema.safeParse(detail.result);
     return result.success
       ? { ...base, status: "done", tickets: result.data.tickets, result: result.data }
-      : { ...base, status: "failed", error: "結果を読めませんでした" };
+      : { ...base, status: "failed", error: "Could not read the round result" };
   }
   return { ...base, status: "failed", error: JSON.stringify(detail.error ?? detail.status) };
 }

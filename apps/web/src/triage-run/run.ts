@@ -66,7 +66,7 @@ async function runOnce(): Promise<TriageRun> {
   try {
     const triage = loadTriage();
     if (triage === undefined) {
-      return { status: "failed", log: finished.stdout, error: "triage.json がありません。" };
+      return { status: "failed", log: finished.stdout, error: "triage.json is missing." };
     }
     fileTriaged(triage.cases);
     return { status: "done", log: finished.stdout, triage };
@@ -75,7 +75,7 @@ async function runOnce(): Promise<TriageRun> {
     return {
       status: "failed",
       log: finished.stdout,
-      error: `triage.json を読めません: ${String(error_)}`,
+      error: `Could not read triage.json: ${String(error_)}`,
     };
   }
 }

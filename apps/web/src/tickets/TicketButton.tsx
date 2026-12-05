@@ -28,8 +28,8 @@ const expectations: ReadonlyArray<TicketExpectation> = ["sooner", "later", "othe
 const holds: ReadonlyArray<TicketHold> = ["none", "jurisdiction", "ordering", "contractor"];
 
 const placeholder = {
-  opinion: "例: 通学路で朝夕に子どもが多く、もっと早く直すべき",
-  outcome: "例: 巡回したら誤検知だった / 補修したら悪化していた",
+  opinion: "For example, many children use this school route and the repair should happen sooner.",
+  outcome: "For example, the patrol found a false detection or the crew found worse damage.",
 } as const satisfies Record<TicketKind, string>;
 
 type State =
@@ -39,7 +39,7 @@ type State =
   | { readonly step: "saved"; readonly message: string }
   | { readonly step: "failed"; readonly message: string };
 
-/** 「この判断は違う」: files a ticket on one decision, with what the desk showed at the time. */
+/** Files a ticket on one decision, with what the desk showed at the time. */
 export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ step: "closed" });
@@ -60,7 +60,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
     } catch (error) {
       setState({
         step: "failed",
-        message: `保存できませんでした: ${error instanceof Error ? error.message : String(error)}`,
+        message: `Could not save the ticket. ${error instanceof Error ? error.message : String(error)}`,
       });
     }
   };
@@ -69,7 +69,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
     return (
       <div className="ticket-entry">
         <button type="button" onClick={() => setState({ step: "open" })}>
-          この判断は違う
+          Dispute this decision
         </button>
         {state.step === "saved" ? (
           <p className="ticket-note" role="status">
@@ -88,7 +88,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
       }}
     >
       <fieldset>
-        <legend>種別</legend>
+        <legend>Feedback type</legend>
         {kinds.map((value) => (
           <label key={value}>
             <input
@@ -102,7 +102,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
         ))}
       </fieldset>
       <fieldset>
-        <legend>期待</legend>
+        <legend>Expected outcome</legend>
         {expectations.map((value) => (
           <label key={value}>
             <input
@@ -130,7 +130,7 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
         ))}
       </fieldset>
       <label className="ticket-reason">
-        理由
+        Reason
         <textarea
           required
           maxLength={500}
@@ -147,14 +147,14 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
       ) : null}
       <div className="form-actions">
         <button type="button" onClick={() => setState({ step: "closed" })}>
-          キャンセル
+          Cancel
         </button>
         <button
           type="submit"
           className="primary"
           disabled={state.step === "saving" || reason.trim() === ""}
         >
-          {state.step === "saving" ? "送信しています…" : "チケットを送る"}
+          {state.step === "saving" ? "Sending…" : "Send ticket"}
         </button>
       </div>
     </form>

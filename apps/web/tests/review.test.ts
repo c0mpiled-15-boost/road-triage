@@ -70,7 +70,7 @@ test("a finished round carries the tickets its release answered", () => {
   };
   const done = toReviewRun({ ...run, status: "success", result });
   expect(done).toMatchObject({ status: "done", tickets: [released] });
-  expect(statusLabel(released)).toBe("第4版で対応");
+  expect(statusLabel(released)).toBe("Addressed in v4");
 });
 
 test("a new ticket starts a round only when the factory is free", () => {
@@ -133,9 +133,9 @@ test("a finished round carries the release it made", () => {
   });
 });
 
-test("conditions are worded in Japanese, and no conditions mean every other case", () => {
+test("conditions use English wording, and no conditions mean every other case", () => {
   expect(conditionsOf({ damageClass: "D40", emergencyRoute: false, minConfidence: 0.5 })).toBe(
-    "ポットホール・緊急路線以外・確信度0.5以上",
+    "Pothole · Non-emergency route · Confidence 0.5 or higher",
   );
-  expect(conditionsOf({})).toBe("ほかのルールに当たらないすべての案件");
+  expect(conditionsOf({})).toBe("All cases without another matching rule");
 });

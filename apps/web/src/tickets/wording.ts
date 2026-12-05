@@ -8,14 +8,14 @@ import type {
 import type { ReviewState } from "../review/factory.ts";
 
 export const expectationLabel = {
-  sooner: "もっと早く",
-  later: "もっと遅く",
-  other: "その他",
+  sooner: "Sooner",
+  later: "Later",
+  other: "Other",
 } as const satisfies Record<TicketExpectation, string>;
 
 export const kindLabel = {
-  opinion: "判断への意見",
-  outcome: "結果の報告",
+  opinion: "Decision feedback",
+  outcome: "Report an outcome",
 } as const satisfies Record<TicketKind, string>;
 
 export const holdLabel = {
@@ -26,23 +26,23 @@ export const holdLabel = {
 } as const satisfies Record<TicketHold, string>;
 
 export const verdictLabel = {
-  A: "A 入力不足",
-  B: "B 重みの問題",
-  C: "C ルール外の滞留",
-  D: "D 現行ルールで妥当",
+  A: "A Missing information",
+  B: "B Issue with weighting",
+  C: "C Delay outside triage",
+  D: "D Decision stands",
 } as const satisfies Record<Verdict, string>;
 
 /** Where a ticket stands, in the desk's words. */
 export function statusLabel(ticket: Pick<Ticket, "status" | "version">): string {
   switch (ticket.status) {
     case "open":
-      return "未処理";
+      return "Open";
     case "classified":
-      return "仕分け済み";
+      return "Classified";
     case "released":
-      return `第${ticket.version ?? "?"}版で対応`;
+      return `Addressed in v${ticket.version ?? "?"}`;
     case "declined":
-      return "見送り";
+      return "Declined";
   }
 }
 
@@ -62,10 +62,10 @@ export function kickOf(state: ReviewState): Exclude<Kick, "started"> | "start" {
 export function kickMessage(id: number, kick: Kick): string {
   switch (kick) {
     case "started":
-      return `チケット#${id} を受け付け、ファクトリーの見直しを始めました。仕分けの結果は「チケット」に届きます。`;
+      return `Ticket #${id} filed. A factory round started. The classification will appear in Tickets.`;
     case "busy":
-      return `チケット#${id} を受け付けました。ファクトリーは別の見直しの途中のため、次の周で扱います。`;
+      return `Ticket #${id} filed. The factory will review it in the next round.`;
     case "offline":
-      return `チケット#${id} を受け付けました。ファクトリーに接続できないため、起動後の周で扱います。`;
+      return `Ticket #${id} filed. The factory is offline and will review it in a later round.`;
   }
 }

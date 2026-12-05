@@ -3,15 +3,15 @@ import { loadInbox } from "../inbox/store.ts";
 import { reviewState } from "../review/factory.ts";
 import type { ShellData } from "./Shell.tsx";
 
-const dateFormat = new Intl.DateTimeFormat("ja-JP", {
+const dateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
-  month: "long",
+  month: "short",
   day: "numeric",
   weekday: "short",
   timeZone: "Asia/Tokyo",
 });
 
-/** How many reports the sidebar lists under 最近の連絡. */
+/** How many reports the sidebar lists under Recent reports. */
 const RECENT = 5;
 
 /** What the sidebar and top bar show on every page. */

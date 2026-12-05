@@ -8,18 +8,40 @@ import type { Inquiry } from "./inquiry.ts";
 import { uploadedPhotoPath } from "./photo-path.server.ts";
 import type { ResidentReport } from "./report.ts";
 
-const InboxSchema = z.object({ inquiries: z.array(InquirySchema) });
+const sampleText = {
+  spreadingCrack: "The crack from yesterday has spread. It’s directly under the bus’s left wheels.",
+  followup: "I reported this spot yesterday. Is anyone scheduled to inspect it?",
+  newPothole: "We found a new pothole just past the intersection.",
+  alligatorCrack: "Alligator crack · RDD2022 Japan · Japan_000036.jpg",
+};
+
+// Translate the built-in examples already present in saved inboxes.
+const legacySampleText = new Map([
+  ["昨日のひびが広がっています。バスの左車輪が通る位置です。", sampleText.spreadingCrack],
+  ["同じ場所を昨日通報しました。確認の予定はありますか。", sampleText.followup],
+  ["交差点を曲がった先で、路面に新しい穴を確認しました。", sampleText.newPothole],
+  ["亀甲状ひび割れ · RDD2022 Japan · Japan_000036.jpg", sampleText.alligatorCrack],
+]);
+
+const InboxSchema = z.object({
+  inquiries: z.array(
+    InquirySchema.transform((inquiry) => {
+      const text = inquiry.sample ? legacySampleText.get(inquiry.text) : undefined;
+      return text === undefined ? inquiry : { ...inquiry, text };
+    }),
+  ),
+});
 export type Inbox = z.infer<typeof InboxSchema>;
 
-/** The Mock desk's three fictional calls for 潮見野市 (mock/inquiries.ts). */
+/** Fictional reports for Shiomino City. */
 const SAMPLES: ReadonlyArray<Inquiry> = [
   {
     id: 1,
     receivedAt: "08:42",
-    channel: "電話",
-    sender: "路線バスの運転手",
-    place: "桜町駅 東口通り",
-    text: "昨日のひびが広がっています。バスの左車輪が通る位置です。",
+    channel: "phone",
+    sender: "Bus driver",
+    place: "Sakuramachi Station, east exit",
+    text: sampleText.spreadingCrack,
     damage: "D00",
     kind: "worse",
     caseId: null,
@@ -30,10 +52,10 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
   {
     id: 2,
     receivedAt: "08:38",
-    channel: "通報アプリ",
-    sender: "近隣の住民",
-    place: "桜町駅 東口通り",
-    text: "同じ場所を昨日通報しました。確認の予定はありますか。",
+    channel: "app",
+    sender: "Local resident",
+    place: "Sakuramachi Station, east exit",
+    text: sampleText.followup,
     damage: "D00",
     kind: "followup",
     caseId: null,
@@ -44,10 +66,10 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
   {
     id: 3,
     receivedAt: "08:25",
-    channel: "巡回",
-    sender: "道路巡回班",
-    place: "若松一丁目 交差点",
-    text: "交差点を曲がった先で、路面に新しい穴を確認しました。",
+    channel: "patrol",
+    sender: "Road patrol",
+    place: "Wakamatsu 1-chome intersection",
+    text: sampleText.newPothole,
     damage: "D40",
     kind: "new",
     caseId: null,
@@ -58,10 +80,10 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
   {
     id: 4,
     receivedAt: "08:12",
-    channel: "巡回",
-    sender: "道路巡回班",
-    place: "中央市場 南通り",
-    text: "亀甲状ひび割れ · RDD2022 Japan · Japan_000036.jpg",
+    channel: "patrol",
+    sender: "Road patrol",
+    place: "Central Market, south street",
+    text: sampleText.alligatorCrack,
     damage: "D20",
     kind: "new",
     caseId: null,
@@ -124,7 +146,7 @@ export function recordCall(call: Pick<Inquiry, "place" | "text">, now: Date): In
     ...call,
     id: latestId(inbox.inquiries) + 1,
     now,
-    source: { channel: "電話" },
+    source: { channel: "phone" },
   });
   prependInquiry(inbox, inquiry);
   return inquiry;
@@ -139,7 +161,7 @@ export function recordResidentReport({ place, text, photo }: ResidentReport, now
     now,
     place,
     text,
-    source: { channel: "通報アプリ", photo: photo.extension },
+    source: { channel: "app", photo: photo.extension },
   });
 
   saveFile(photoFile, photo.bytes);

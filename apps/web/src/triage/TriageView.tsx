@@ -5,8 +5,18 @@ import { TicketButton } from "../tickets/TicketButton.tsx";
 import { AnnotatedPhoto } from "./AnnotatedPhoto.tsx";
 import { approver, damageName, origin, outcome, roadOf, ruleLabel, sourceOf } from "./wording.ts";
 
-/** Rows shown before "すべての案件を表示", as in the Mock desk. */
+/** Rows shown before "Show all cases", as in the mock desk. */
 const FIRST_ROWS = 6;
+
+const releaseDateFormat = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "Asia/Tokyo",
+});
+
+function releaseDate(effectiveFrom: string): string {
+  const date = new Date(effectiveFrom);
+  return Number.isNaN(date.getTime()) ? effectiveFrom : releaseDateFormat.format(date);
+}
 
 function Metrics({ values }: { values: ReadonlyArray<readonly [string, number]> }) {
   return (
@@ -26,11 +36,11 @@ function decidedBy(view: DeskView, c: DeskCase): string {
   if (decision.origin === "llm") {
     const { priority, deadlineHours } = view.judgement;
     return view.skillCached
-      ? "LLM の判定（ファクトリーの再現と同じ答え）"
-      : `LLM 未接続のため既定値（優先度${priority}・${deadlineHours} h）`;
+      ? "Cached LLM decision used in factory replays"
+      : `LLM unavailable. Using defaults (priority ${priority}, ${deadlineHours} h)`;
   }
   if (decision.origin === "rule" && view.release !== null) {
-    return `${sourceOf(decision)} · 第${view.release.version}版`;
+    return `${sourceOf(decision)} · v${view.release.version}`;
   }
   return sourceOf(decision);
 }
@@ -57,21 +67,21 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
         {photo === undefined ? null : (
           <figure>
             <AnnotatedPhoto photo={photo} alt={name} />
-            <figcaption>同種損傷の参考画像 · RDD2022</figcaption>
+            <figcaption>Reference example · RDD2022</figcaption>
           </figure>
         )}
         <div>
           <h3>{origin[decision.origin].reason}</h3>
           <dl className="trace-facts">
-            <dt>道路条件</dt>
+            <dt>Road context</dt>
             <dd>{roadOf(facts)}</dd>
-            <dt>検出確信度</dt>
+            <dt>Confidence</dt>
             <dd>{facts.confidence.toFixed(2)}</dd>
-            <dt>判定期限</dt>
+            <dt>Deadline</dt>
             <dd>{decision.deadlineHours} h</dd>
-            <dt>判定元</dt>
+            <dt>Source</dt>
             <dd>{decidedBy(view, c)}</dd>
-            <dt className="case-outcome">対応</dt>
+            <dt className="case-outcome">Outcome</dt>
             <dd className="case-outcome">{caseOutcome}</dd>
           </dl>
           <TicketButton
@@ -95,9 +105,9 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
 
 function Comparison({ label, before, after }: { label: string; before: DeskDay; after: DeskDay }) {
   const rows = [
-    ["出動", before.visits, after.visits],
-    ["修理完了", before.repaired, after.repaired],
-    ["誤検知で出動", before.visits - before.repaired, after.visits - after.repaired],
+    ["Dispatches", before.visits, after.visits],
+    ["Repairs completed", before.repaired, after.repaired],
+    ["Wasted trips", before.visits - before.repaired, after.visits - after.repaired],
   ] as const;
   return (
     <details className="brief-pop">
@@ -120,7 +130,9 @@ export function DailyView({ view }: { view: DeskView }) {
   const before = view.baseline.day;
   const after = view.today;
   const label =
-    view.baseline.version === null ? "ルールなしと比較" : `第${view.baseline.version}版と比較`;
+    view.baseline.version === null
+      ? "Compare with no rules"
+      : `Compare with v${view.baseline.version}`;
   const [showAll, setShowAll] = useState(false);
   const count = (o: DeskCase["decision"]["origin"]) =>
     after.cases.filter((c) => c.decision.origin === o).length;
@@ -129,13 +141,13 @@ export function DailyView({ view }: { view: DeskView }) {
     <>
       <Metrics
         values={[
-          ["検出", after.detections],
-          ["重複統合後", after.cases.length],
-          ["修理完了", after.repaired],
+          ["Detections", after.detections],
+          ["New cases", after.cases.length],
+          ["Repairs completed", after.repaired],
         ]}
       />
       <div className="trace-section">
-        <h3>判定の内訳</h3>
+        <h3>Decision source</h3>
         <Comparison label={label} before={before} after={after} />
       </div>
       <div className="trace-band" aria-hidden="true">
@@ -143,20 +155,24 @@ export function DailyView({ view }: { view: DeskView }) {
         <i style={{ flex: count("llm") }} />
       </div>
       <div className="trace-legend">
-        <span>固定基準 {count("guardrail")}</span>
-        <span>採用ルール {count("rule")}</span>
-        <span>LLM スキル {count("llm")}</span>
+        <span>
+          {origin.guardrail.label} {count("guardrail")}
+        </span>
+        <span>Adopted rules {count("rule")}</span>
+        <span>
+          {origin.llm.label} {count("llm")}
+        </span>
       </div>
       <div className="trace-section">
-        <h3>当日の新規案件</h3>
+        <h3>Cases for this day</h3>
         <small>{after.cases.length}</small>
       </div>
       <div className="trace-table">
         <div className="trace-labels">
-          <span>損傷</span>
-          <span>判定元</span>
-          <span>優先度</span>
-          <span>対応</span>
+          <span>Damage</span>
+          <span>Source</span>
+          <span>Priority</span>
+          <span>Outcome</span>
         </div>
         {visible.map((c) => (
           <CaseRow key={c.facts.caseId} view={view} c={c} />
@@ -164,12 +180,15 @@ export function DailyView({ view }: { view: DeskView }) {
       </div>
       {showAll || after.cases.length <= FIRST_ROWS ? null : (
         <button type="button" className="more-cases" onClick={() => setShowAll(true)}>
-          すべての案件を表示
+          Show all cases
         </button>
       )}
       <details className="source-note">
-        <summary>データの出典</summary>
-        <p>検出と配班は合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p>
+        <summary>Data sources</summary>
+        <p>
+          Detections and dispatches are simulated. Images and annotated boxes are reference examples
+          from Japan.
+        </p>
         <p>
           RDD2022 · Arya, Maeda, Sekimoto et al. (2022) ·{" "}
           <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> ·{" "}
@@ -191,40 +210,40 @@ export function ReleasesView({
 }) {
   return (
     <>
-      <h3 className="release-section">ファクトリーのリリース記録</h3>
+      <h3 className="release-section">Recorded factory releases</h3>
       {releases.length === 0 ? (
-        <p className="trace-detail">採用された更新はまだありません。</p>
+        <p className="trace-detail">No updates have been approved yet.</p>
       ) : null}
       {releases.map((r, index) => {
         const changes = [
-          r.added.length > 0 ? `追加 ${r.added.join(" · ")}` : "",
-          r.removed.length > 0 ? `削除 ${r.removed.join(" · ")}` : "",
+          r.added.length > 0 ? `Added ${r.added.join(" · ")}` : "",
+          r.removed.length > 0 ? `Removed ${r.removed.join(" · ")}` : "",
         ]
           .filter((part) => part !== "")
           .join(" / ");
         return (
           <details key={r.version} className="release-entry">
             <summary>
-              <strong>第{r.version}版</strong> · {r.effectiveFrom} · 適用開始
+              <strong>v{r.version}</strong> · Effective {releaseDate(r.effectiveFrom)}
             </summary>
-            <p>{changes || "ルールの変更なし"}</p>
+            <p>{changes || "No rule changes"}</p>
             <small>
               {approver[r.approvedBy]}
-              {r.rollbackTo === null ? "" : ` · 第${r.rollbackTo}版に戻す`}
+              {r.rollbackTo === null ? "" : ` · Restored v${r.rollbackTo}`}
             </small>
             {r.addedRules.map((rule) => (
               <div key={rule.id}>
                 <strong>{rule.id}</strong> · {ruleLabel(rule.when)} ·{" "}
                 {rule.computed
-                  ? "案件条件から計算"
-                  : `優先度 ${rule.priority} · ${rule.deadlineHours} h`}
+                  ? "Calculated from case facts"
+                  : `Priority ${rule.priority} · ${rule.deadlineHours} h`}
               </div>
             ))}
             <small>data/releases.jsonl</small>
             {index === 0 ? null : (
               <div className="form-actions">
                 <button type="button" disabled={busy} onClick={() => onRollback(r.version)}>
-                  この版のルールに戻す
+                  Restore these rules
                 </button>
               </div>
             )}
@@ -243,10 +262,10 @@ export function releaseLine(view: DeskView): string {
   const { release } = view;
   // The desk previews a release the day it is approved; crews switch the next morning.
   const preview =
-    release !== null && release.effectiveFrom > deskDate.format(new Date()) ? "・先に表示中" : "";
+    release !== null && release.effectiveFrom > deskDate.format(new Date()) ? " · Preview" : "";
   const rules =
     release === null
-      ? "ルールの版なし"
-      : `第${release.version}版（${release.effectiveFrom} から適用${preview}）`;
-  return `${rules} · シミュレーション · Day ${view.today.day + 1} / Seed ${view.seed}`;
+      ? "No rule release"
+      : `v${release.version} (effective ${releaseDate(release.effectiveFrom)}${preview})`;
+  return `${rules} · Day ${view.today.day + 1} · Seed ${view.seed}`;
 }

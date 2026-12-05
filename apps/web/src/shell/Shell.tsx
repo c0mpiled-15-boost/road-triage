@@ -3,21 +3,22 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CityEmblem } from "./CityEmblem.tsx";
 import type { Inquiry } from "../inbox/inquiry.ts";
+import { formatReceivedAt } from "../inbox/wording.ts";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./Icon.tsx";
 
 export const CITY = {
-  name: "潮見野市",
-  office: "潮見野市役所",
-  department: "建設部 道路維持課",
+  name: "Shiomino City",
+  office: "Shiomino City Hall",
+  department: "Road Maintenance",
 } as const;
 
 const menu = [
-  { to: "/", label: "届いた連絡", icon: "inbox", count: "pending" },
-  { to: "/dispatch", label: "今日の対応", icon: "calendar", count: undefined },
-  { to: "/review", label: "改善案レビュー", icon: "rules", count: "review" },
-  { to: "/tickets", label: "チケット", icon: "ticket", count: "tickets" },
-  { to: "/releases", label: "更新通知", icon: "bell", count: undefined },
+  { to: "/", label: "Incoming reports", icon: "inbox", count: "pending" },
+  { to: "/dispatch", label: "Today’s dispatch", icon: "calendar", count: undefined },
+  { to: "/review", label: "Factory review", icon: "rules", count: "review" },
+  { to: "/tickets", label: "Tickets", icon: "ticket", count: "tickets" },
+  { to: "/releases", label: "Release updates", icon: "bell", count: undefined },
 ] as const satisfies ReadonlyArray<{
   to: string;
   label: string;
@@ -70,7 +71,7 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
   return (
     <div className={collapsed ? "shell collapsed" : "shell"}>
       <a className="skip-link" href="#main" onClick={closeMobileMenu}>
-        本文へ移動
+        Skip to content
       </a>
       <aside id="sidebar">
         <div className="side-head">
@@ -89,7 +90,7 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
           <button
             type="button"
             className="side-toggle"
-            aria-label={collapsed ? "サイドバーを開く" : "サイドバーを閉じる"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
             aria-controls="sidebar"
             onClick={() => setCollapsed(!collapsed)}
@@ -105,20 +106,20 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
             onClick={() => setMenuOpen(!menuOpen)}
           >
             <Icon name="menu" />
-            メニュー
+            Menu
           </button>
         </div>
         <div id="sidebar-panel" className="side-panel" data-open={menuOpen}>
-          <nav aria-label="業務メニュー" className="menu">
+          <nav aria-label="Main navigation" className="menu">
             <Link
               to="/"
               search={{ record: true }}
               className="menu-action"
-              title="電話を記録"
+              title="Log a call"
               onClick={closeMobileMenu}
             >
               <Icon name="compose" />
-              <span className="label">電話を記録</span>
+              <span className="label">Log a call</span>
             </Link>
             {menu.map((item) => (
               <Link
@@ -138,8 +139,8 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
             ))}
           </nav>
           {data.recent.length === 0 ? null : (
-            <nav aria-label="最近の連絡" className="history">
-              <h2>最近の連絡</h2>
+            <nav aria-label="Recent reports" className="history">
+              <h2>Recent reports</h2>
               {data.recent.map((item) => (
                 <Link
                   key={item.id}
@@ -149,17 +150,17 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
                   onClick={closeMobileMenu}
                 >
                   <span className="label">{item.place}</span>
-                  <time>{item.receivedAt}</time>
+                  <time>{formatReceivedAt(item.receivedAt)}</time>
                 </Link>
               ))}
             </nav>
           )}
           <div className="side-foot">
             <span className="avatar" aria-hidden="true">
-              道
+              RM
             </span>
             <span className="label">
-              <b>道路維持課 職員</b>
+              <b>Road Maintenance staff</b>
               <small>{CITY.office}</small>
             </span>
           </div>
@@ -167,9 +168,9 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
       </aside>
       <div className="workspace">
         <div className="topbar">
-          <nav className="crumb" aria-label="パンくずリスト">
+          <nav className="crumb" aria-label="Breadcrumb">
             {CITY.office} {CITY.department}
-            <span className="fiction">架空の自治体</span>
+            <span className="fiction">Demo municipality</span>
           </nav>
           <span className="workdate">
             <Icon name="calendar" />

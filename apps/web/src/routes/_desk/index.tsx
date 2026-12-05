@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { InquiryPhoto } from "../../inbox/InquiryPhoto.tsx";
 import type { Inquiry } from "../../inbox/inquiry.ts";
 import { addCall, getInbox } from "../../inbox/server.ts";
+import { channelLabel, formatReceivedAt } from "../../inbox/wording.ts";
 import { Icon } from "../../shell/Icon.tsx";
 import type { IconName } from "../../shell/Icon.tsx";
 
@@ -14,9 +15,9 @@ export const Route = createFileRoute("/_desk/")({
 });
 
 const channelIcon = {
-  電話: "phone",
-  通報アプリ: "inbox",
-  巡回: "location",
+  phone: "phone",
+  app: "inbox",
+  patrol: "location",
 } as const satisfies Record<Inquiry["channel"], IconName>;
 
 type InboxItem = Awaited<ReturnType<typeof getInbox>>["inquiries"][number];
@@ -33,12 +34,12 @@ function Row({ inquiry }: { inquiry: InboxItem }) {
       )}
       <span>
         <small>
-          {inquiry.channel} · {inquiry.sender}
+          {channelLabel[inquiry.channel]} · {inquiry.sender}
         </small>
         <strong>{inquiry.place}</strong>
         <span>{inquiry.text}</span>
       </span>
-      <time>{inquiry.receivedAt}</time>
+      <time>{formatReceivedAt(inquiry.receivedAt)}</time>
       <b aria-hidden="true">›</b>
     </Link>
   );
@@ -60,7 +61,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
     const place = String(form.get("place") ?? "").trim();
     const text = String(form.get("text") ?? "").trim();
     if (place === "" || text === "") {
-      setError("場所・目印と受け取った内容を入力してください。");
+      setError("Enter a location or landmark and the report details.");
       return;
     }
     setError(null);
@@ -70,7 +71,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
       await router.invalidate();
       onDone();
     } catch {
-      setError("電話を記録できませんでした。もう一度お試しください。");
+      setError("Could not log the call. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -78,20 +79,20 @@ function CallForm({ onDone }: { onDone: () => void }) {
   return (
     <form className="call-form" onSubmit={(event) => void submit(event)}>
       <label className="field">
-        場所・目印
+        Location or landmark
         <input ref={placeInput} name="place" required maxLength={80} />
       </label>
       <label className="field">
-        受け取った内容
+        Report details
         <textarea name="text" required rows={3} maxLength={500} />
       </label>
       {error === null ? null : <p role="alert">{error}</p>}
       <div className="form-actions">
         <button type="button" onClick={onDone}>
-          やめる
+          Cancel
         </button>
         <button type="submit" className="primary" disabled={saving}>
-          記録する
+          Save
         </button>
       </div>
     </form>
@@ -122,31 +123,31 @@ function Inbox() {
     <section>
       <header className="desk-head">
         <div>
-          <h2>届いた連絡</h2>
-          <span>受付待ち {pending.length}</span>
+          <h2>Incoming reports</h2>
+          <span>Awaiting intake {pending.length}</span>
         </div>
         {recording ? null : (
           <button ref={recordButton} type="button" onClick={() => setRecording(true)}>
-            電話を記録
+            Log a call
           </button>
         )}
       </header>
       {recording ? <CallForm onDone={() => setRecording(false)} /> : null}
       <div className="desk-list">
-        {pending.length === 0 ? <p>届いた連絡はすべて受付済みです。</p> : null}
+        {pending.length === 0 ? <p>All incoming reports have been logged.</p> : null}
         {pending.map((inquiry) => (
           <Row key={inquiry.id} inquiry={inquiry} />
         ))}
       </div>
       {done.length === 0 ? null : (
         <details>
-          <summary>受付済み {done.length}</summary>
+          <summary>Logged {done.length}</summary>
           {done.map((inquiry) => (
             <Row key={inquiry.id} inquiry={inquiry} />
           ))}
         </details>
       )}
-      <p className="trace-detail">架空の訓練用データ</p>
+      <p className="trace-detail">Fictional training data</p>
     </section>
   );
 }

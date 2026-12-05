@@ -15,17 +15,15 @@ function Releases() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const rollback = async (version: number) => {
-    if (
-      !window.confirm(`第${version}版のルールを、新しい版として発行し直します。よろしいですか？`)
-    ) {
+    if (!window.confirm(`Release the rules from v${version} as a new version?`)) {
       return;
     }
     setBusy(true);
     const made = await rollbackRelease({ data: { version } });
     setNote(
       made === null
-        ? `第${version}版のルールはすでに適用中です。`
-        : `第${made}版として、第${version}版のルールに戻しました。`,
+        ? `The rules from v${version} are already in use.`
+        : `Restored the rules from v${version} in v${made}.`,
     );
     await router.invalidate();
     setBusy(false);
@@ -34,8 +32,8 @@ function Releases() {
     <section className="day">
       <header className="desk-head">
         <div>
-          <h2>更新通知</h2>
-          <span>公開されたルールの版と、適用日</span>
+          <h2>Release updates</h2>
+          <span>Released rule versions and effective dates</span>
         </div>
       </header>
       {note === null ? null : <p className="review-progress">{note}</p>}

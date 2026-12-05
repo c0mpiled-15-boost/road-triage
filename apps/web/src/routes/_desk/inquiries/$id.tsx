@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { InquiryPhoto } from "../../../inbox/InquiryPhoto.tsx";
 import { getInquiry } from "../../../inbox/server.ts";
+import { channelLabel, formatReceivedAt } from "../../../inbox/wording.ts";
 import { AnnotatedPhoto } from "../../../triage/AnnotatedPhoto.tsx";
 import { damageName } from "../../../triage/wording.ts";
 
@@ -18,14 +19,14 @@ function InquiryPage() {
   const { inquiry, hasUploadedPhoto, photo } = Route.useLoaderData();
   const back = (
     <Link className="desk-back" to="/">
-      ← 届いた連絡
+      ← Back to incoming reports
     </Link>
   );
   if (inquiry === null) {
     return (
       <section>
         {back}
-        <p className="empty-note">この連絡は見つかりませんでした。</p>
+        <p className="empty-note">This report could not be found.</p>
       </section>
     );
   }
@@ -34,14 +35,15 @@ function InquiryPage() {
       {back}
       <article className="desk-letter">
         <small>
-          {inquiry.receivedAt} · {inquiry.channel} · {inquiry.sender}
+          {formatReceivedAt(inquiry.receivedAt)} · {channelLabel[inquiry.channel]} ·{" "}
+          {inquiry.sender}
         </small>
         <h3>{inquiry.place}</h3>
         <blockquote>{inquiry.text}</blockquote>
         {hasUploadedPhoto ? <InquiryPhoto id={inquiry.id} /> : null}
         {photo === null ? null : (
           <details className="damage-reference" open={inquiry.referenceFile !== null}>
-            <summary>同種損傷の参考画像 · {photo.damageClass}</summary>
+            <summary>Reference photo for this damage class · {photo.damageClass}</summary>
             <figure>
               <AnnotatedPhoto photo={photo} alt={damageName[photo.damageClass]} />
               <figcaption>

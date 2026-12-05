@@ -1,34 +1,34 @@
 [
   {
-    "place": "青葉小学校 北門前",
+    "place": "Aoba Elementary, north gate",
     "segmentId": "SH-012",
     "emergencyRoute": false,
     "nearSchool": true,
     "trafficClass": 2
   },
   {
-    "place": "桜町駅 東口通り",
+    "place": "Sakuramachi Station, east exit",
     "segmentId": "SH-031",
     "emergencyRoute": false,
     "nearSchool": false,
     "trafficClass": 3
   },
   {
-    "place": "港橋 西詰",
+    "place": "Minato Bridge, west end",
     "segmentId": "SH-047",
     "emergencyRoute": true,
     "nearSchool": false,
     "trafficClass": 3
   },
   {
-    "place": "若松一丁目 交差点",
+    "place": "Wakamatsu 1-chome intersection",
     "segmentId": "SH-058",
     "emergencyRoute": false,
     "nearSchool": false,
     "trafficClass": 2
   },
   {
-    "place": "中央市場 南通り",
+    "place": "Central Market, south street",
     "segmentId": "SH-066",
     "emergencyRoute": false,
     "nearSchool": false,

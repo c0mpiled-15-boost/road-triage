@@ -6,10 +6,10 @@ import type { ReferencePhoto } from "@road-triage/domain";
 const patrol = {
   id: 1,
   receivedAt: "08:25",
-  channel: "巡回",
-  sender: "道路巡回班",
-  place: "若松一丁目 交差点",
-  text: "路面に新しい穴を確認しました。",
+  channel: "patrol",
+  sender: "Road patrol",
+  place: "Wakamatsu 1-chome intersection",
+  text: "We found a new pothole in the roadway.",
   damage: "D40",
   kind: "new",
   caseId: null,
@@ -26,14 +26,55 @@ const potholePhoto: ReferencePhoto = {
 };
 const secondPhoto = { ...potholePhoto, file: "second-pothole.jpg" };
 
-test("reads old inbox rows and rows with intake still pending", () => {
+test("defaults missing photo fields and reads rows with intake still pending", () => {
   expect(InquirySchema.parse(patrol)).toEqual({ ...patrol, referenceFile: null, photo: null });
-  const recordedCall = { ...patrol, channel: "電話", sample: false, damage: null, kind: null };
+  const recordedCall = { ...patrol, channel: "phone", sample: false, damage: null, kind: null };
   expect(InquirySchema.parse(recordedCall)).toEqual({
     ...recordedCall,
     referenceFile: null,
     photo: null,
   });
+});
+
+test.each([
+  {
+    channel: "電話",
+    sender: "住民",
+    place: "青葉小学校 北門前",
+    expected: ["phone", "Resident", "Aoba Elementary, north gate"],
+  },
+  {
+    channel: "通報アプリ",
+    sender: "近隣の住民",
+    place: "桜町駅 東口通り",
+    expected: ["app", "Local resident", "Sakuramachi Station, east exit"],
+  },
+  {
+    channel: "巡回",
+    sender: "道路巡回班",
+    place: "港橋 西詰",
+    expected: ["patrol", "Road patrol", "Minato Bridge, west end"],
+  },
+  {
+    channel: "巡回",
+    sender: "道路巡回班",
+    place: "若松一丁目 交差点",
+    expected: ["patrol", "Road patrol", "Wakamatsu 1-chome intersection"],
+  },
+  {
+    channel: "電話",
+    sender: "路線バスの運転手",
+    place: "中央市場 南通り",
+    expected: ["phone", "Bus driver", "Central Market, south street"],
+  },
+])("reads legacy channel, sender, and place for $place", ({ channel, sender, place, expected }) => {
+  const parsed = InquirySchema.parse({ ...patrol, channel, sender, place });
+  expect([parsed.channel, parsed.sender, parsed.place]).toEqual(expected);
+});
+
+test("preserves free-form locations and descriptions", () => {
+  const call = { ...patrol, place: "駅前の角", text: "車道に穴があります。", sample: false };
+  expect(InquirySchema.parse(call)).toMatchObject({ place: call.place, text: call.text });
 });
 
 test("a reference file selects that photo even when another has the same damage class", () => {
@@ -51,7 +92,7 @@ test("only patrol samples without a reference file fall back to damage class", (
   expect(matches?.(potholePhoto)).toBe(true);
   expect(matches?.({ ...potholePhoto, damageClass: "D00" })).toBe(false);
   expect(referencePhotoMatcher({ ...inquiry, sample: false })).toBeNull();
-  expect(referencePhotoMatcher({ ...inquiry, channel: "電話" })).toBeNull();
+  expect(referencePhotoMatcher({ ...inquiry, channel: "phone" })).toBeNull();
 });
 
 test("stores a known upload extension and rejects filesystem paths", () => {
