@@ -10,7 +10,7 @@ A bus driver and a resident report the same widening crack near the station. A p
 
 Japan has about 1,700 municipalities responsible for local roads. From 1996 to 2024, staffing in municipal civil engineering departments fell by 26%, from 123,761 to 91,198. In 2024, 440 municipalities had no civil or architectural engineers on staff. [Ministry staffing survey, p. 2 (PDF)](https://www.mlit.go.jp/sogoseisaku/maintenance/_pdf/gunmane_kentou_keikaku07_06.pdf#page=2)
 
-A mountain village and a commuter suburb may have good reasons to rank the same pothole differently. Right of Way tests those local judgments against a month of simulated repairs. We built it for the c0mpiled-15 Software Factory challenge.
+A mountain village and a commuter suburb may have good reasons to rank the same pothole differently. Right of Way tests those local judgments against a month of simulated repairs. We built it for the c0mpiled-15 Software Factory challenge, answering Y Combinator’s Request for Startups **AI for Local Governments**. The factory touches all eight lifecycle stages the theme lists: five run on their own, code review ends with a supervisor’s approval, and operations and maintenance are partly covered. [The eight stages](#how-the-factory-covers-the-eight-lifecycle-stages)
 
 ## Try it
 
@@ -55,7 +55,7 @@ Filing a ticket starts a review if the factory is online and idle. Otherwise, th
 | C · Outside delay         | Something outside the scoring rules held up the repair.             |
 | D · Keep the current rule | The original priority stands, or no proposed change passed testing. |
 
-A ticket that records why work stood still (an inquiry to another office, an order, or a contractor) is C by code. A B ticket becomes D if no proposal cites it or if every linked proposal fails replay. Staff can see the replay figures when a proposal fails. If a supervisor adopts a linked rule, the ticket records its release version.
+A ticket that records why work stood still (an inquiry to another office, an order, or a contractor) is C by code. A B ticket becomes D if no proposal cites it or if every linked proposal fails replay. Staff can see the replay figures when a proposal fails. If a supervisor adopts a linked rule, the ticket records its release version. [Eight tickets from live rounds](docs/sample-tickets/)
 
 Each factory round also files its own tickets from the simulated month: high-risk cases that waited past their deadline or among the longest, and cracks that became potholes while waiting. A round that ends with unread tickets starts another, and a monthly review starts one on a set day. Tickets about one district repeatedly waiting longer remain part of the proposed design, since the simulator has no districts. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [Workflow (Japanese)](docs/requirements/factory-loop.html)
 
@@ -172,3 +172,7 @@ pnpm exec vp test    # Unit tests and repository checks
 ```
 
 GitHub Actions runs both on every push to `main` and every pull request. [Workflow](.github/workflows/ci.yaml)
+
+## License
+
+MIT, except the RDD2022 road photos, which are CC BY-SA 4.0. [License](LICENSE.md)

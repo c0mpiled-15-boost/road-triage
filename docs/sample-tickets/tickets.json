@@ -1,0 +1,330 @@
+[
+  {
+    "kind": "opinion",
+    "expectation": "sooner",
+    "reason": "The crew went out, but the asphalt order has not arrived, so the repair has been waiting for days.",
+    "hold": "ordering",
+    "snapshot": {
+      "facts": {
+        "caseId": "SH-066:D20",
+        "segmentId": "SH-066",
+        "damageClass": "D20",
+        "emergencyRoute": false,
+        "nearSchool": false,
+        "trafficClass": 2,
+        "confidence": 0.88,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "SH-066:D20",
+        "priority": 60,
+        "deadlineHours": 72,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "source": {
+        "kind": "reports",
+        "place": "中央市場 南通り",
+        "reportIds": [
+          "4"
+        ],
+        "crewToday": true
+      }
+    },
+    "source": "staff",
+    "id": 1,
+    "filedAt": "2026-12-05T09:58:54.480Z",
+    "status": "classified",
+    "verdict": "C",
+    "verdictReason": "受付時の記録に、対応が止まっていた理由（発注待ち）があります。遅れの原因はトリアージの外にあるため、ルールは変えず、滞留理由として記録します。",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "opinion",
+    "expectation": "sooner",
+    "reason": "A pothole on a traffic class 2 road should not wait. Priority 61 is too low for a pothole even at confidence 0.57.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x14-55",
+        "segmentId": "s84",
+        "damageClass": "D40",
+        "emergencyRoute": false,
+        "nearSchool": false,
+        "trafficClass": 2,
+        "confidence": 0.5737035988515709,
+        "detectionCount": 2
+      },
+      "decision": {
+        "caseId": "k-x14-55",
+        "priority": 61,
+        "deadlineHours": 72,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "source": {
+        "kind": "simulation",
+        "seed": 901,
+        "day": 14,
+        "outcome": "repaired"
+      }
+    },
+    "source": "staff",
+    "id": 2,
+    "filedAt": "2026-12-05T09:59:08.140Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "交通クラス2のポットホール（D40）は、信頼度0.574で2回検出され、優先度61・期限72時間と判定されました。優先度61は修繕率100%の60～69帯にあり、この案件も修繕済みのため、スナップショットからは優先度の低さによる遅れは確認できません。",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "longWait",
+    "expectation": "sooner",
+    "reason": "A high-risk case's wait was among the month's longest 10%.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x3-162",
+        "segmentId": "s37",
+        "damageClass": "D40",
+        "emergencyRoute": false,
+        "nearSchool": true,
+        "trafficClass": 2,
+        "confidence": 0.025215665018185972,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "k-x3-162",
+        "priority": 19,
+        "deadlineHours": 720,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "detail": "Waited 27 days since intake; deadline 720 hours; among the month's longest 10% of waits; still unrepaired at month end.",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "waiting"
+      }
+    },
+    "source": "app",
+    "id": 3,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "The D40 report was near a school on a class-2 road, but it came from one detection at just 0.025 confidence. With one crew and no corroboration, deferring it behind better-supported hazards was reasonable despite the 27-day wait.",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "longWait",
+    "expectation": "sooner",
+    "reason": "A high-risk case's wait was among the month's longest 10%.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x0-68",
+        "segmentId": "s93",
+        "damageClass": "D40",
+        "emergencyRoute": false,
+        "nearSchool": false,
+        "trafficClass": 2,
+        "confidence": 0.18006833670660852,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "k-x0-68",
+        "priority": 16,
+        "deadlineHours": 720,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "detail": "Waited 30 days since intake; deadline 720 hours; among the month's longest 10% of waits; still unrepaired at month end.",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "waiting"
+      }
+    },
+    "source": "app",
+    "id": 4,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "The class-2 pothole report had one detection at 0.180 confidence and was neither near a school nor on an emergency route. The 30-day wait was long, but the snapshot did not justify moving it ahead of better-supported hazards.",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "longWait",
+    "expectation": "sooner",
+    "reason": "A high-risk case waited past its deadline.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x12-500",
+        "segmentId": "s69",
+        "damageClass": "D40",
+        "emergencyRoute": false,
+        "nearSchool": false,
+        "trafficClass": 3,
+        "confidence": 0.5813567421399056,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "k-x12-500",
+        "priority": 59,
+        "deadlineHours": 96,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "detail": "Waited 18 days since intake; 14 days past its 96-hour deadline; still unrepaired at month end.",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "waiting"
+      }
+    },
+    "source": "app",
+    "id": 5,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "This looked like a scoring problem and a rule change was tried, but replaying the same month gave R011: risk 974.11 → 973.84 (-0.0%), safety violations 0, short of the adoption bar. The current rules stay.",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "worsened",
+    "expectation": "sooner",
+    "reason": "A crack left waiting became a pothole before it was repaired.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x5-6",
+        "segmentId": "s131",
+        "damageClass": "D00",
+        "emergencyRoute": false,
+        "nearSchool": true,
+        "trafficClass": 3,
+        "confidence": 0.6825538621656597,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "k-x5-6",
+        "priority": 52,
+        "deadlineHours": 96,
+        "origin": "rule",
+        "ruleId": "R008"
+      },
+      "release": 2,
+      "detail": "At intake: a crack (D00), priority 52, deadline 96 hours (R008). When a crew repaired it on Day 26, it had become a pothole (D40).",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "repaired"
+      }
+    },
+    "source": "app",
+    "id": 6,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "At intake this was a D00 longitudinal crack at 0.683 confidence, and R008 already raised it to priority 52 because it was near a school on a class-3 road. Its later conversion to D40 does not by itself justify putting this lower-risk crack ahead of better-supported or more severe cases.",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "worsened",
+    "expectation": "sooner",
+    "reason": "A crack left waiting became a pothole before it was repaired.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x9-276",
+        "segmentId": "s46",
+        "damageClass": "D10",
+        "emergencyRoute": false,
+        "nearSchool": true,
+        "trafficClass": 3,
+        "confidence": 0.6943384707998486,
+        "detectionCount": 1
+      },
+      "decision": {
+        "caseId": "k-x9-276",
+        "priority": 51,
+        "deadlineHours": 96,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "detail": "At intake: a crack (D10), priority 51, deadline 96 hours (R009). Still unrepaired at month end, and now a pothole (D40).",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "waiting"
+      }
+    },
+    "source": "app",
+    "id": 7,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "This looked like a scoring problem and a rule change was tried, but replaying the same month gave R013: risk 974.11 → 974.10 (-0.0%), safety violations 0, short of the adoption bar. The current rules stay.",
+    "ruleIds": [],
+    "version": null
+  },
+  {
+    "kind": "worsened",
+    "expectation": "sooner",
+    "reason": "A crack left waiting became a pothole before it was repaired.",
+    "hold": "none",
+    "snapshot": {
+      "facts": {
+        "caseId": "k-x17-467",
+        "segmentId": "s114",
+        "damageClass": "D20",
+        "emergencyRoute": true,
+        "nearSchool": true,
+        "trafficClass": 3,
+        "confidence": 0.7658256116020493,
+        "detectionCount": 2
+      },
+      "decision": {
+        "caseId": "k-x17-467",
+        "priority": 71,
+        "deadlineHours": 72,
+        "origin": "rule",
+        "ruleId": "R009"
+      },
+      "release": 2,
+      "detail": "At intake: a crack (D20), priority 71, deadline 72 hours (R009). When a crew repaired it on Day 29, it had become a pothole (D40).",
+      "source": {
+        "kind": "simulation",
+        "seed": 1,
+        "day": 29,
+        "outcome": "repaired"
+      }
+    },
+    "source": "app",
+    "id": 8,
+    "filedAt": "2026-12-05T10:03:25.837Z",
+    "status": "classified",
+    "verdict": "D",
+    "verdictReason": "This looked like a scoring problem and a rule change was tried, but replaying the same month gave R010: risk 974.11 → 974.27 (+0.0%), safety violations 0, short of the adoption bar. The current rules stay.",
+    "ruleIds": [],
+    "version": null
+  }
+]

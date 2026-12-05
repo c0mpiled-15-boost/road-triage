@@ -1,0 +1,12 @@
+[
+  {
+    "savedAt": "2026-12-05T10:03:21.233Z",
+    "conditions": {
+      "crews": 1,
+      "damageMultiplier": 3,
+      "from": "2026-12-05",
+      "until": "2026-12-18",
+      "note": "Snow season: one crew is out, and freeze-thaw triples new damage."
+    }
+  }
+]

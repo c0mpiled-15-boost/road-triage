@@ -4,7 +4,7 @@
 
 **市区町村の道路の補修で「どの損傷から直すか」を決めるのを助け、職員一人ひとりの判断を、その街の検証済みのルールに育てていく Software Factory。**
 
-c0mpiled-15（テーマ: Software Factory）の応募作品です。英語版の [README.md](README.md) が正本です。この日本語版は構成が異なり、ループや動かし方をより詳しく書いています。内容が食い違う場合は英語版に従ってください。
+c0mpiled-15（テーマ: Software Factory）の応募作品で、Y Combinator の Requests for Startups のうち **AI for Local Governments** に取り組みます。テーマが挙げるソフトウェア開発の8工程すべてに関わり、5工程は自動で回り、コードのレビューは係長の承認で終わり、運用と保守は一部を受け持ちます（[8工程との対応](#ソフトウェア開発の8工程との対応)）。英語版の [README.md](README.md) が正本です。この日本語版は構成が異なり、ループや動かし方をより詳しく書いています。内容が食い違う場合は英語版に従ってください。
 
 ## なぜ作るのか
 
@@ -82,6 +82,7 @@ GitHub では HTML ファイルはソースとして表示されます。ダウ�
 - [docs/sample-run/dashboard.html](docs/sample-run/dashboard.html): 1回の実行を段階ごとに見せるダッシュボード。一つの損傷について、LLM の判断から、それを直したルールまでを追える
 - [docs/sample-run-code/dashboard.html](docs/sample-run-code/dashboard.html): 2回目の実行。直したルールが、分析役の書いたコード（コードは [レポート](docs/sample-run-code/report.html) で読める）
 - [mock/docs/index.html](mock/docs/index.html): 市の職員と係長が操作する画面のモック
+- [docs/sample-tickets/](docs/sample-tickets/): 実際のモデルで回した周の、チケット8件と仕分けの結果（職員の起票2件、アプリの自動起票6件。再現の数字つきの D を含む）
 - [docs/requirements/factory-loop.html](docs/requirements/factory-loop.html)（日本語）: アプリとファクトリーがチケット・ルール案・ルールの版をどう受け渡すかと、いま動いている範囲
 - ファクトリーを自分で動かす場合は [動かし方](#動かし方) を参照（OpenAI の API キーが必要）
 
@@ -177,3 +178,7 @@ GitHub Actions が、`main` への push とプルリクエストのたびに両�
 - すべて合成データのシミュレーター上で動いています。補修の単価は `packages/sim/src/costs.ts` に記した国土交通省の参考値を使っていますが、損傷、劣化、検知のノイズ、リスクはモデル化したもので、実測ではありません。実際の自治体での検証はしていません。
 - Analyst の出力は実行ごとに異なるため、採用されるルールと改善の大きさは変わります。
 - `data/config.json` のトークン単価は第三者の料金ページによる参考値で、レポートで API 費用を見積もるためだけに使っています。
+
+## ライセンス
+
+MIT です。ただし RDD2022 の道路の写真は CC BY-SA 4.0 です（[LICENSE.md](LICENSE.md)）。
