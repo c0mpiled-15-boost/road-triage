@@ -175,4 +175,6 @@ GitHub Actions runs both on every push to `main` and every pull request. [Workfl
 
 ## License
 
-MIT, except the RDD2022 road photos, which are CC BY-SA 4.0. [License](LICENSE.md)
+MIT. [License](LICENSE.md)
+
+The four RDD2022 road photos and their annotations in `data/rdd2022/`, including the copies embedded in generated dashboards, are CC BY-SA 4.0 instead. [Attribution](data/rdd2022/README.md)

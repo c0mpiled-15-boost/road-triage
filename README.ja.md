@@ -181,4 +181,6 @@ GitHub Actions が、`main` への push とプルリクエストのたびに両�
 
 ## ライセンス
 
-MIT です。ただし RDD2022 の道路の写真は CC BY-SA 4.0 です（[LICENSE.md](LICENSE.md)）。
+MIT です（[LICENSE.md](LICENSE.md)）。
+
+ただし `data/rdd2022/` にある RDD2022 の道路の写真4枚とその注釈（生成したダッシュボードに埋め込んだ写しを含む）は CC BY-SA 4.0 です（[出典](data/rdd2022/README.md)）。

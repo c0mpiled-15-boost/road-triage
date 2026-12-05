@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Third-party material
-
-The four road photos and `annotations.json` in [`data/rdd2022/`](data/rdd2022/README.md), and the
-copies of those photos embedded in generated dashboards, come from the RDD2022 dataset. They are
-licensed under the
-[Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)
-(CC BY-SA 4.0), not the MIT License above. See [`data/rdd2022/README.md`](data/rdd2022/README.md)
-for attribution.
