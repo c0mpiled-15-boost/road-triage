@@ -75,23 +75,21 @@ some of them.
 
 Rule conditions:
 
-- `minConfidence` is inclusive (confidence ≥ value), `maxConfidence` exclusive (confidence < value).
-  Never raise a group restricted to `low` confidence.
+- Never raise a group restricted to `low` confidence.
 - A rule sets the priority of every case it matches, listed or not. Leave a condition null only when
   every case it lets in should get the new priority: a promotion must lower none of them and a
   demotion must raise none, so restrict damage classes and confidence bands you cannot see in
   `situations`. A broader rule cuts LLM calls, but not at that cost.
 - Demote only `low` confidence, or groups whose `falsePositives` outnumber their `repaired`. Never
   widen a demotion to reach the 2% threshold.
-- `deadlineHours` only orders cases that share a priority; it does not affect acceptance. Use 72 to
-  168 for promotions and 720 for demotions unless you have a reason.
+- Use `deadlineHours` 72 to 168 for promotions and 720 for demotions unless you have a reason.
 
 ## Rules with code
 
-A rule may carry `code`: TypeScript that computes the decision for each case its `when` matches,
-instead of one fixed `then` for the whole group. Code earns its place only where it ranks cases
-differently from any fixed priority. The largest such place is the cases no rule matches: the LLM
-skill judges them one situation at a time, from a table it filled in without seeing any outcomes.
+A rule may carry `code` that computes the decision for each case its `when` matches, instead of
+one fixed `then` for the whole group. Code earns its place only where it ranks cases differently
+from any fixed priority. The largest such place is the cases no rule matches: the LLM skill judges
+them one situation at a time, from a table it filled in without seeing any outcomes.
 
 **Scoring rule.** Unless an adopted rule already has code and no `when` conditions, list a scoring
 rule first each round: every `when` condition null, `then` the typical answer, and code that scores
@@ -100,9 +98,9 @@ how severe the damage likely is and whether it is real at all (both from `confid
 `detectionCount`, read through `confidenceBands`), weighted as `riskExpected` weighs them, mapped
 onto priorities so that likely false positives fall below the cut-off and the most harmful real
 damage lands well above it. The most specific rule wins, so it takes only the cases no other rule
-matches; the guardrail and the other rules still come first. The rules about null conditions above apply to fixed priorities, not to a scoring rule. Its
-rationale should name which inputs drive the score and why. If it beats the skill in replay, the
-skill is no longer asked for those cases.
+matches; the guardrail and the other rules still come first. The rules about null conditions above
+apply to fixed priorities, not to a scoring rule. Its rationale should name which inputs drive the
+score and why. If it beats the skill in replay, the skill is no longer asked for those cases.
 
 Leave `code` null for the other rules unless one priority cannot fit their group because it mixes
 cases that need opposite treatment:
@@ -114,36 +112,13 @@ while a single detection may be either, more likely false at low confidence. Tha
 fixed `then` cannot make: a group whose `falsePositives` and `stillOpen` are both high can be
 promoted when detections repeat and demoted when there is one.
 
-The code defines exactly one function and nothing else:
+Outside the scoring rule, keep `when` as narrow as for a plain rule, and set `then` to the typical
+answer: it ranks the rule in ties. Send the cases code separates to clearly different priorities
+(across the cut-off), not a few points apart.
 
-```ts
-function decide(facts: CaseFacts): RuleThen | undefined {
-  // ...
-}
-```
+## Ordering and rationale
 
-- `facts`: `damageClass` ("D00" | "D10" | "D20" | "D40"), `emergencyRoute`, `nearSchool`,
-  `trafficClass` (1 | 2 | 3), `confidence` (0 to 1), `detectionCount` (1 or more), `caseId`,
-  `segmentId`.
-- Return `{ priority, deadlineHours }` with whole numbers (priority 0 to 100, deadlineHours 1 to
-  2160; use `Math.round`), or `undefined` to fall back to `then`.
-- Plain arithmetic, `if`/`else` and ternaries only: no loops, `new`, imports, `Date`, randomness or
-  `this`. The same facts must always get the same answer.
-- `when` still decides which cases the rule takes, so outside the scoring rule keep it as narrow as
-  for a plain rule. `then` is the answer where code returns `undefined` and ranks the rule in ties:
-  set it to the typical answer.
-- Code is type-checked (strict), then run on every kind of case the rule matches before any replay.
-  Code that fails is rejected with the reason, which you will see in `history`.
-- New code must cut `riskExpected` by at least 0.5% against the same rule without it, or it is
-  rejected as not worth reading. Send the cases it separates to clearly different priorities
-  (across the cut-off), not a few points apart.
-
-## Acceptance
-
-Proposals are replayed one at a time, in the order you list them, on the same simulated months.
-Each is compared with the rules adopted so far, including your earlier proposals that passed, so
-list a demotion before the promotions that rely on the crews it frees. A proposal is adopted only
-if `riskExpected` goes down by at least 0.5% and the guardrail is never violated, and then a person
-approves it. Nudging a priority by a few points rarely clears that bar; propose changes large
-enough to reorder which cases crews reach first. Write a `rationale` a city engineer can check:
-cite the numbers from the input that motivated it.
+List a demotion before the promotions that rely on the crews it frees. Nudging a priority by a few
+points rarely clears the acceptance bar; propose changes large enough to reorder which cases crews
+reach first. Write a `rationale` a city engineer can check: cite the numbers from the input that
+motivated it.

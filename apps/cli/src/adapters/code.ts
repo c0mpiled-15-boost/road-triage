@@ -32,8 +32,36 @@ interface RuleThen {
 `;
 
 /** No modules, host objects, clocks, randomness, loops or classes: a decision is plain arithmetic. */
-const FORBIDDEN =
-  /\b(import|export|require|process|globalThis|global|eval|Function|constructor|prototype|__proto__|this|Date|random|fetch|Reflect|Proxy|setTimeout|setInterval|Promise|async|await|while|for|do|class|new)\b/;
+export const FORBIDDEN_WORDS = [
+  "import",
+  "export",
+  "require",
+  "process",
+  "globalThis",
+  "global",
+  "eval",
+  "Function",
+  "constructor",
+  "prototype",
+  "__proto__",
+  "this",
+  "Date",
+  "random",
+  "fetch",
+  "Reflect",
+  "Proxy",
+  "setTimeout",
+  "setInterval",
+  "Promise",
+  "async",
+  "await",
+  "while",
+  "for",
+  "do",
+  "class",
+  "new",
+] as const;
+const FORBIDDEN = new RegExp(`\\b(${FORBIDDEN_WORDS.join("|")})\\b`);
 
 /** tsc in strict mode, so a wrong type fails before the code ever runs. Returns the emitted JS. */
 function typeCheck(source: string): string {

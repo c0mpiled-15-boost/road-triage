@@ -1,8 +1,9 @@
 import { damageClasses } from "@road-triage/domain";
 import type { Rule, RuleWhen } from "@road-triage/domain";
+import { CODE_LIMITS } from "@road-triage/factory";
 import type { AnalystPort, RuleProposal } from "@road-triage/factory";
 import { z } from "zod";
-import { compileRuleCode } from "./code.ts";
+import { CODE_TYPES, FORBIDDEN_WORDS, compileRuleCode } from "./code.ts";
 import type { Llm } from "./llm.ts";
 
 type AnalystInput = Parameters<AnalystPort["propose"]>[0];
@@ -11,22 +12,49 @@ type AnalystInput = Parameters<AnalystPort["propose"]>[0];
 const ProposalsSchema = z.object({
   rules: z.array(
     z.object({
-      when: z.object({
-        damageClass: z.enum(damageClasses).nullable(),
-        emergencyRoute: z.boolean().nullable(),
-        nearSchool: z.boolean().nullable(),
-        minTrafficClass: z.number().nullable(),
-        minConfidence: z.number().nullable(),
-        maxConfidence: z.number().nullable(),
+      when: z
+        .object({
+          damageClass: z.enum(damageClasses).nullable(),
+          emergencyRoute: z.boolean().nullable(),
+          nearSchool: z.boolean().nullable(),
+          minTrafficClass: z.number().nullable().describe("trafficClass >= value"),
+          minConfidence: z.number().nullable().describe("confidence >= value (inclusive)"),
+          maxConfidence: z.number().nullable().describe("confidence < value (exclusive)"),
+        })
+        .describe("Every non-null condition must hold; null means no condition."),
+      then: z.object({
+        priority: z.number().describe("0-100; crews repair higher priorities first"),
+        deadlineHours: z.number().describe("orders cases that share a priority"),
       }),
-      then: z.object({ priority: z.number(), deadlineHours: z.number() }),
       rationale: z.string(),
-      code: z.string().nullable(),
+      code: z.string().nullable().describe("TypeScript defining function decide, or null"),
     }),
   ),
 });
 
 type ProposedWhen = z.output<typeof ProposalsSchema>["rules"][number]["when"];
+
+/**
+ * What the gate enforces, written from the code that enforces it so the prompt cannot drift from
+ * the checks. Appended to the instructions.
+ */
+export function analystContract(minImprovement: number): string {
+  const bar = `${(minImprovement * 100).toFixed(1)}%`;
+  const { priority, deadlineHours } = CODE_LIMITS;
+  return [
+    "## Contract (generated from the code that enforces it)",
+    "",
+    `Proposals are replayed one at a time, in the order listed, on the same simulated months, each on top of the rules adopted so far. One is adopted only if \`riskExpected\` falls by at least ${bar} and the emergency-route guardrail is never violated; then a person approves it.`,
+    "",
+    "`code` is TypeScript, type-checked in strict mode against:",
+    "",
+    "```ts",
+    `${CODE_TYPES}function decide(facts: CaseFacts): RuleThen | undefined;`,
+    "```",
+    "",
+    `It defines only \`function decide\` and may not use: ${FORBIDDEN_WORDS.join(", ")}. Before any replay it runs on every kind of case the rule matches, and is rejected if it throws, answers the same facts differently, or returns a priority that is not a whole number ${priority.min}-${priority.max} or deadlineHours that is not a whole number ${deadlineHours.min}-${deadlineHours.max}. \`undefined\` falls back to \`then\`. New code must also cut \`riskExpected\` by ${bar} against the same rule without it. Rejections come back in \`history\` with the reason.`,
+  ].join("\n");
+}
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
@@ -73,11 +101,12 @@ export class LlmAnalyst implements AnalystPort {
     model: string;
     instructions: string;
     maxProposals: number;
+    minImprovement: number;
     existingRules: ReadonlyArray<Rule>;
   }) {
     this.llm = options.llm;
     this.model = options.model;
-    this.instructions = options.instructions;
+    this.instructions = `${options.instructions}\n\n${analystContract(options.minImprovement)}\n`;
     this.maxProposals = options.maxProposals;
     this.nextNumber = Math.max(0, ...options.existingRules.map(ruleNumber)) + 1;
   }

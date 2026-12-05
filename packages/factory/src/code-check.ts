@@ -1,7 +1,11 @@
 import { damageClasses, ruleMatches } from "@road-triage/domain";
 import type { CaseFacts, Rule, RuleThen } from "@road-triage/domain";
 
-const MAX_DEADLINE_HOURS = 24 * 90;
+/** What every answer of rule code must be: a whole number in these ranges. */
+export const CODE_LIMITS = {
+  priority: { min: 0, max: 100 },
+  deadlineHours: { min: 1, max: 24 * 90 },
+} as const;
 const MAX_PROBLEMS = 3;
 
 /** Every kind of case generated code can be shown: 4 × 2 × 2 × 3 × 9 × 5 = 2,160 facts. */
@@ -59,11 +63,11 @@ function problemOf(
   if (first === undefined) {
     return undefined;
   }
-  if (!isWhole(first.priority, 0, 100)) {
-    return `code returned priority ${String(first.priority)} for ${describeFacts(facts)} (whole number 0-100)`;
+  if (!isWhole(first.priority, CODE_LIMITS.priority.min, CODE_LIMITS.priority.max)) {
+    return `code returned priority ${String(first.priority)} for ${describeFacts(facts)} (whole number ${CODE_LIMITS.priority.min}-${CODE_LIMITS.priority.max})`;
   }
-  if (!isWhole(first.deadlineHours, 1, MAX_DEADLINE_HOURS)) {
-    return `code returned deadline ${String(first.deadlineHours)}h for ${describeFacts(facts)} (whole hours 1-${MAX_DEADLINE_HOURS})`;
+  if (!isWhole(first.deadlineHours, CODE_LIMITS.deadlineHours.min, CODE_LIMITS.deadlineHours.max)) {
+    return `code returned deadline ${String(first.deadlineHours)}h for ${describeFacts(facts)} (whole hours ${CODE_LIMITS.deadlineHours.min}-${CODE_LIMITS.deadlineHours.max})`;
   }
   return undefined;
 }

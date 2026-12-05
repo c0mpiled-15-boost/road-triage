@@ -66,6 +66,7 @@ async function run(options: {
     model: config.models.analyst,
     instructions: loadPrompt("analyst"),
     maxProposals: config.maxProposalsPerRound,
+    minImprovement: config.minRiskImprovement,
     // Ids stay unique across every release, even when a --fresh run starts from no rules.
     existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
   });

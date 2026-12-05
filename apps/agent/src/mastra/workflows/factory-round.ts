@@ -70,6 +70,7 @@ const analyze = createStep({
       model: config.models.analyst,
       instructions: loadPrompt("analyst"),
       maxProposals: config.maxProposalsPerRound,
+      minImprovement: config.minRiskImprovement,
       existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
     });
     const proposals = await propose(
