@@ -927,9 +927,17 @@ function wMorning(s      ){
 function wIssue(s      ,trigger       ,reason       ,t         ){
   const ticket=t??{id:(s.tickets[0]?.id??0)+1,phase:'draft',trigger,reason}
   if(!t)s.tickets.unshift(ticket)
-  const used=s.tickets.filter(x=>x!==ticket).map(x=>x.rule)
-  const proposal=candidates().find(p=>p.gate.passed&&!used.includes(p.id))??candidates().find(p=>!used.includes(p.id))
-  ticket.rule=proposal?.id;ticket.phase=proposal?.gate.passed?'issued':'failed'
+  const used=new Set(s.tickets.filter(x=>x!==ticket).flatMap(x=>x.rule?[x.rule]:[]))
+  const round=runSamples.find(r=>r.proposals.some(p=>!used.has(p.id)))
+  const batch=(round?.proposals??[]).filter(p=>!used.has(p.id))
+  // Keep failed candidates in the log as well. Only a passing candidate can reach approval.
+  const ordered=[...batch].sort((a,b)=>Number(b.gate.passed)-Number(a.gate.passed))
+  if(!ordered.length){ticket.phase='failed';return}
+  for(const [index,p] of ordered.entries()){
+    const row=index===0?ticket:{...ticket,id:Math.max(...s.tickets.map(x=>x.id))+1}
+    row.rule=p.id;row.phase=p.gate.passed?'issued':'failed'
+    if(index)s.tickets.splice(s.tickets.indexOf(ticket)+index,0,row)
+  }
 }
 function renderWorkflow(){
   const s=wLoad(),parts=location.hash.split('/'),tab=parts[1]??'intake'
