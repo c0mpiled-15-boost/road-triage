@@ -62,7 +62,7 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 <body>
 <main class="viz-root">
 <h1>road-triage ダッシュボード</h1>
-<p class="lead muted">run 2026-12-05T06-55-39-200Z · スキル gpt-6-luna、分析モデル gpt-6.2-sol · 数値はすべてシミュレーター上のもの。グラフは <a href="report.html">report.html</a></p>
+<p class="lead muted">run 2026-12-05T06-55-39-200Z · スキル gpt-6-luna、分析モデル gpt-6.2-sol · 数値はすべてシミュレーター上のもの。グラフは <a href="report.html">report.html</a> · <a href="dashboard.en.html" hreflang="en">English</a></p>
 
 <h2>1. 全体の流れ</h2>
 <p class="lead">上の段は毎日の判定。道路から上がってきた損傷の検出を重複統合し、固定のガードレール、採用済みのルール、残りを LLM スキルの順に判定して、優先度の高い順に作業班を出す。下の段は改善ループ。1か月の結果から分析モデルがルールを提案し、replay ゲート（同じ乱数で再シミュレーション）を通ったものだけを人が承認して、上の段の「採用ルール」に加える。点線の2つはシミュレーターが代わりに出している部分。</p>
@@ -75,7 +75,7 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 <g transform="translate(1032,160)"><rect class="node" width="150" height="64" rx="10"/><text class="node-title" x="16" y="27">分析モデル</text><text class="node-detail" x="16" y="48">提案8件</text></g><g transform="translate(860,160)"><rect class="node" width="150" height="64" rx="10"/><text class="node-title" x="16" y="27">replay ゲート</text><text class="node-detail" x="16" y="48">通過6件</text></g><g transform="translate(688,160)"><rect class="node" width="150" height="64" rx="10"/><text class="node-title" x="16" y="27">人が承認</text><text class="node-detail" x="16" y="48">採用6件</text></g>
 <line class="edge" x1="1032" y1="192" x2="1012" y2="192" marker-end="url(#arrow)"/><line class="edge" x1="860" y1="192" x2="840" y2="192" marker-end="url(#arrow)"/>
 <line class="edge" x1="1107" y1="90" x2="1107" y2="158" marker-end="url(#arrow)"/>
-<text class="edge-label" x="1115" y="128">1か月の結果</text>
+<text class="edge-label" text-anchor="end" x="1099" y="128">1か月の結果</text>
 <line class="edge" x1="763" y1="160" x2="763" y2="92" marker-end="url(#arrow)"/>
 <text class="edge-label" x="771" y="128">承認したルール</text>
 </svg>

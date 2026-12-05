@@ -41,12 +41,12 @@ pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve
 Each run writes `runs/<run-id>/`:
 
 - `report.html`: charts by round, adopted rules with rationale and replay evidence, rejected proposals
-- `dashboard.html` (Japanese): the pipeline as a diagram, what a road-damage detector reports for
+- `dashboard.html` (Japanese) and `dashboard.en.html` (English): the pipeline as a diagram, what a road-damage detector reports for
   each damage class (with dataset photos), one simulated day under no rules and under the final
   rules with the reason for every decision, and each round's proposals with their replay results
 - `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
 
-`node apps/cli/src/cli.ts dashboard <run-id>` rebuilds `dashboard.html` for an earlier run from its
+`node apps/cli/src/cli.ts dashboard <run-id>` rebuilds both dashboards for an earlier run from its
 `rounds.jsonl`; skill answers come from `runs/cache/`. The photos are four images from RDD2022
 (Japan), CC BY-SA 4.0; see `data/rdd2022/README.md`. road-triage does not process them: the detector
 is simulated.

@@ -11,14 +11,14 @@ import { LlmSkill } from "./adapters/skill.ts";
 import { RunStore, loadReferenceImages, loadRules, saveRules } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
-import { renderDashboard } from "./dashboard.ts";
+import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
 import { describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
 const USAGE = [
   "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
-  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard.html",
+  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html",
   "",
 ].join("\n");
 
@@ -111,18 +111,21 @@ async function run(options: {
     }),
   );
   process.stdout.write(`report ${reportFile}\n`);
-  process.stdout.write(`dashboard ${await writeDashboard(store, records, skill)}\n`);
+  for (const file of await writeDashboard(store, records, skill)) {
+    process.stdout.write(`dashboard ${file}\n`);
+  }
   approval.dispose();
 }
 
 /** The simulated day the dashboard walks through: mid-month, once a queue has built up. */
 const DASHBOARD_DAY = 14;
 
+/** Writes the Japanese and the English dashboard; returns their paths. */
 async function writeDashboard(
   store: RunStore,
   records: ReadonlyArray<RoundRecord>,
   skill: LlmSkill,
-): Promise<string> {
+): Promise<Array<string>> {
   const config = loadConfig();
   const [seed] = config.seeds.holdout;
   const [episode] = episodesOf(config, config.seeds.holdout);
@@ -140,17 +143,17 @@ async function writeDashboard(
     }
     return trace;
   };
-  return store.write(
-    "dashboard.html",
-    renderDashboard({
-      runId: store.runId,
-      models: config.models,
-      records,
-      images: loadReferenceImages(),
-      seed,
-      before: await traceDay(first.rules),
-      after: await traceDay(last.rules),
-    }),
+  const input = {
+    runId: store.runId,
+    models: config.models,
+    records,
+    images: loadReferenceImages(),
+    seed,
+    before: await traceDay(first.rules),
+    after: await traceDay(last.rules),
+  };
+  return (["ja", "en"] as const).map((lang) =>
+    store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),
   );
 }
 
@@ -169,7 +172,9 @@ async function dashboardOf(runId: string): Promise<void> {
     cacheDir: join(RUNS_DIR, "cache"),
   });
   await skill.prepare(allSituations());
-  process.stdout.write(`dashboard ${await writeDashboard(store, store.readRounds(), skill)}\n`);
+  for (const file of await writeDashboard(store, store.readRounds(), skill)) {
+    process.stdout.write(`dashboard ${file}\n`);
+  }
 }
 
 async function main(): Promise<void> {
