@@ -600,5 +600,8 @@
   "業務画面に戻る": "Return to desk",
   "この手順を開く": "Return to this step",
   "交通量の多い通りに、縦に伸びたひび割れがあります。": "There’s a long crack running down a busy street.",
-  "交通量の多い道のひび割れが、何日も後回しになっています。": "Cracks on busy streets have been left waiting for days."
+  "交通量の多い道のひび割れが、何日も後回しになっています。": "Cracks on busy streets have been left waiting for days.",
+  "ここをクリック": "Click here",
+  "配班して次へ": "Assign crew and continue",
+  "理由を確認したら、下書きを保存してください。": "Review the reason, then save the draft."
 }

@@ -55,11 +55,11 @@ function wIssue(s:WDesk,trigger:string,reason:string,t?:WTicket){
   }
 }
 function renderWorkflow(){
+  byId('instructions').replaceChildren()
   const s=wLoad(),parts=location.hash.split('/'),tab=parts[1]??'intake'
   const desk=byId('workflow')
   const sections=[['intake','連絡受付'],['board','対応表'],['chief','係長の確認']]
-  const heading=sections.find(x=>x[0]===tab)?.[1]??'連絡受付'
-  desk.innerHTML='<header class="trace-head"><h2>'+heading+'</h2><span>'+cities[city].name+' · Day '+s.day+' · v'+s.version+'</span></header><nav class="wf-nav">'+sections.map(([key,label])=>'<a href="#workflow/'+key+'" '+(key===tab?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav><div id="wfBody" class="wf-body"></div>'
+  desk.innerHTML='<div class="wf-toolbar"><nav class="wf-nav" aria-label="道路対応">'+sections.map(([key,label])=>'<a href="#workflow/'+key+'" '+(key===tab?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav><small>'+cities[city].name+' · Day '+s.day+' · v'+s.version+'</small></div><div id="wfBody" class="wf-body"></div>'
   const body=byId('wfBody')
   const move=(path:string)=>{wSave(s);go('workflow/'+path)}
   const next=(step:number,label:string,action:string,fn:()=>void)=>{setWorkStep(step,label,action,fn);byId('stepIndex').textContent=step+' / 3'}
@@ -86,7 +86,7 @@ function renderWorkflow(){
     (c?'<article class="paper"><h3>'+safe(c.place)+'</h3><p class="meta">'+c.damage+' · '+c.source+' · v'+c.version+'</p><p translate="no">'+safe(c.contacts.at(-1)??'')+'</p><label class="field">担当班<select id="wfCrew"><option value="">未配班</option>'+Array.from({length:cities[city].crews},(_,i)=>'<option value="'+(i+1)+'" '+(c.crew===String(i+1)?'selected':'')+'>第'+(i+1)+'班</option>').join('')+'</select></label>'+button('wfRepair','補修結果を記録')+(promoted&&c.source!=='ガードレール'?button('wfOverride','対応順を上書き'):'')+button('wfSuggest','改善を提案')+'</article>':'<p>未補修の案件はありません。</p>')+
     '<details><summary>補修済み '+s.cases.filter(c=>c.done).length+'</summary>'+s.cases.filter(c=>c.done).map(c=>'<p>'+safe(c.place)+' · v'+c.version+' · <span translate="no">'+safe(c.done!)+'</span></p>').join('')+'</details>'
     if(c){
-      select('wfCrew').onchange=()=>{c.crew=select('wfCrew').value;wSave(s);renderPractice()}
+      select('wfCrew').onchange=()=>{c.crew=select('wfCrew').value;wSave(s)}
       byId<HTMLButtonElement>('wfRepair').disabled=!c.crew
       select('wfCrew').addEventListener('change',()=>{byId<HTMLButtonElement>('wfRepair').disabled=!c.crew})
       on('wfRepair',()=>form('補修結果を記録','<label class="field">完了した作業<textarea required id="wfResult" rows="2"></textarea></label>','補修完了',()=>{c.done=byId<HTMLTextAreaElement>('wfResult').value.trim();wSave(s)}))
