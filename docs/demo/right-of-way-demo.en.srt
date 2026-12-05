@@ -1,0 +1,95 @@
+1
+00:00:00,400 --> 00:00:02,211
+Japan's countryside is emptying.
+
+2
+00:00:02,211 --> 00:00:06,360
+But the roads don't shrink, and every city hall must keep them safe.
+
+3
+00:00:08,300 --> 00:00:11,126
+Phones and AI cameras now find damage automatically.
+
+4
+00:00:11,126 --> 00:00:13,220
+But someone still has to decide —
+
+5
+00:00:15,300 --> 00:00:16,710
+which one first?
+
+6
+00:00:17,300 --> 00:00:22,150
+Civil engineering staff are down 26% since 1996.
+
+7
+00:00:24,200 --> 00:00:28,400
+One in four municipalities has no technical staff at all.
+
+8
+00:00:28,400 --> 00:00:30,251
+Roads need triage, like an ER.
+
+9
+00:00:30,251 --> 00:00:32,967
+Every choice must be explained to residents.
+
+10
+00:00:32,967 --> 00:00:35,550
+And every town's rules are different.
+
+11
+00:00:38,300 --> 00:00:42,111
+Right of Way is a Software Factory for road triage.
+
+12
+00:00:42,111 --> 00:00:45,400
+It turns reports into today's work list.
+
+13
+00:00:45,700 --> 00:00:49,720
+When staff push back on the order, their feedback becomes a ticket.
+
+14
+00:00:51,300 --> 00:00:57,290
+An AI agent proposes a new rule, and replays a month of roads to test it.
+
+15
+00:00:58,500 --> 00:01:03,910
+With the same crews and budget, the chief sees who gets fixed sooner, and who waits longer.
+
+16
+00:01:04,400 --> 00:01:08,080
+The chief decides whether that trade is fair.
+
+17
+00:01:08,300 --> 00:01:10,865
+Only after approval does tomorrow's list change.
+
+18
+00:01:10,865 --> 00:01:13,730
+Rules that fail the test never reach the street.
+
+19
+00:01:14,600 --> 00:01:16,160
+Nothing shipped.
+
+20
+00:01:18,400 --> 00:01:21,900
+Every human judgment becomes a better rule for that town.
+
+21
+00:01:22,800 --> 00:01:23,853
+Fewer people.
+
+22
+00:01:23,853 --> 00:01:24,825
+Safer roads.
+
+23
+00:01:24,825 --> 00:01:27,000
+Decisions you can explain.
+
+24
+00:01:27,000 --> 00:01:28,520
+Right of Way.

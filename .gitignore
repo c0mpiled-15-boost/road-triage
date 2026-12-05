@@ -38,3 +38,7 @@ runs/
 
 # TanStack Start dev cache (apps/web)
 .tanstack/
+
+# 話し手の顔と声の素材（GitHub には上げない。動画の書き出しは手元で行う）
+docs/demo/video-assets/face/
+docs/demo/video-assets/audio/voice/

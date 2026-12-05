@@ -15,9 +15,9 @@
 |---|---|---|
 | A Hook | 0:00–0:08 | 速い（2秒×4カット） |
 | B Shift | 0:08–0:17 | 速い → 最後の問いで止める |
-| C Bottleneck | 0:17–0:27 | 溜め（5秒×2カット） |
-| D Why hard | 0:27–0:36 | 速い（4カット） |
-| F Demo | 0:36–1:18 | じっくり。比較の場面（13秒）が山場 |
+| C Bottleneck | 0:17–0:28 | 溜め（5秒×2カット） |
+| D Why hard | 0:28–0:38 | 速い（4カット） |
+| F Demo | 0:38–1:18 | じっくり。比較の場面（10秒）が山場 |
 | G/H 締め | 1:18–1:30 | 中速 → ゆっくり |
 
 ## シナリオ
@@ -35,18 +35,18 @@
 - 画面: スマホで穴を通報（2秒）→ 車載カメラと AI の検知枠（2秒）→ 地図に通報のピンが増える（2.5秒）→ 静止して *Which one first?*（2.5秒、うち1秒は無音）
 - Narration: "Phones and AI cameras now find damage automatically. But someone still has to decide —" （間）"which one first?"
 
-### C 0:17–0:27 Bottleneck
+### C 0:17–0:28 Bottleneck
 
 - 画面: 職員数の棒グラフ「−26%」→ 100マスの「1 in 4」
 - Narration: "And those people are disappearing. Civil engineering staff are down 26% since 1996. One in four municipalities has no technical staff at all."
 - 出典: 国土交通省「『人の群マネ』の推進について」資料6（2025年6月）p.2。土木部門職員 123,761人（1996年）→ 91,198人（2024年）で26.3%減。技術系職員0人は440団体（25%）
 
-### D 0:27–0:36 Why it's hard
+### D 0:28–0:38 Why it's hard
 
 - 画面: 救急外来のトリアージのタグが地図のピンに変わる（3秒）→ 雪国 → 山村 → 都市の補修班（2秒×3）
 - Narration: "Roads need triage, like an ER. Every choice must be explained to residents. And every town's rules are different."
 
-### F 0:36–1:18 Demo
+### F 0:38–1:18 Demo
 
 | 時間 | 長さ | 画面 | Narration |
 |---|---|---|---|
@@ -66,4 +66,4 @@ R004・R007、比較の2例、件数（早まる228件・遅れる562件）は `
 ## 未決事項
 
 - `docs/demo/two-crews.mp4`（90秒の別構成）との関係。現時点ではこのシナリオを単独で進める
-- ナレーションは macOS の音声合成による仮のもの。本番は人の声か音声合成サービスに差し替える
+- ナレーションは B〜G を本番の声（`docs/demo/video-assets/audio/voice/`）に差し替え済み。A（冒頭）は未収録のため macOS の仮音声のまま。声の長さに合わせて C・D を1秒ずつ延ばし、F の比較の場面を3秒縮めた（F 内の表の時刻は目安）

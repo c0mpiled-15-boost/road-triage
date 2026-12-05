@@ -13,7 +13,7 @@ import { C, FONT, sec } from "../theme";
 import { ease, GREEN, RED } from "../ui";
 
 // シーンD: なぜ難しいか（トリアージ・説明責任・街ごとに違うルール）
-// 尺: 9秒（全体の 0:27–0:36）
+// 尺: 10秒（全体の 0:28–0:38）
 
 const TAGS: Array<{ label: string; color: string }> = [
   { label: "NOW", color: RED },
@@ -224,21 +224,21 @@ const TownClip: React.FC<{ src: string; label: string; last: boolean }> = ({
   );
 };
 
-export const SCENE_D_DURATION = sec(9);
+export const SCENE_D_DURATION = sec(10);
 
 export const SceneD: React.FC = () => (
   <AbsoluteFill>
-    <Sequence durationInFrames={sec(2.6)}>
+    <Sequence durationInFrames={sec(3.0)}>
       <TriageTags />
     </Sequence>
-    <Sequence from={sec(2.6)} durationInFrames={sec(2.0)}>
+    <Sequence from={sec(3.0)} durationInFrames={sec(2.4)}>
       <Explain />
     </Sequence>
     {TOWNS.map((town, i) => (
       <Sequence
         key={town.src}
-        from={sec(4.6 + i * 1.5)}
-        durationInFrames={sec(i === 2 ? 1.4 : 1.5)}
+        from={sec(5.4 + i * 1.5)}
+        durationInFrames={sec(i === 2 ? 1.6 : 1.5)}
       >
         <TownClip src={town.src} label={town.label} last={i === 2} />
       </Sequence>

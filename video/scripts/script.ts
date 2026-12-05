@@ -7,8 +7,8 @@ const scenes: Array<[number, string, string]> = [
   [0, "A", "Hook — fewer people, same roads"],
   [8, "B", "Shift — finding is automated, deciding is not"],
   [17, "C", "Bottleneck — the people who decide are disappearing"],
-  [27, "D", "Why it's hard — triage, explaining, different rules"],
-  [36, "F", "Demo — the Software Factory"],
+  [28, "D", "Why it's hard — triage, explaining, different rules"],
+  [38, "F", "Demo — the Software Factory"],
   [78, "G", "Close"],
 ];
 const END = 90;

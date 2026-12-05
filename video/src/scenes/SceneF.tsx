@@ -8,10 +8,11 @@ import {
   useVideoConfig,
 } from "remotion";
 import { C, FONT, MONO, sec } from "../theme";
+import { FactoryDiagram } from "./FactoryDiagram";
 import { ease, Footnote, GREEN, Kicker, RED, Tag } from "../ui";
 
 // シーンF: デモ（対応表 → フィードバックがチケットに → ルール案と再生検証 → 新旧比較 → 承認）
-// 尺: 42秒（全体の 0:36–1:18）
+// 尺: 40秒（全体の 0:38–1:18）
 // ルール R004・R007 と比較の例は docs/sample-run/rounds.jsonl の実データ。
 // 職員のフィードバックからチケットを起こす部分は設計段階の流れを示す演出。
 
@@ -220,37 +221,6 @@ const WorkList: React.FC<{
         })}
       </div>
     </div>
-  );
-};
-
-// F1: 通報が対応表になる
-const F1: React.FC = () => {
-  const frame = useCurrentFrame();
-  return (
-    <AbsoluteFill style={{ background: C.paper }}>
-      <Kicker text="Right of Way · Software Factory for road triage" />
-      <WorkList title="Today · 2 crews" from={TODAY} enterFrame={sec(0.6)} />
-      <div
-        style={{
-          position: "absolute",
-          right: 96,
-          top: 300,
-          width: 400,
-          fontFamily: FONT,
-          color: C.ink,
-          opacity: ease(frame, sec(1.8)),
-        }}
-      >
-        <div style={{ fontFamily: MONO, fontSize: 96, color: C.orange }}>
-          134
-        </div>
-        <div style={{ fontSize: 34 }}>detections a day (sample run)</div>
-        <div style={{ fontSize: 34, color: C.muted, marginTop: 24 }}>
-          merged by damage, ranked by rules first, AI for the rest
-        </div>
-      </div>
-      <Footnote text="Simulated city: 200 road segments, 2 crews, 30 days" />
-    </AbsoluteFill>
   );
 };
 
@@ -541,7 +511,7 @@ const ShiftRow: React.FC<{
 // F4: 新旧比較。早まる案件と待つ案件を見せ、待つ案件で止める
 const F4: React.FC = () => {
   const frame = useCurrentFrame();
-  const focusRed = ease(frame, sec(6.2), 15);
+  const focusRed = ease(frame, sec(5.4), 15);
   return (
     <AbsoluteFill style={{ background: C.paper }}>
       <Kicker text="Same crews · same budget" />
@@ -592,7 +562,7 @@ const F4: React.FC = () => {
             fontSize: 62,
             letterSpacing: -1.5,
             color: C.ink,
-            opacity: ease(frame, sec(8.0), 14),
+            opacity: ease(frame, sec(6.6), 14),
           }}
         >
           Is this trade acceptable?{" "}
@@ -723,23 +693,23 @@ const F5: React.FC = () => {
   );
 };
 
-export const SCENE_F_DURATION = sec(42);
+export const SCENE_F_DURATION = sec(40);
 
 export const SceneF: React.FC = () => (
   <AbsoluteFill>
-    <Sequence durationInFrames={sec(6)}>
-      <F1 />
+    <Sequence durationInFrames={sec(7)}>
+      <FactoryDiagram />
     </Sequence>
-    <Sequence from={sec(6)} durationInFrames={sec(6)}>
+    <Sequence from={sec(7)} durationInFrames={sec(6)}>
       <F2 />
     </Sequence>
-    <Sequence from={sec(12)} durationInFrames={sec(7)}>
+    <Sequence from={sec(13)} durationInFrames={sec(7)}>
       <F3 />
     </Sequence>
-    <Sequence from={sec(19)} durationInFrames={sec(13)}>
+    <Sequence from={sec(20)} durationInFrames={sec(10)}>
       <F4 />
     </Sequence>
-    <Sequence from={sec(32)} durationInFrames={sec(10)}>
+    <Sequence from={sec(30)} durationInFrames={sec(10)}>
       <F5 />
     </Sequence>
   </AbsoluteFill>
