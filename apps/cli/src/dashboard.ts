@@ -277,8 +277,8 @@ function why(
     }
     const when = escape(describeWhen(t, rule.when));
     return `${t(
-      `ルール <b>${escape(rule.id)}</b>「${when}」に当たったので、LLM に聞かずに優先度${rule.then.priority}・${rule.then.deadlineHours}時間とした。`,
-      `Matched rule <b>${escape(rule.id)}</b> (${when}), so it got priority ${rule.then.priority}, within ${rule.then.deadlineHours} hours, without asking the LLM. `,
+      `ルール <b>${escape(rule.id)}</b>「${when}」に当たったので、LLM に聞かずに${rule.code === undefined ? "" : "ルールのコードが"}優先度${decision.priority}・${decision.deadlineHours}時間とした。`,
+      `Matched rule <b>${escape(rule.id)}</b> (${when}), so ${rule.code === undefined ? "it got" : "its code gave it"} priority ${decision.priority}, within ${decision.deadlineHours} hours, without asking the LLM. `,
     )}${escape(replay)}<br><span class="muted">${t("分析モデルの根拠", "The analyst's rationale")}: ${escape(rule.rationale)}</span>`;
   }
   const situation = escape(
@@ -488,8 +488,8 @@ function storySection(t: Tr, story: Story, skillModel: string, days: number): st
     {
       title: t("② ファクトリーの修正", "② How the factory fixed it"),
       body: t(
-        `第${story.round}ラウンドで分析モデルが1か月の結果を読み、ルール ${proposal.id}「${describeWhen(t, proposal.when)} → 優先度${proposal.then.priority}・${proposal.then.deadlineHours}時間」を提案した。replay ゲート（改善用10シード）でリスク ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}（${change}%）、ガードレール違反${gate.candidateViolations}件で合格。${approval}`,
-        `In round ${story.round} the analyst model read the month's outcomes and proposed rule ${proposal.id}: ${describeWhen(t, proposal.when)} → priority ${proposal.then.priority}, within ${proposal.then.deadlineHours} hours. The replay gate (ten improvement seeds) passed it: risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${change}%), ${gate.candidateViolations} guardrail violations. ${approval}`,
+        `第${story.round}ラウンドで分析モデルが1か月の結果を読み、ルール ${proposal.id}「${describeWhen(t, proposal.when)} → 優先度${proposal.then.priority}・${proposal.then.deadlineHours}時間${proposal.code === undefined ? "" : "（コードで案件ごとに計算）"}」を提案した。replay ゲート（改善用10シード）でリスク ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}（${change}%）、ガードレール違反${gate.candidateViolations}件で合格。${approval}`,
+        `In round ${story.round} the analyst model read the month's outcomes and proposed rule ${proposal.id}: ${describeWhen(t, proposal.when)} → priority ${proposal.then.priority}, within ${proposal.then.deadlineHours} hours${proposal.code === undefined ? "" : " (computed case by case by its code)"}. The replay gate (ten improvement seeds) passed it: risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${change}%), ${gate.candidateViolations} guardrail violations. ${approval}`,
       ),
       quote: proposal.rationale,
     },

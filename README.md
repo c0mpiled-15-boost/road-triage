@@ -122,8 +122,9 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
    `node:vm` context that sees only a frozen copy of the facts and answers as JSON. Code that fails
    is rejected with the reason (`apps/cli/src/adapters/code.ts`,
    `packages/factory/src/code-check.ts`). The gate then replays the same ten improvement seeds
-   with and without the rule.
-   It passes only if expected risk drops by at least 0.5% and the emergency-route pothole guardrail
+   with and without the rule, and for new code also with the same rule minus its code.
+   It passes only if expected risk drops by at least 0.5% (and, for new code, by 0.5% against the
+   rule without it, so code has to earn its place) and the emergency-route pothole guardrail
    (24 h) is never violated. It also compares the two replays damage by damage (the seed fixes
    which damage appears, whatever the rules) and counts the damage repaired sooner and later, with
    the moves that put the most risk at stake as examples.
