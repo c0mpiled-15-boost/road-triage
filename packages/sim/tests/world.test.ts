@@ -31,3 +31,29 @@ test("a crew sent to a false positive repairs nothing and spends nothing", () =>
   expect(outcome.repaired).toBe(false);
   expect(outcome.costYen).toBe(0);
 });
+
+test("repairing one damage does not change what happens to any other (common random numbers)", () => {
+  const untouched = new World(config);
+  const repaired = new World(config);
+  untouched.advance(0);
+  repaired.advance(0);
+  const [target] = repaired.openDamages();
+  if (target === undefined) {
+    throw new Error("expected damage on day 0");
+  }
+  repaired.repairAt(target.segmentId, target.pos, target.damageClass);
+  for (let day = 1; day < 5; day++) {
+    untouched.advance(day);
+    repaired.advance(day);
+  }
+  const removed = new Set(
+    untouched
+      .openDamages()
+      .filter((damage) => !repaired.openDamages().some((other) => other.id === damage.id))
+      .map((damage) => damage.id),
+  );
+  expect(removed.has(target.id)).toBe(true);
+  expect(repaired.openDamages()).toEqual(
+    untouched.openDamages().filter((damage) => !removed.has(damage.id)),
+  );
+});
