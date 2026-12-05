@@ -99,8 +99,13 @@ const sourceBase='https://github.com/c0mpiled-15-boost/road-triage/blob/ae46e6fb
 function src(path:string){return '<a href="'+sourceBase+path+'">'+path+'</a>'}
 type DayCase={damage:string;road:string;confidence:string;source:string;priority:string;hours:string;outcome:string}
 type RoadImage={file:string;damageClass:string;width:number;height:number;src:string;boxes:{xmin:number;ymin:number;xmax:number;ymax:number}[]}
-declare const recordedDay:{day:string;seed:string;detections:string;dayCases:DayCase[];comparison:number[][];photos:RoadImage[];config:{models:{skill:string};minRiskImprovement:number}}
+type SavedRule=WRule&{rationale:string;code?:{source:string}}
+type SavedRelease={version:number;effectiveFrom:string;releasedAt:string;approvedBy:string;added:string[];removed:string[];rollbackTo:number|null;rules:SavedRule[]}
+declare const recordedDay:{rulebook:SavedRule[];releases:SavedRelease[];day:string;seed:string;detections:string;dayCases:DayCase[];comparison:number[][];photos:RoadImage[];config:{models:{skill:string};minRiskImprovement:number;episode:{days:number;crews:number};seeds:{improvement:number[];holdout:number[]}}}
 const damageNames:Record<string,string>={D00:'縦ひび割れ',D10:'横ひび割れ',D20:'亀甲状ひび割れ',D40:'ポットホール'}
+function annotatedPhoto(photo:RoadImage){
+  return '<div class="trace-photo"><img loading="lazy" width="'+photo.width+'" height="'+photo.height+'" src="'+photo.src+'" alt="'+damageNames[photo.damageClass]+'">'+photo.boxes.map(b=>'<i style="left:'+100*b.xmin/photo.width+'%;top:'+100*b.ymin/photo.height+'%;width:'+100*(b.xmax-b.xmin)/photo.width+'%;height:'+100*(b.ymax-b.ymin)/photo.height+'%"></i>').join('')+'</div>'
+}
 let visibleDayCases=6
 type LocalTicket={
   id:number; caseRow:number; damage:string; road:string; band:string; source:string; originalSource:string
@@ -247,7 +252,7 @@ function renderDay(){
     const photo=photos.find(p=>p.damageClass===c.damage)!
     const ruleset=proposals.find(p=>p.id===c.source)
     const explanation=ruleset?'採用ルールが一致':'ガードレール'===c.source?'緊急路線の固定基準':'該当ルールなし'
-    const pic='<div class="trace-photo"><img loading="lazy" width="'+photo.width+'" height="'+photo.height+'" src="'+photo.src+'" alt="'+damageNames[c.damage]+'">'+photo.boxes.map(b=>'<i style="left:'+100*b.xmin/photo.width+'%;top:'+100*b.ymin/photo.height+'%;width:'+100*(b.xmax-b.xmin)/photo.width+'%;height:'+100*(b.ymax-b.ymin)/photo.height+'%"></i>').join('')+'</div>'
+    const pic=annotatedPhoto(photo)
     return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl><button class="text" data-capture="'+i+'">案件の判定を見る</button></div></div></details>'
   }).join('')
   const header='<header class="trace-head"><h2>道路トリアージ</h2><span>シミュレーション · Day '+day+' / Seed '+seed+'</span></header>'

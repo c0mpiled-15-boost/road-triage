@@ -1,12 +1,15 @@
 // Sample calls are fictional. Factory comparisons come from the recorded run.
 function inquiriesFor(s:WDesk):Inquiry[]{
-  if(s.inquiries)return s.inquiries
   const places=cities[city].places
-  s.inquiries=[
+  s.inquiries??=[
     {id:1,time:'08:42',channel:'電話',sender:'路線バスの運転手',place:places[1],text:'昨日のひびが広がっています。バスの左車輪が通る位置です。',damage:'D00',kind:'worse',sample:true},
     {id:2,time:'08:38',channel:'通報アプリ',sender:'近隣の住民',place:places[1],text:'同じ場所を昨日通報しました。確認の予定はありますか。',damage:'D00',kind:'followup',sample:true},
     {id:3,time:'08:25',channel:'巡回',sender:'道路巡回班',place:places[3],text:'交差点を曲がった先で、路面に新しい穴を確認しました。',damage:'D40',kind:'new',sample:true}
   ]
+  const example=recordedDay.photos.find(p=>p.damageClass==='D20')
+  if(example&&!s.inquiries.some(r=>r.referenceFile===example.file)){
+    s.inquiries.push({id:Math.max(0,...s.inquiries.map(r=>r.id))+1,time:'08:12',channel:'巡回',sender:'道路巡回班',place:places[4],text:damageNames[example.damageClass]+' · RDD2022 Japan · '+example.file,damage:example.damageClass,kind:'new',sample:true,referenceFile:example.file})
+  }
   return s.inquiries
 }
 function showInquiries(s:WDesk){
@@ -15,6 +18,12 @@ function showInquiries(s:WDesk){
   const pending=items.filter(r=>!r.caseId),done=items.filter(r=>r.caseId)
   byId('wfBody').innerHTML='<div class="desk-list">'+(pending.map(row).join('')||'<p>届いた連絡はすべて受付済みです。</p>')+'</div>'+
     (done.length?'<details><summary>受付済み '+done.length+'</summary>'+done.map(row).join('')+'</details>':'')
+}
+function damageReference(damage:string,expanded=false){
+  const photo=recordedDay.photos.find(p=>p.damageClass===damage)
+  if(!photo)return ''
+  return '<details class="damage-reference" '+(expanded?'open':'')+'><summary>同種損傷の参考画像 · '+safe(photo.damageClass)+'</summary><figure>'+annotatedPhoto(photo)+
+    '<figcaption>'+safe(photo.file)+' · '+damageNames[damage]+'<br>RDD2022 Japan · Arya et al. · <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption></figure></details>'
 }
 function recordCall(s:WDesk){
   form('電話を記録','<label class="field">場所・目印<input id="callPlace" required maxlength="80"></label><label class="field">受け取った内容<textarea required id="callText" rows="3" maxlength="500"></textarea></label>','受付を続ける',()=>{
@@ -29,7 +38,7 @@ function openInquiry(s:WDesk,id:number){
   const open=s.cases.filter(c=>!c.done)
   const match=open.find(c=>c.place===r.place)
   const back='<a class="desk-back" href="#workflow/intake">← 届いた連絡</a>'
-  byId('wfBody').innerHTML=back+'<article class="desk-letter"><small>'+safe(r.time)+' · '+safe(r.channel)+' · '+safe(r.sender)+'</small><h3>'+safe(r.place)+'</h3><blockquote '+(r.sample?'':'translate="no"')+'>'+safe(r.text)+'</blockquote></article>'+
+  byId('wfBody').innerHTML=back+'<article class="desk-letter"><small>'+safe(r.time)+' · '+safe(r.channel)+' · '+safe(r.sender)+'</small><h3>'+safe(r.place)+'</h3><blockquote '+(r.sample?'':'translate="no"')+'>'+safe(r.text)+'</blockquote>'+(r.sample&&r.channel==='巡回'?damageReference(r.damage,!!r.referenceFile):'')+'</article>'+
     (r.caseId?'<a class="desk-back" href="#workflow/board/'+r.caseId+'">対応案件を開く →</a>':
     '<form id="contactForm"><label class="field">対応する場所<select id="wfCase"><option value="new">新しい場所</option>'+open.map(c=>'<option value="'+c.id+'" '+(match===c?'selected':'')+'>'+safe(c.place)+'</option>').join('')+'</select></label>'+
     '<label class="field" id="kindField">連絡の内容<select id="wfKind"><option value="worse">損傷が変わった</option><option value="followup">進捗照会・同じ状況</option></select></label>'+
@@ -65,8 +74,11 @@ function openInquiry(s:WDesk,id:number){
 }
 function proposalLabel(t:WTicket){
   const proposal=candidates().find(p=>p.id===t.rule)
-  if(!proposal)return '現場からの改善依頼'
-  const when=proposal.rule.when
+  return proposal?ruleLabel(proposal.rule):'現場からの改善依頼'
+}
+function ruleLabel(rule:WRule){
+  const when=rule.when
+  if(!Object.keys(when).length)return '全案件に共通する条件'
   const road=when.emergencyRoute?'緊急路線':(when.minTrafficClass??0)>=3?'交通量の多い道路':'一般の道路'
   return road+' · '+(damageNames[when.damageClass??'']??'対応順の見直し')
 }
@@ -83,5 +95,22 @@ function showFactoryReviews(s:WDesk){
 }
 function showReleaseUpdates(s:WDesk){
   const releases=s.tickets.filter(t=>t.phase==='approved'||t.phase==='applied').sort((a,b)=>(b.effective??0)-(a.effective??0))
-  byId('wfBody').innerHTML='<div class="desk-list">'+(releases.map(t=>factoryRow(t,(t.phase==='approved'?'適用予定':'適用済み')+' · Day '+t.effective,'Software Factory · '+safe(t.rule??''))).join('')||'<p>採用された更新はまだありません。</p>')+'</div>'
+  byId('wfBody').innerHTML=(releases.length?'<h3 class="release-section">この自治体の操作記録</h3>':'')+(releases.length?'<div class="desk-list">'+releases.map(t=>factoryRow(t,(t.phase==='approved'?'適用予定':'適用済み')+' · Day '+t.effective,'Software Factory · '+safe(t.rule??''))).join('')+'</div>':'')+'<h3 class="release-section">Factory のリリース記録</h3>'+recordedDay.releases.slice().sort((a,b)=>b.version-a.version).map(releaseEntry).join('')
+}
+
+function releaseEntry(release:SavedRelease){
+  const ids=(items:string[])=>items.map(safe).join(' · ')
+  const changes=[release.added.length?'追加 '+ids(release.added):'',release.removed.length?'削除 '+ids(release.removed):''].filter(Boolean).join(' / ')
+  return '<details class="release-entry"><summary><strong>v'+release.version+'</strong> · '+safe(release.effectiveFrom)+' · 適用開始</summary>'+
+    '<p>'+changes+'</p><small>承認者 '+safe(release.approvedBy)+(release.rollbackTo===null?'':' · Rollback → v'+release.rollbackTo)+'</small>'+
+    release.rules.filter(rule=>release.added.includes(rule.id)).map(rule=>'<div><strong>'+safe(rule.id)+'</strong> · '+ruleLabel(rule)+
+      (rule.code?' · 案件条件から計算':' · 優先度 '+rule.then.priority+' · '+rule.then.deadlineHours+' h')+'</div>').join('')+
+    '<small>data/releases.jsonl</small></details>'
+}
+function recordedProposal(rule:WRule){
+  const saved=recordedDay.rulebook.find(r=>r.id===rule.id)
+  if(!saved||saved.code||saved.then.priority!==rule.then.priority||saved.then.deadlineHours!==rule.then.deadlineHours)return ''
+  const conditions=Object.keys(saved.when) as (keyof WRule['when'])[]
+  if(conditions.length!==Object.keys(rule.when).length||!conditions.every(key=>saved.when[key]===rule.when[key]))return ''
+  return '<details class="release-entry"><summary>保存済みルールの判断根拠 · '+safe(saved.id)+'</summary><p lang="en" translate="no">'+safe(saved.rationale)+'</p><small>data/rules.json</small></details>'
 }

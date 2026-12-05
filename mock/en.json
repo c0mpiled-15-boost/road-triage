@@ -667,5 +667,15 @@
   "検証合格": "Replay passed",
   "対応期限": "Response deadline",
   "適用予定": "Scheduled",
-  "判断履歴": "Decision history"
+  "判断履歴": "Decision history",
+  "同種損傷の参考画像": "Reference photo for this damage class",
+  "保存済みルールの判断根拠": "Recorded rule rationale",
+  "この自治体の操作記録": "Local demo decisions",
+  "Factory のリリース記録": "Recorded factory releases",
+  "適用開始": "Effective date",
+  "全案件に共通する条件": "All case types",
+  "案件条件から計算": "Calculated from case facts",
+  "追加": "Added",
+  "削除": "Removed",
+  "日間": "days"
 }

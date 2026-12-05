@@ -3,6 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 const here = new URL('./', import.meta.url);
 const read = (file:string) => readFileSync(new URL(file,here),'utf8');
+type StoredRule={id:string;when:Record<string,unknown>;then:{priority:number;deadlineHours:number};rationale:string;code?:{source:string}}
+type StoredRelease={version:number;releasedAt:string;effectiveFrom:string;approvedBy:string;added:string[];removed:string[];rollbackTo:number|null;rules:StoredRule[]}
+const rulebook:StoredRule[]=JSON.parse(read('../data/rules.json'))
+const releases:StoredRelease[]=read('../data/releases.jsonl').trim().split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line))
 const samples = read('../docs/sample-run/rounds.jsonl').trim().split('\n').map(line => {
   const r=JSON.parse(line);
   return {round:r.round, risk:r.holdout.riskExpected, rules:r.rules.length, violations:r.holdout.deadlineViolations,
@@ -27,8 +31,8 @@ const comparison=[...report.matchAll(/新規(\d+)件を判定 · 待ち(\d+)件�
 if(comparison.length!==2)throw new Error('Missing before/after dispatch counts');
 const photos=JSON.parse(read('../data/rdd2022/annotations.json')).map((p:{file:string})=>({...p,
   src:'data:image/jpeg;base64,'+readFileSync(new URL('../data/rdd2022/'+p.file,here)).toString('base64')}));
-const snapshot={day,seed,detections,dayCases,comparison,photos,config:JSON.parse(read('../data/config.json'))};
+const snapshot={rulebook,releases,day,seed,detections,dayCases,comparison,photos,config:JSON.parse(read('../data/config.json'))};
 
 const scripts=['language.ts','spotlight.ts','guide.ts','inquiries.ts','workflow.ts','app.ts'].map(name=>stripTypeScriptTypes(read(name)).replace(/[ \t]+$/gm,''));
-const html=read('docs/index.html').replace(/<!-- built:start -->[\s\S]*?<!-- built:end -->/,()=> '<!-- built:start -->\n<script>const runSamples='+JSON.stringify(samples)+';const recordedDay='+JSON.stringify(snapshot)+';const englishCopy='+read('en.json')+'</script>\n'+scripts.map(s=>'<script>\n'+s+'\n</script>').join('\n')+'\n<!-- built:end -->');
+const html=read('docs/index.html').replace(/<!-- built:start -->[\s\S]*?<!-- built:end -->/,()=> '<!-- built:start -->\n<script>const runSamples='+JSON.stringify(samples)+';const recordedDay='+JSON.stringify(snapshot).replaceAll('<','\\u003c')+';const englishCopy='+read('en.json')+'</script>\n'+scripts.map(s=>'<script>\n'+s+'\n</script>').join('\n')+'\n<!-- built:end -->');
 writeFileSync(new URL('docs/index.html',here),html);
