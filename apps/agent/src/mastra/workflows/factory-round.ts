@@ -1,6 +1,13 @@
 import { join } from "node:path";
 import { createStep, createWorkflow } from "@mastra/core/workflows";
-import {
+/* oxlint-disable import/no-namespace -- Namespace imports make Mastra dev prebundle every export (named imports go stale on rebuild). */
+import * as cli from "@road-triage/cli";
+import * as domain from "@road-triage/domain";
+import * as factory from "@road-triage/factory";
+/* oxlint-enable import/no-namespace */
+import { z } from "zod";
+
+const {
   GateResultSchema,
   Llm,
   LlmAnalyst,
@@ -17,24 +24,21 @@ import {
   loadRules,
   releaseRules,
   withCode,
-} from "@road-triage/cli";
-import type { Config } from "@road-triage/cli";
-import { allSituations } from "@road-triage/domain";
-import type { Rule } from "@road-triage/domain";
-import { evaluate, propose, review } from "@road-triage/factory";
-import { z } from "zod";
+} = cli;
+const { allSituations } = domain;
+const { evaluate, propose, review } = factory;
 
 interface Factory {
-  readonly config: Config;
-  readonly llm: Llm;
-  readonly skill: LlmSkill;
+  readonly config: cli.Config;
+  readonly llm: cli.Llm;
+  readonly skill: cli.LlmSkill;
 }
 
-let factory: Promise<Factory> | undefined;
+let factorySession: Promise<Factory> | undefined;
 
 /** One model client and skill per process; the skill judges every situation once (cached on disk). */
 function getFactory(): Promise<Factory> {
-  factory ??= (async () => {
+  factorySession ??= (async () => {
     const config = loadConfig();
     const llm = new Llm({
       apiKey: loadApiKey(),
@@ -50,7 +54,7 @@ function getFactory(): Promise<Factory> {
     await skill.prepare(allSituations());
     return { config, llm, skill };
   })();
-  return factory;
+  return factorySession;
 }
 
 const ProposalSchema = RuleSchema.omit({ approvedBy: true });
@@ -205,7 +209,7 @@ const adopt = createStep({
     const { config, skill } = await getFactory();
     const holdout = episodesOf(config, config.seeds.holdout);
     const inForce = inputData.rules.map(withCode);
-    const rules: ReadonlyArray<Rule> = [
+    const rules: ReadonlyArray<domain.Rule> = [
       ...inForce,
       ...inputData.approved.map((proposal) =>
         withCode({ ...proposal, approvedBy: "human" as const }),
