@@ -81,6 +81,15 @@ export interface RoundRecord {
 const RepairPointSchema = z.object({
   day: z.number().nullable(),
   damageClass: z.enum(damageClasses),
+  triage: z
+    .object({
+      confidence: z.number(),
+      origin: z.enum(["rule", "llm", "guardrail"]),
+      ruleId: z.string().nullable(),
+      priority: z.number(),
+      deadlineHours: z.number(),
+    })
+    .nullable(),
 });
 
 export const GateResultSchema = z.object({

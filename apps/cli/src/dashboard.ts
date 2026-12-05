@@ -22,6 +22,8 @@ export interface DashboardInput {
   /** The same simulated day under the round-0 rules and under the final rules. */
   readonly before: DayTrace;
   readonly after: DayTrace;
+  /** Episode length, the scale of the case study's timeline. */
+  readonly days: number;
 }
 
 /** The dashboard file for each language; each page links to the other. */
@@ -187,7 +189,7 @@ function flow(t: Tr, after: DayTrace, records: ReadonlyArray<RoundRecord>): stri
   const centre = (column: number): number => column * step + W / 2;
   return `<svg class="flow" viewBox="0 0 ${7 * step} 262" role="img" aria-label="${escape(t("毎日のトリアージと改善ループの流れ", "Daily triage and the improvement loop"))}">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-<text class="lane" x="0" y="14">${escape(t("毎日のトリアージ（下の「ある1日の流れ」の日）", "Daily triage (the day shown in section 3)"))}</text>
+<text class="lane" x="0" y="14">${escape(t("毎日のトリアージ（下の「ある1日の流れ」の日）", "Daily triage (the day shown in section 4)"))}</text>
 ${top.map((item, i) => box(item, i * step, 24)).join("")}
 ${top
   .slice(1)
@@ -339,23 +341,22 @@ function reasonJa(reason: string): string {
   return reason === "guardrail violated" ? "ガードレール違反" : reason;
 }
 
-/**
- * One damage whose repair day the proposal moved, labelled in words as well as colour. Named as it
- * was where it got repaired first; the other side says what it had become by then.
- */
-function shiftItem(t: Tr, shift: RepairShift): string {
-  const sooner = isSooner(shift);
-  const first = sooner ? shift.after : shift.before;
+const japanese: Tr = (ja) => ja;
+
+/** Named as it was where it got repaired first; the other side says what it had become by then. */
+function shiftJa(shift: RepairShift): string {
+  const first = isSooner(shift) ? shift.after : shift.before;
   const point = ({ day, damageClass }: RepairPoint): string =>
     `${day === null ? "月末まで未補修" : `${day + 1}日目`}${damageClass === first.damageClass ? "" : `（${CLASS[damageClass].name[0]}に悪化）`}`;
-  const label = sooner
+  return `${CLASS[first.damageClass].name[0]}（${first.damageClass}）・${road(japanese, shift)}、${shift.openedDay + 1}日目に発生（seed ${shift.seed}）: ${point(shift.before)} → ${point(shift.after)}`;
+}
+
+/** One damage whose repair day the proposal moved, labelled in words as well as colour. */
+function shiftItem(t: Tr, shift: RepairShift): string {
+  const label = isSooner(shift)
     ? `<span class="ok">${t("↑ 早まる", "↑ sooner")}</span>`
     : `<span class="ng">${t("↓ 遅れる", "↓ later")}</span>`;
-  const text = t(
-    `${CLASS[first.damageClass].name[0]}（${first.damageClass}）・${road(t, shift)}、${shift.openedDay + 1}日目に発生（seed ${shift.seed}）: ${point(shift.before)} → ${point(shift.after)}`,
-    describeShift(shift),
-  );
-  return `<li>${label} ${escape(text)}</li>`;
+  return `<li>${label} ${escape(t(shiftJa(shift), describeShift(shift)))}</li>`;
 }
 
 function roundCards(t: Tr, records: ReadonlyArray<RoundRecord>): string {
@@ -380,6 +381,145 @@ function roundCards(t: Tr, records: ReadonlyArray<RoundRecord>): string {
     .join("\n");
 }
 
+type Outcome = RoundRecord["proposals"][number];
+
+/** One damage the LLM skill judged, that an adopted rule then got repaired sooner on the same seed. */
+interface Story {
+  readonly round: number;
+  readonly outcome: Outcome;
+  readonly approvedBy: string | undefined;
+  readonly fixed: RepairShift;
+  /** A damage the same rule made wait longer, for the trade-off. */
+  readonly waited: RepairShift | undefined;
+}
+
+/** Prefers a crack that turned into something worse while it waited. */
+function findStory(records: ReadonlyArray<RoundRecord>): Story | undefined {
+  const stories = records.flatMap((record) =>
+    record.proposals
+      .filter((outcome) => outcome.adopted)
+      .flatMap((outcome) =>
+        outcome.gate.shifts.examples
+          .filter(
+            (shift) =>
+              isSooner(shift) &&
+              shift.before.triage?.origin === "llm" &&
+              shift.after.triage?.ruleId === outcome.proposal.id,
+          )
+          .map((fixed) => ({
+            round: record.round,
+            outcome,
+            approvedBy: record.rules.find((rule) => rule.id === outcome.proposal.id)?.approvedBy,
+            fixed,
+            waited: outcome.gate.shifts.examples.find((shift) => !isSooner(shift)),
+          })),
+      ),
+  );
+  return (
+    stories.find(({ fixed }) => fixed.before.damageClass !== fixed.after.damageClass) ?? stories[0]
+  );
+}
+
+function timelineRow(
+  t: Tr,
+  label: string,
+  shift: RepairShift,
+  point: RepairPoint,
+  days: number,
+): string {
+  const end = point.day ?? days;
+  const pct = (day: number): string => `${((day / days) * 100).toFixed(2)}%`;
+  const name = both(t, CLASS[point.damageClass].name);
+  const repaired =
+    point.day === null
+      ? t("月末まで未補修", "still open at the end of the month")
+      : t(`${point.day + 1}日目に補修`, `repaired on day ${point.day + 1}`);
+  const state =
+    point.damageClass === shift.after.damageClass
+      ? ""
+      : t(`・その時点で${name}`, `, a ${name.toLowerCase()} by then`);
+  const tone = point === shift.after ? "ok" : "ng";
+  return `<div class="tl-row"><span class="tl-label">${escape(label)}</span><div class="tl-track"><span class="tl-wait" style="left:${pct(shift.openedDay)};width:${pct(end - shift.openedDay)}"></span><span class="tl-dot ${tone}" style="left:${pct(end)}"></span></div><span class="tl-note">${escape(repaired + state)}</span></div>`;
+}
+
+/** What the agent got wrong, how the factory fixed it, and the re-test on the same seed. */
+function storySection(t: Tr, story: Story, skillModel: string, days: number): string {
+  const { fixed, outcome, waited } = story;
+  const { proposal, gate } = outcome;
+  const judged = fixed.before.triage;
+  const ruled = fixed.after.triage;
+  if (judged === null || ruled === null || fixed.after.day === null) {
+    return "";
+  }
+  const name = both(t, CLASS[fixed.after.damageClass].name);
+  const where = road(t, fixed);
+  const worse = fixed.before.damageClass !== fixed.after.damageClass;
+  const worseName = both(t, CLASS[fixed.before.damageClass].name);
+  const waitedTill =
+    fixed.before.day === null
+      ? t("月末まで補修されず", "It was still open at the end of the month")
+      : t(
+          `${fixed.before.day + 1}日目まで補修されず`,
+          `It waited until day ${fixed.before.day + 1}`,
+        );
+  const change = ((gate.candidateRisk / gate.baselineRisk - 1) * 100).toFixed(1);
+  const approval =
+    story.approvedBy === "human"
+      ? t("人が承認した。", "A person approved it.")
+      : t(
+          "（このサンプルは --auto-approve で承認）",
+          "(This sample approved it with --auto-approve.)",
+        );
+  const earlier =
+    fixed.before.day === null
+      ? t("月末まで残っていた損傷が直った", "fixed instead of left open")
+      : t(
+          `${fixed.before.day - fixed.after.day}日早い`,
+          `${fixed.before.day - fixed.after.day} days sooner`,
+        );
+  const steps = [
+    {
+      title: t("① エージェントの判断", "① What the agent decided"),
+      body: t(
+        `${fixed.openedDay + 1}日目に発生した${name}（${where}、確信度${judged.confidence.toFixed(2)}）。採用ルールに当たらないので、LLM スキル（${skillModel}）が優先度${judged.priority}・期限${judged.deadlineHours}時間と判定した。優先度が低く、${waitedTill}、${worse ? `その間に${worseName}に悪化した。` : "待たされた。"}`,
+        `A ${name.toLowerCase()} appeared on day ${fixed.openedDay + 1} (${where}, confidence ${judged.confidence.toFixed(2)}). No adopted rule matched, so the LLM skill (${skillModel}) gave it priority ${judged.priority}, deadline ${judged.deadlineHours} hours. At that priority crews did not get to it: ${waitedTill.toLowerCase()}${worse ? `, and it became a ${worseName.toLowerCase()} meanwhile.` : "."}`,
+      ),
+    },
+    {
+      title: t("② ファクトリーの修正", "② How the factory fixed it"),
+      body: t(
+        `第${story.round}ラウンドで分析モデルが1か月の結果を読み、ルール ${proposal.id}「${describeWhen(t, proposal.when)} → 優先度${proposal.then.priority}・${proposal.then.deadlineHours}時間」を提案した。replay ゲート（改善用10シード）でリスク ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}（${change}%）、ガードレール違反${gate.candidateViolations}件で合格。${approval}`,
+        `In round ${story.round} the analyst model read the month's outcomes and proposed rule ${proposal.id}: ${describeWhen(t, proposal.when)} → priority ${proposal.then.priority}, within ${proposal.then.deadlineHours} hours. The replay gate (ten improvement seeds) passed it: risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${change}%), ${gate.candidateViolations} guardrail violations. ${approval}`,
+      ),
+      quote: proposal.rationale,
+    },
+    {
+      title: t("③ 同じ条件で再テスト", "③ The re-test on the same seed"),
+      body: t(
+        `同じシード ${fixed.seed}・同じ損傷を再生すると、ルール ${proposal.id} が優先度${ruled.priority}を付け、${fixed.after.day + 1}日目に${name}のまま補修された（${earlier}）。`,
+        `Replaying seed ${fixed.seed} with the same damage, rule ${proposal.id} gave it priority ${ruled.priority} and crews repaired it on day ${fixed.after.day + 1}, still a ${name.toLowerCase()} (${earlier}).`,
+      ),
+    },
+  ];
+  const tradeOff = t(
+    `代わりに待たされる損傷も出る。このルールで補修日が${moves(t, gate.shifts)}（10シードの合計）。`,
+    `Others wait longer in exchange. With this rule: ${moves(t, gate.shifts)}.`,
+  );
+  return `<p class="lead">${t(
+    `エージェントの判断が直るまでを1件で追う。改善用シード ${fixed.seed} の同じ1か月を、ルール ${proposal.id} の採用前と後で再生した。損傷の発生と検出は乱数が固定されていて、変わるのは判定と配班だけ。`,
+    `One damage, followed from the agent's decision to the fix. The same month on improvement seed ${fixed.seed}, replayed before and after rule ${proposal.id}. Damage and detections come from fixed random numbers; only the decisions and the crews' choices change.`,
+  )}</p>
+<div class="timeline">
+${timelineRow(t, t(`採用前（LLM 優先度${judged.priority}）`, `Before (LLM, priority ${judged.priority})`), fixed, fixed.before, days)}
+${timelineRow(t, t(`採用後（${proposal.id} 優先度${ruled.priority}）`, `After (${proposal.id}, priority ${ruled.priority})`), fixed, fixed.after, days)}
+<div class="tl-row tl-axis"><span></span><div class="tl-scale"><span>${t("1日目", "day 1")}</span><span>${t(`${days}日目`, `day ${days}`)}</span></div><span></span></div>
+</div>
+<ol class="story">
+${steps.map((step) => `<li><h3>${escape(step.title)}</h3><p>${escape(step.body)}</p>${step.quote === undefined ? "" : `<p class="muted small">${t("分析モデルの根拠", "The analyst's rationale")}: ${escape(step.quote)}</p>`}</li>`).join("\n")}
+</ol>
+<p class="muted small">${escape(tradeOff)}${waited === undefined ? "" : ` ${t("遅れた例", "One that waited longer")}: ${escape(t(shiftJa(waited), describeShift(waited)))}`}</p>`;
+}
+
 /** Self-contained HTML (images inlined, no scripts) that walks through each stage of one run. */
 export function renderDashboard(input: DashboardInput, lang: Lang): string {
   const t: Tr = (ja, en) => (lang === "ja" ? ja : en);
@@ -397,6 +537,7 @@ export function renderDashboard(input: DashboardInput, lang: Lang): string {
         );
   const final = t(`最後のルール（${last.rules.length}本）`, `Final rules (${last.rules.length})`);
   const day = input.after.day + 1;
+  const story = findStory(input.records);
   const sample = [...input.after.triaged].sort(
     (a, b) => b.decision.priority - a.decision.priority,
   )[0];
@@ -462,6 +603,17 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 .ok { color: var(--good); font-weight: 600; }
 .ng { color: var(--critical); }
 .shifts { margin: 6px 0; padding-left: 4px; list-style: none; }
+.timeline { display: grid; gap: 10px; margin: 8px 0 18px; max-width: 70em; }
+.tl-row { display: grid; grid-template-columns: 15em 1fr 18em; gap: 12px; align-items: center; font-size: 13px; }
+.tl-track { position: relative; height: 14px; border-radius: 7px; background: var(--surface-2); }
+.tl-wait { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--text-secondary); opacity: 0.5; }
+.tl-dot { position: absolute; top: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--surface-1); }
+.tl-dot.ok { background: var(--good); }
+.tl-dot.ng { background: var(--critical); }
+.tl-scale { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 12px; }
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; }
+.story li { background: var(--surface-2); border-radius: 10px; padding: 12px 16px; }
+.story p { margin: 0 0 6px; font-size: 14px; }
 .note { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-width: 70em; }
 </style>
 </head>
@@ -476,8 +628,15 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
     "The top row is the daily triage. Detections from the road are deduplicated, then judged in order: the fixed guardrail, the adopted rules, and the LLM skill for everything else; crews go to the highest priorities first. The bottom row is the improvement loop. From a month's outcomes the analyst model proposes rules; only those that pass the replay gate (the same month simulated again with the same random numbers) go to a person, and the approved ones join the adopted rules above. The simulator stands in for the two dashed boxes.",
   )}</p>
 ${flow(t, input.after, input.records)}
+${
+  story === undefined
+    ? ""
+    : `
+<h2>${t("2. エージェントの判断が直るまで（1件の例）", "2. One mistake, fixed")}</h2>
+${storySection(t, story, input.models.skill, input.days)}`
+}
 
-<h2>${t("2. 検出器が画像から判定するもの", "2. What a detector reads from a road image")}</h2>
+<h2>${t("3. 検出器が画像から判定するもの", "3. What a detector reads from a road image")}</h2>
 <p class="lead">${t(
     "道路の画像から、どこに・どの種類の損傷があるかを見つけ、確信度を付ける。黄色の枠はデータセットに付いている正解の注記で、検出器が当てにいく対象。",
     "It finds where the damage is and what kind, with a confidence. The yellow boxes are the dataset's ground-truth annotations: what a detector tries to find.",
@@ -499,7 +658,7 @@ ${
     `Reference photos: images from Japan in RDD2022 (Arya, Maeda, Sekimoto et al., 2022, <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">doi:10.6084/m9.figshare.21431547.v1</a>), CC BY-SA 4.0, unmodified; the boxes are the dataset's annotations. road-triage does not process these images: in this demo the simulator stands in for the detector.`,
   )}</p>
 
-<h2>${t(`3. ある1日の流れ（${day}日目、holdout seed ${input.seed}）`, `3. One day (day ${day}, holdout seed ${input.seed})`)}</h2>
+<h2>${t(`4. ある1日の流れ（${day}日目、holdout seed ${input.seed}）`, `4. One day (day ${day}, holdout seed ${input.seed})`)}</h2>
 <p class="lead">${t(
     `同じ日・同じ道路を、${before}と最後のルール（${last.rules.length}本）で比べた。ルールが増えるほど LLM に聞く件数が減り、出動先の顔ぶれが変わる。`,
     `The same day on the same roads, before the loop (round 0, ${first.rules.length} rules) and with the final ${last.rules.length} rules. The more rules, the fewer cases go to the LLM, and the crews' list changes.`,
@@ -513,7 +672,7 @@ ${originBar(t, input.after, final)}
 <div class="case-head"><span>${t("損傷", "Damage")}</span><span>${t("道路", "Road")}</span><span class="num">${t("確信度", "Confidence")}</span><span>${t("判定元", "Decided by")}</span><span class="num">${t("優先度", "Priority")}</span><span class="num">${t("期限", "Deadline")}</span><span>${t("その日の出動", "Crew that day")}</span></div>
 ${caseRows(t, input.after, last.rules, input.records, input.models.skill)}
 
-<h2>${t("4. 改善ループの各ラウンド", "4. Each round of the improvement loop")}</h2>
+<h2>${t("5. 改善ループの各ラウンド", "5. Each round of the improvement loop")}</h2>
 <p class="lead">${t(
     "分析モデルの提案ごとに、改善用の10シードで replay したリスクの変化（マイナスほど良い）と結果。採用の条件は 0.5% 以上の改善とガードレール違反0件で、そのうえで人が承認する。「早まる・遅れる」は、同じシードを提案ありとなしで走らせ、実在する損傷の補修日が動いた件数（10シードの合計）。リスクが下がっても、待たされる損傷は出る。行を押すと、賭かっているリスク（動いた日数×その損傷の1日のリスク）が大きい例を、早まる側と遅れる側から3件ずつ出す。holdout リスクは採用に使っていない5シードで測った値。",
     "For each proposal from the analyst model: the change in risk when replayed on the ten improvement seeds (negative is better), and what happened to it. Adoption needs at least 0.5% less risk and zero guardrail violations, and then a person's approval. Sooner and later count the real damage whose repair day moved when the same seeds ran with and without the proposal (summed over the ten seeds): even when risk falls, some damage waits longer. Click a row for the moves with the most risk at stake (days moved × that damage's daily risk), three each way. Holdout risk is measured on five seeds never used for adoption.",

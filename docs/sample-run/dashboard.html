@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>road-triage ダッシュボード · 2026-12-05T06-55-39-200Z</title>
+<title>road-triage ダッシュボード · 2026-12-05T07-04-54-558Z</title>
 <style>
 .viz-root { color-scheme: light; --surface-1: #ffffff; --surface-2: #f6f6f4; --grid: #e4e4e2; --text-primary: #191919; --text-secondary: #666666; --s1: #257de0; --s2: #f47230; --s3: #00b894; --good: #0aac23; --critical: #dc3c3d; }
 @media (prefers-color-scheme: dark) { .viz-root { color-scheme: dark; --surface-1: #191919; --surface-2: #222222; --grid: #383838; --text-primary: #efefef; --text-secondary: #9c9c9c; --s1: #338ced; --s2: #e76624; --s3: #00a888; } }
@@ -56,13 +56,24 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 .ok { color: var(--good); font-weight: 600; }
 .ng { color: var(--critical); }
 .shifts { margin: 6px 0; padding-left: 4px; list-style: none; }
+.timeline { display: grid; gap: 10px; margin: 8px 0 18px; max-width: 70em; }
+.tl-row { display: grid; grid-template-columns: 15em 1fr 18em; gap: 12px; align-items: center; font-size: 13px; }
+.tl-track { position: relative; height: 14px; border-radius: 7px; background: var(--surface-2); }
+.tl-wait { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--text-secondary); opacity: 0.5; }
+.tl-dot { position: absolute; top: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--surface-1); }
+.tl-dot.ok { background: var(--good); }
+.tl-dot.ng { background: var(--critical); }
+.tl-scale { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 12px; }
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; }
+.story li { background: var(--surface-2); border-radius: 10px; padding: 12px 16px; }
+.story p { margin: 0 0 6px; font-size: 14px; }
 .note { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-width: 70em; }
 </style>
 </head>
 <body>
 <main class="viz-root">
 <h1>road-triage ダッシュボード</h1>
-<p class="lead muted">run 2026-12-05T06-55-39-200Z · スキル gpt-6-luna、分析モデル gpt-6.2-sol · 数値はすべてシミュレーター上のもの。グラフは <a href="report.html">report.html</a> · <a href="dashboard.en.html" hreflang="en">English</a></p>
+<p class="lead muted">run 2026-12-05T07-04-54-558Z · スキル gpt-6-luna、分析モデル gpt-6.2-sol · 数値はすべてシミュレーター上のもの。グラフは <a href="report.html">report.html</a> · <a href="dashboard.en.html" hreflang="en">English</a></p>
 
 <h2>1. 全体の流れ</h2>
 <p class="lead">上の段は毎日の判定。道路から上がってきた損傷の検出を重複統合し、固定のガードレール、採用済みのルール、残りを LLM スキルの順に判定して、優先度の高い順に作業班を出す。下の段は改善ループ。1か月の結果から分析モデルがルールを提案し、replay ゲート（同じ乱数で再シミュレーション）を通ったものだけを人が承認して、上の段の「採用ルール」に加える。点線の2つはシミュレーターが代わりに出している部分。</p>
@@ -80,7 +91,21 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 <text class="edge-label" x="771" y="128">承認したルール</text>
 </svg>
 
-<h2>2. 検出器が画像から判定するもの</h2>
+<h2>2. エージェントの判断が直るまで（1件の例）</h2>
+<p class="lead">エージェントの判断が直るまでを1件で追う。改善用シード 5 の同じ1か月を、ルール R002 の採用前と後で再生した。損傷の発生と検出は乱数が固定されていて、変わるのは判定と配班だけ。</p>
+<div class="timeline">
+<div class="tl-row"><span class="tl-label">採用前（LLM 優先度27）</span><div class="tl-track"><span class="tl-wait" style="left:16.67%;width:70.00%"></span><span class="tl-dot ng" style="left:86.67%"></span></div><span class="tl-note">27日目に補修・その時点でポットホール</span></div>
+<div class="tl-row"><span class="tl-label">採用後（R002 優先度43）</span><div class="tl-track"><span class="tl-wait" style="left:16.67%;width:0.00%"></span><span class="tl-dot ok" style="left:16.67%"></span></div><span class="tl-note">6日目に補修</span></div>
+<div class="tl-row tl-axis"><span></span><div class="tl-scale"><span>1日目</span><span>30日目</span></div><span></span></div>
+</div>
+<ol class="story">
+<li><h3>① エージェントの判断</h3><p>6日目に発生した縦ひび割れ（交通量3、確信度0.68）。採用ルールに当たらないので、LLM スキル（gpt-6-luna）が優先度27・期限720時間と判定した。優先度が低く、27日目まで補修されず、その間にポットホールに悪化した。</p></li>
+<li><h3>② ファクトリーの修正</h3><p>第1ラウンドで分析モデルが1か月の結果を読み、ルール R002「縦ひび割れ（D00）、緊急路線以外、通学路以外、交通量3以上、確信度0.5以上、確信度0.8未満 → 優先度43・96時間」を提案した。replay ゲート（改善用10シード）でリスク 131.93 → 128.52（-2.6%）、ガードレール違反0件で合格。（このサンプルは --auto-approve で承認）</p><p class="muted small">分析モデルの根拠: Thirty of 33 cases remained open, with a mean age of 12.48 days and a mean priority of 27. Crews repaired three cases and recorded no false-positive trips. At 37.45 pain per open case, this group is the next promotion candidate. Restricting the rule to traffic class 3 avoids adding the 47 open cases at traffic class 2.</p></li>
+<li><h3>③ 同じ条件で再テスト</h3><p>同じシード 5・同じ損傷を再生すると、ルール R002 が優先度43を付け、6日目に縦ひび割れのまま補修された（21日早い）。</p></li>
+</ol>
+<p class="muted small">代わりに待たされる損傷も出る。このルールで補修日が早まる250件（平均10.1日）・遅れる644件（平均3.5日）（10シードの合計）。 遅れた例: 横ひび割れ（D10）・交通量3、3日目に発生（seed 4）: 6日目 → 23日目（ポットホールに悪化）</p>
+
+<h2>3. 検出器が画像から判定するもの</h2>
 <p class="lead">道路の画像から、どこに・どの種類の損傷があるかを見つけ、確信度を付ける。黄色の枠はデータセットに付いている正解の注記で、検出器が当てにいく対象。</p>
 <section class="cards">
 <figure class="card">
@@ -104,7 +129,7 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 <p class="muted small">↑ 15日目に届いた検出の1件。road-triage が受け取るのはこの形で、確信度0.5未満には誤検知が多い。</p>
 <p class="muted small">参考画像: RDD2022 (Arya, Maeda, Sekimoto et al., 2022, <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">doi:10.6084/m9.figshare.21431547.v1</a>) の日本の画像。CC BY-SA 4.0、無加工、枠はデータセットの注記。road-triage がこれらの画像を処理したわけではなく、デモの検出器はシミュレーターが代わりに出している。</p>
 
-<h2>3. ある1日の流れ（15日目、holdout seed 901）</h2>
+<h2>4. ある1日の流れ（15日目、holdout seed 901）</h2>
 <p class="lead">同じ日・同じ道路を、ルールなし（第0ラウンド）と最後のルール（6本）で比べた。ルールが増えるほど LLM に聞く件数が減り、出動先の顔ぶれが変わる。</p>
 <div class="bar-row"><div class="bar-label">ルールなし（第0ラウンド）</div><div class="bar"><span class="seg s1" style="flex:44" title="LLM スキル 44件"></span></div><div class="bar-legend"><span class="badge"><i class="sw s1"></i>LLM スキル 44</span></div><div class="muted small">新規44件を判定 · 待ち347件から17件に出動 → 修理16・誤検知1</div></div>
 <div class="bar-row"><div class="bar-label">最後のルール（6本）</div><div class="bar"><span class="seg s2" style="flex:10" title="採用ルール 10件"></span><span class="seg s1" style="flex:35" title="LLM スキル 35件"></span></div><div class="bar-legend"><span class="badge"><i class="sw s2"></i>採用ルール 10</span><span class="badge"><i class="sw s1"></i>LLM スキル 35</span></div><div class="muted small">新規45件を判定 · 待ち344件から18件に出動 → 修理17・誤検知1</div></div>
@@ -156,7 +181,7 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 <details class="case"><summary><span><b>D10</b> 横ひび割れ</span><span>交通量1</span><span class="num">0.13</span><span><span class="badge"><i class="sw s1"></i>LLM スキル</span></span><span class="num">0</span><span class="num">2160h</span><span><span class="muted">待ち</span></span></summary><p>どの採用ルールにも当たらないので、LLM スキル（gpt-6-luna、Decisions API）が「D10・交通量1・確信度低」という状況の緊急度を5段階の確率で答え、その期待値から優先度0、最も確からしい段階から期限2160時間とした。状況ごとに1回だけ聞いてキャッシュしている。</p></details>
 <details class="case"><summary><span><b>D10</b> 横ひび割れ</span><span>交通量2</span><span class="num">0.42</span><span><span class="badge"><i class="sw s1"></i>LLM スキル</span></span><span class="num">0</span><span class="num">2160h</span><span><span class="muted">待ち</span></span></summary><p>どの採用ルールにも当たらないので、LLM スキル（gpt-6-luna、Decisions API）が「D10・交通量2・確信度低」という状況の緊急度を5段階の確率で答え、その期待値から優先度0、最も確からしい段階から期限2160時間とした。状況ごとに1回だけ聞いてキャッシュしている。</p></details>
 
-<h2>4. 改善ループの各ラウンド</h2>
+<h2>5. 改善ループの各ラウンド</h2>
 <p class="lead">分析モデルの提案ごとに、改善用の10シードで replay したリスクの変化（マイナスほど良い）と結果。採用の条件は 0.5% 以上の改善とガードレール違反0件で、そのうえで人が承認する。「早まる・遅れる」は、同じシードを提案ありとなしで走らせ、実在する損傷の補修日が動いた件数（10シードの合計）。リスクが下がっても、待たされる損傷は出る。行を押すと、賭かっているリスク（動いた日数×その損傷の1日のリスク）が大きい例を、早まる側と遅れる側から3件ずつ出す。holdout リスクは採用に使っていない5シードで測った値。</p>
 <section class="rounds">
 <article class="round"><h3>第1ラウンド <span class="muted">holdout リスク 13.10 → 12.65、ルール2本</span></h3><ol><li><details><summary><span class="mono">R001</span> 縦ひび割れ（D00）、緊急路線、通学路以外、交通量3以上、確信度0.5以上、確信度0.8未満 → 優先度44 <span class="num">-0.4%</span> <span class="muted">早まる69件（平均8.3日）・遅れる210件（平均2.7日）</span> <span class="ng">✕ リスクの改善が0.5%に届かない</span></summary><ul class="shifts"><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・緊急路線・交通量3、6日目に発生（seed 2）: 23日目（ポットホールに悪化） → 6日目</li><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・緊急路線・交通量3、10日目に発生（seed 1）: 26日目（ポットホールに悪化） → 14日目</li><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・緊急路線・交通量3、18日目に発生（seed 10）: 月末まで未補修（ポットホールに悪化） → 20日目</li><li><span class="ng">↓ 遅れる</span> ポットホール（D40）・交通量3、8日目に発生（seed 5）: 25日目 → 29日目</li><li><span class="ng">↓ 遅れる</span> 横ひび割れ（D10）・交通量3、13日目に発生（seed 2）: 14日目 → 月末まで未補修</li><li><span class="ng">↓ 遅れる</span> 横ひび割れ（D10）・交通量3、5日目に発生（seed 5）: 10日目 → 25日目</li></ul><p class="muted">Five of six cases remained open, with a mean age of 12.83 days and a mean priority of 27. Crews repaired one case and recorded no false-positive trips. This group had the highest reported pain per open case (38.50) among the eligible mid-confidence groups. Priority 44 moves it above the 30–39 crew cut-off.</p></details></li><li><details><summary><span class="mono">R002</span> 縦ひび割れ（D00）、緊急路線以外、通学路以外、交通量3以上、確信度0.5以上、確信度0.8未満 → 優先度43 <span class="num">-2.6%</span> <span class="muted">早まる250件（平均10.1日）・遅れる644件（平均3.5日）</span> <span class="ok">✓ 採用</span></summary><ul class="shifts"><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・交通量3、6日目に発生（seed 5）: 27日目（ポットホールに悪化） → 6日目</li><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・交通量3、9日目に発生（seed 1）: 30日目（ポットホールに悪化） → 10日目</li><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・交通量3、6日目に発生（seed 4）: 月末まで未補修（ポットホールに悪化） → 11日目</li><li><span class="ng">↓ 遅れる</span> 横ひび割れ（D10）・交通量3、3日目に発生（seed 4）: 6日目 → 23日目（ポットホールに悪化）</li><li><span class="ng">↓ 遅れる</span> 亀甲状ひび割れ（D20）・交通量3、5日目に発生（seed 7）: 8日目 → 月末まで未補修</li><li><span class="ng">↓ 遅れる</span> 縦ひび割れ（D00）・通学路・交通量2、5日目に発生（seed 6）: 9日目 → 22日目（ポットホールに悪化）</li></ul><p class="muted">Thirty of 33 cases remained open, with a mean age of 12.48 days and a mean priority of 27. Crews repaired three cases and recorded no false-positive trips. At 37.45 pain per open case, this group is the next promotion candidate. Restricting the rule to traffic class 3 avoids adding the 47 open cases at traffic class 2.</p></details></li><li><details><summary><span class="mono">R003</span> 横ひび割れ（D10）、緊急路線、通学路以外、交通量2以上、確信度0.5以上、確信度0.8未満 → 優先度42 <span class="num">-1.1%</span> <span class="muted">早まる166件（平均9.7日）・遅れる505件（平均3.0日）</span> <span class="ok">✓ 採用</span></summary><ul class="shifts"><li><span class="ok">↑ 早まる</span> 横ひび割れ（D10）・緊急路線・交通量2、6日目に発生（seed 7）: 26日目（ポットホールに悪化） → 8日目</li><li><span class="ok">↑ 早まる</span> 縦ひび割れ（D00）・緊急路線・交通量2、5日目に発生（seed 2）: 29日目（ポットホールに悪化） → 12日目</li><li><span class="ok">↑ 早まる</span> 横ひび割れ（D10）・緊急路線・交通量2、4日目に発生（seed 3）: 26日目（ポットホールに悪化） → 9日目</li><li><span class="ng">↓ 遅れる</span> 縦ひび割れ（D00）・交通量2、2日目に発生（seed 10）: 10日目 → 25日目（ポットホールに悪化）</li><li><span class="ng">↓ 遅れる</span> 横ひび割れ（D10）・交通量3、8日目に発生（seed 8）: 9日目 → 月末まで未補修</li><li><span class="ng">↓ 遅れる</span> 横ひび割れ（D10）・交通量3、2日目に発生（seed 3）: 11日目 → 月末まで未補修</li></ul><p class="muted">All 11 listed traffic-class-2 cases remained open, with a mean age of 17 days, a mean priority of 25, and 34.00 pain per open case. The three proposals cover 46 listed open cases against an estimated budget of 58.6 below-cut-off crew slots. This rule also matches traffic class 3, which was not reported for this group; check in replay that the additional matches do not exhaust the remaining capacity.</p></details></li></ol></article>

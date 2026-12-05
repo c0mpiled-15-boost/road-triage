@@ -151,6 +151,7 @@ async function writeDashboard(
     seed,
     before: await traceDay(first.rules),
     after: await traceDay(last.rules),
+    days: config.episode.days,
   };
   return (["ja", "en"] as const).map((lang) =>
     store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),

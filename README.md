@@ -41,8 +41,9 @@ pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve
 Each run writes `runs/<run-id>/`:
 
 - `report.html`: charts by round, adopted rules with rationale and replay evidence, rejected proposals
-- `dashboard.html` (Japanese) and `dashboard.en.html` (English): the pipeline as a diagram, what a road-damage detector reports for
-  each damage class (with dataset photos), one simulated day under no rules and under the final
+- `dashboard.html` (Japanese) and `dashboard.en.html` (English): the pipeline as a diagram; one damage followed from the LLM skill's
+  decision, through the rule that fixed it, to the re-test on the same seed; what a road-damage
+  detector reports for each damage class (with dataset photos), one simulated day under no rules and under the final
   rules with the reason for every decision, and each round's proposals with their replay results
 - `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
 
