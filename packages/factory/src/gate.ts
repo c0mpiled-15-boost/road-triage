@@ -14,9 +14,19 @@ interface RankedShift {
   readonly stake: number;
 }
 
-const pointOf = (fate: DamageFate): RepairPoint => ({
-  day: fate.repairedDay ?? null,
-  damageClass: fate.damage.damageClass,
+const pointOf = ({ repairedDay, damage, triage }: DamageFate): RepairPoint => ({
+  day: repairedDay ?? null,
+  damageClass: damage.damageClass,
+  triage:
+    triage === undefined
+      ? null
+      : {
+          confidence: triage.facts.confidence,
+          origin: triage.decision.origin,
+          ruleId: triage.decision.ruleId ?? null,
+          priority: triage.decision.priority,
+          deadlineHours: triage.decision.deadlineHours,
+        },
 });
 
 /** Damage by damage, where the candidate changed the repair day. Ids match because the seed fixes them. */

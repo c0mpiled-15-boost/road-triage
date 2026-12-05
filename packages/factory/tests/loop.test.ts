@@ -103,6 +103,11 @@ test("the gate lists damage the candidate repairs sooner and later", async () =>
   expect(shifts.examples.slice(0, fixedEarlier.length)).toEqual(fixedEarlier);
   expect(shifts.examples.length).toBe(fixedEarlier.length + Math.min(3, shifts.later));
   expect(fixedEarlier.some((shift) => shift.after.damageClass === "D40")).toBe(true);
+  expect(
+    fixedEarlier.some(
+      ({ before, after }) => before.triage?.origin === "llm" && after.triage?.ruleId === "R001",
+    ),
+  ).toBe(true);
   expect(shifts.soonerDays).toBeGreaterThanOrEqual(shifts.sooner);
   expect(shifts.laterDays).toBeGreaterThanOrEqual(shifts.later);
 });

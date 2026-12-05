@@ -1,4 +1,4 @@
-import type { DamageClass, PeriodMetrics, Rule } from "@road-triage/domain";
+import type { DamageClass, Decision, PeriodMetrics, Rule } from "@road-triage/domain";
 import type { PriorityBand, SituationStats } from "./analysis.ts";
 
 /** A rule the analyst wants to add, before any gate has looked at it. */
@@ -69,4 +69,15 @@ export interface RepairPoint {
   /** null: still open when the episode ended. */
   readonly day: number | null;
   readonly damageClass: DamageClass;
+  /** How triage first judged the case that reported it; null if it was never reported. */
+  readonly triage: TriageNote | null;
+}
+
+/** One triage decision with the detection confidence it was made on. */
+export interface TriageNote {
+  readonly confidence: number;
+  readonly origin: Decision["origin"];
+  readonly ruleId: string | null;
+  readonly priority: number;
+  readonly deadlineHours: number;
 }

@@ -151,15 +151,24 @@ export class World {
     return detections;
   }
 
-  /** A crew goes to the reported spot. A false positive still costs the trip. */
-  repairAt(segmentId: string, pos: number, damageClass: DamageClass): RepairOutcome {
+  /** The real damage a report at this spot points to, if any. Ground truth: for scoring, not triage. */
+  damageAt(segmentId: string, pos: number): Damage | undefined {
     for (const damage of this.damages.values()) {
       if (damage.segmentId === segmentId && Math.abs(damage.pos - pos) <= MATCH_TOLERANCE) {
-        this.damages.delete(damage.id);
-        this.streams.delete(damage.id);
-        const cost = repairCost(damage.damageClass, damage.baseDamaged);
-        return { repaired: true, costYen: cost.yen, crewDays: cost.crewDays, damage };
+        return damage;
       }
+    }
+    return undefined;
+  }
+
+  /** A crew goes to the reported spot. A false positive still costs the trip. */
+  repairAt(segmentId: string, pos: number, damageClass: DamageClass): RepairOutcome {
+    const damage = this.damageAt(segmentId, pos);
+    if (damage !== undefined) {
+      this.damages.delete(damage.id);
+      this.streams.delete(damage.id);
+      const cost = repairCost(damage.damageClass, damage.baseDamaged);
+      return { repaired: true, costYen: cost.yen, crewDays: cost.crewDays, damage };
     }
     return {
       repaired: false,

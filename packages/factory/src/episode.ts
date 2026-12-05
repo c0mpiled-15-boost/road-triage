@@ -33,6 +33,8 @@ export interface DamageFate {
   readonly segment: Segment;
   /** undefined: still open when the episode ended. */
   readonly repairedDay: number | undefined;
+  /** How triage first judged the case that reported it; undefined if it was never reported. */
+  readonly triage: { readonly facts: CaseFacts; readonly decision: Decision } | undefined;
 }
 
 export interface EpisodeResult {
@@ -73,12 +75,13 @@ export async function runEpisode(
   const factsOf = new Map<string, CaseFacts>();
   const closed: Array<CaseRecord> = [];
   const fates: Array<DamageFate> = [];
+  const triageOf = new Map<string, NonNullable<DamageFate["triage"]>>();
   const fateOf = (damage: Damage, repairedDay: number | undefined): DamageFate => {
     const segment = world.segments.get(damage.segmentId);
     if (segment === undefined) {
       throw new Error(`damage ${damage.id} is on unknown segment ${damage.segmentId}`);
     }
-    return { damage, segment, repairedDay };
+    return { damage, segment, repairedDay, triage: triageOf.get(damage.id) };
   };
   let risk = 0;
   let cost = 0;
@@ -121,6 +124,12 @@ export async function runEpisode(
     const triaged = await triage(fresh, rules, skill);
     for (const decision of triaged) {
       decisions.set(decision.caseId, decision);
+      const item = byId.get(decision.caseId);
+      const facts = factsOf.get(decision.caseId);
+      const damage = item === undefined ? undefined : world.damageAt(item.segmentId, item.pos);
+      if (damage !== undefined && facts !== undefined && !triageOf.has(damage.id)) {
+        triageOf.set(damage.id, { facts, decision });
+      }
     }
 
     const open = cases.flatMap((item) => {
