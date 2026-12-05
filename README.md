@@ -1,10 +1,100 @@
-# road-triage
+# Right of Way (road-triage)
 
-c0mpiled-15 (theme: Software Factory) entry. A triage system for road-damage detections that
-compiles judgments into rules: an LLM judges what no rule covers, an analyst model proposes rules
-from simulated outcomes, code replays each proposal on fixed seeds, and a person approves it.
+English | [日本語](README.ja.md)
+
+**A Software Factory that helps Japanese city halls decide which road damage to fix first, and
+turns every staff judgment into a better, verified rule for that town.**
+
+Entry for c0mpiled-15 (theme: Software Factory).
+
+## Why this exists
+
+**Japan is shrinking, but its roads are not.** Rural towns are losing people, yet the roads stay,
+and so do the potholes. In Japan, each municipality (about 1,700 city, town and village halls)
+maintains its own local roads. When a road is damaged, residents call city hall, and city hall
+must decide what to fix and explain when.
+
+**Finding damage is being automated.** Residents report potholes from their phones, and cameras on
+patrol cars detect cracks with AI. Reports now arrive faster than ever.
+
+**Deciding is the bottleneck.** Someone still has to decide which report comes first, and those
+people are disappearing:
+
+- Municipal civil engineering staff fell from 123,761 in 1996 to 91,198 in 2024 (−26%).
+- 440 municipalities, about one in four, have no technical staff at all.
+
+Source: Ministry of Land, Infrastructure, Transport and Tourism (MLIT),
+「人の群マネ」の推進について ("Promoting shared engineering staff across municipalities"),
+Document 6 (June 2025), p.2. The government's answer is for neighbouring towns to share engineers.
+Right of Way works on the other side: it makes each remaining engineer's judgment count for more.
+
+**Deciding is also hard.** It is triage, like an emergency room: two repair crews a day cannot fix
+everything. Every choice must be explained to residents who ask "when will my road be fixed?" And
+the right rules differ by town: a snow-country city, a mountain village and a commuter suburb weigh
+the same pothole differently.
+
+## What we built
+
+Right of Way does not ship one fixed ranking. It ships **rules that each town can grow**, and a
+factory that improves them safely.
+
+```
+ every day                       when something goes wrong
+ ─────────                       ─────────────────────────
+ reports & detections            staff feedback  /  tickets raised by the app
+        │                                   │
+ safety guardrail (fixed)              sort the cause
+        │                                   │
+ approved rules ◀──────────┐       AI agent proposes a rule
+        │                  │                │
+ LLM judges the rest       │       replay the same month in code:
+        │                  │       who gets fixed sooner, who waits longer
+ today's crew plan         │                │
+                           └──── section chief approves
+```
+
+1. **Triage every day.** A fixed safety guardrail comes first (potholes on emergency routes within
+   24 hours). Then the rules the town has approved. An LLM judges only what no rule covers.
+2. **Turn problems into tickets.** City staff can push back on a priority ("potholes in the north
+   district always come last"), and the app raises tickets from data (a high-risk case waited too
+   long, a deferred crack got worse). The factory first sorts the cause: missing input, wrong
+   weighting, a delay outside the rules, or a rule that was fine. Only a weighting problem leads to
+   a rule change. See [docs/requirements/factory-tickets.md](docs/requirements/factory-tickets.md)
+   (Japanese).
+3. **Test before anything changes.** An AI agent proposes a rule. Code, not a model, replays the
+   same simulated month with and without it, and shows who gets fixed sooner and who waits longer.
+   A rule that breaks the safety guardrail or fails to lower risk is rejected automatically.
+4. **A person decides.** The section chief, the manager responsible for road maintenance, approves
+   or rejects. Nothing reaches the street without approval, and every rule keeps its reason and
+   evidence, so the town can explain each decision.
+
+## What works today
+
+| Part                                                                   | Status                                                           | Where                                          |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days      | `packages/`, `apps/cli`, `apps/agent` (Mastra) |
+| Run report and dashboard                                               | Generated for every run; a sample run is included                | `docs/sample-run/`                             |
+| Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine | `mock/`                                        |
+| Feedback and app tickets as factory input                              | Designed, not yet implemented                                    | `docs/requirements/factory-tickets.md`         |
+| Pitch video                                                            | Prototype (Remotion)                                             | `video/`                                       |
+
+In the sample run (4 rounds), expected risk on held-out scenarios fell from 13.10 to 11.68 (−11%)
+with zero guardrail violations. This is one run on a synthetic simulator, not a measured result.
+
+## Try it
+
+GitHub shows HTML files as source. Download them and open them in a browser.
+
+- [docs/sample-run/dashboard.en.html](docs/sample-run/dashboard.en.html): one run, stage by stage,
+  following a single damage from the LLM's decision to the rule that fixed it
+- [mock/docs/index.html](mock/docs/index.html): what city staff and the section chief would click
+- To run the factory yourself, see [Run it](#run-it) (needs an OpenAI API key)
 
 ## The loop
+
+A triage system for road-damage detections that compiles judgments into rules: an LLM judges what
+no rule covers, an analyst model proposes rules from simulated outcomes, code replays each proposal
+on fixed seeds, and a person approves it.
 
 ```
 detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LLM skill (the rest) ──▶ crew plan
