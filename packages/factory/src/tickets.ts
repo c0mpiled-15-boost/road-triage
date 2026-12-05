@@ -89,9 +89,9 @@ const citing = (proposals: ReadonlyArray<RuleProposal>, ticketId: number) =>
   proposals.filter(({ tickets }) => tickets?.includes(ticketId) === true);
 
 const holdName = {
-  jurisdiction: "所管の照会",
-  ordering: "発注待ち",
-  contractor: "業者待ち",
+  jurisdiction: "an inquiry to another office",
+  ordering: "waiting for an order",
+  contractor: "waiting for a contractor",
 } as const satisfies Record<Exclude<TicketHold, "none">, string>;
 
 /**
@@ -110,7 +110,7 @@ export function settleVerdicts(
       settled.set(id, {
         ticketId: id,
         verdict: "C",
-        reason: `受付時の記録に、対応が止まっていた理由（${holdName[hold]}）があります。遅れの原因はトリアージの外にあるため、ルールは変えず、滞留理由として記録します。`,
+        reason: `The ticket records that work stood still (${holdName[hold]}). The delay came from outside triage, so the rules stay as they are and the hold is recorded.`,
       });
     }
   }
@@ -124,7 +124,7 @@ export function settleVerdicts(
         ? {
             ...entry,
             verdict: "D",
-            reason: `重みの問題と見ましたが、変更候補のルールを作れなかったため、現行ルールのままとします（分析モデルの見立て: ${entry.reason}）`,
+            reason: `This looked like a scoring problem, but no rule change was proposed for it, so the current rules stay. Analyst's note: ${entry.reason}`,
           }
         : entry,
     );
@@ -170,13 +170,13 @@ export function afterReplay(
     const replays = tried
       .map(
         ({ proposal, gate }) =>
-          `${proposal.id} はリスク ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}（${percent(gate)}）・安全基準の違反 ${gate.candidateViolations}件`,
+          `${proposal.id}: risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${percent(gate)}), safety violations ${gate.candidateViolations}`,
       )
-      .join("、");
+      .join("; ");
     return {
       ...base,
       verdict: "D",
-      verdictReason: `重みの問題と見て変更候補を作りましたが、同じ1か月の再現で ${replays} となり、採用の基準に届きませんでした。現行ルールのままとします。`,
+      verdictReason: `This looked like a scoring problem and a rule change was tried, but replaying the same month gave ${replays}, short of the adoption bar. The current rules stay.`,
       ruleIds: [],
     };
   });

@@ -45,7 +45,7 @@ const ProposalsSchema = z.object({
         reason: z
           .string()
           .describe(
-            "For the staff member who filed it, in Japanese, one or two sentences citing the snapshot",
+            "For the staff member who filed it, in English, one or two sentences citing the snapshot",
           ),
       }),
     )

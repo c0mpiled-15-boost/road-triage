@@ -39,7 +39,7 @@ test("a B verdict without a rule citing it becomes D; citations keep only B tick
     [2, "A"],
     [3, "D"],
   ]);
-  expect(verdicts[2]?.reason).toContain("変更候補のルールを作れなかった");
+  expect(verdicts[2]?.reason).toContain("no rule change was proposed");
 });
 
 test("a citation of a ticket that is not B is dropped from the rule", () => {
@@ -63,7 +63,7 @@ test("a B ticket whose rules all fail the replay becomes D with the replay numbe
     ],
   );
   expect(failed).toMatchObject({ status: "classified", verdict: "D", ruleIds: [] });
-  expect(failed?.verdictReason).toContain("R010 はリスク 100.00 → 100.40（+0.4%）");
+  expect(failed?.verdictReason).toContain("R010: risk 100.00 → 100.40 (+0.4%)");
   expect(waiting).toMatchObject({ status: "classified", verdict: "B", ruleIds: ["R012"] });
 });
 
@@ -107,6 +107,6 @@ test("a case recorded as held up is C by code, whatever the analyst said or left
     [1, "C"],
     [2, "C"],
   ]);
-  expect(verdicts[0]?.reason).toContain("発注待ち");
+  expect(verdicts[0]?.reason).toContain("waiting for an order");
   expect(proposals[0]).not.toHaveProperty("tickets");
 });
