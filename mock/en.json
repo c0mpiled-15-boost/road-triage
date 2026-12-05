@@ -513,5 +513,18 @@
   "次の判定例を見る →": "Try a new matching case →",
   "同条件の新着例": "New case with matching facts",
   "参照した指示": "Instruction used: ",
-  "根拠資料、優先度の差、適用条件を確認してください。": "Check the evidence, score change and scope."
+  "根拠資料、優先度の差、適用条件を確認してください。": "Check the evidence, score change and scope.",
+  "当日の案件": "Today's cases",
+  "案件の進行": "Case workflow",
+  "履歴・試算": "History and simulations",
+  "案件を選ぶ": "Select a case",
+  "案件の判定を見る": "Review case decision",
+  "判定を確認": "Review decision",
+  "変更理由を入力": "Enter change reason",
+  "現在の判定を維持して一覧へ": "Keep current decision and return",
+  "改善票を検証": "Test the ticket",
+  "検査結果を確認": "Review test results",
+  "適用結果を確認": "Verify outcome",
+  "次の判定例を見る": "Try next matching case",
+  "案件一覧へ戻る": "Return to cases"
 }

@@ -167,10 +167,36 @@ function startCapture(index:number){
   })
 }
 const phaseLabel:Record<LocalTicket['phase'],string>={draft:'検査待ち',tested:'承認待ち',active:'適用済み',local:'今回のみ',blocked:'要確認'}
+function setWorkStep(step:number,label:string,action:string,forward:()=>void,back?:()=>void){
+  const dock=byId('workDock')
+  dock.hidden=false
+  document.body.classList.add('with-work-dock')
+  byId('stepIndex').textContent=step+' / 4'
+  byId('stepLabel').textContent=label
+  byId('stepAction').textContent=action
+  on('stepAction',forward)
+  byId('stepBack').hidden=!back
+  if(back)on('stepBack',back)
+}
+function clearWorkStep(){
+  byId('workDock').hidden=true
+  document.body.classList.remove('with-work-dock')
+}
+function openWorkCase(row:number){go('day/case/'+row)}
+function renderWorkCase(row:number){
+  const c=recordedDay.dayCases[row-1]
+  if(!c)return
+  const decision=municipalDecision(c)
+  byId('day').innerHTML='<header class="trace-head"><h2>'+damageNames[c.damage]+'</h2><span>Day '+recordedDay.day+' / #'+row+'</span></header>'+
+    '<article class="paper work-case"><div class="casetop"><strong>'+c.damage+' · '+c.road+'</strong>'+chip(c.outcome)+'</div>'+
+    '<dl class="facts"><dt>優先度</dt><dd>'+decision.priority+'</dd><dt>判定元</dt><dd>'+decision.source+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd></dl>'+
+    '<a class="trace-link" id="asIsCase" href="#day">現在の判定を維持して一覧へ</a></article>'
+  setWorkStep(2,'判定を確認','変更理由を入力',()=>startCapture(row-1),()=>go('day'))
+}
 function renderObjections(){
   const list=localTickets(), t=list.find(t=>t.id===Number(location.hash.split('/')[1]))??list[0]
   const header='<header class="trace-head"><h2>判断の見直し</h2><span>'+cities[city].name+'</span></header>'
-  if(!t){byId('objections').innerHTML=header+'<p>案件を開き、現在の優先度に対する変更理由を記録してください。</p><a class="trace-link" href="#day">毎日の判定 →</a>';return}
+  if(!t){clearWorkStep();byId('objections').innerHTML=header+'<p>案件を開き、現在の優先度に対する変更理由を記録してください。</p><a class="trace-link" href="#day">毎日の判定 →</a>';return}
   const current=recordedDay.dayCases.find(c=>applies(t,c))
   const affected=recordedDay.dayCases.filter(c=>applies(t,c))
   const guard:DayCase={damage:'D40',road:'緊急路線',confidence:'0.95',priority:'100',source:'ガードレール',hours:'24',outcome:''}
@@ -198,9 +224,17 @@ function renderObjections(){
   on('testScope',()=>{advance(pass?'tested':'blocked');if(!pass)say('根拠資料、優先度の差、適用条件を確認してください。')})
   on('acceptScope',()=>advance(pass?'active':'blocked'))
   on('keepScope',()=>advance('local'))
+  const revisit=()=>openWorkCase(t.caseRow)
+  if(t.phase==='draft')setWorkStep(3,'改善票を検証','同じ条件で再検査',()=>byId('testScope').click(),revisit)
+  else if(t.phase==='tested')setWorkStep(3,'検査結果を確認','自治体の指示として採用',()=>byId('acceptScope').click(),revisit)
+  else if(t.phase==='active'&&!location.hash.endsWith('/next'))setWorkStep(4,'適用結果を確認','次の判定例を見る',()=>go('objections/'+t.id+'/next'),revisit)
+  else setWorkStep(4,t.phase==='active'?'適用結果を確認':phaseLabel[t.phase],'案件一覧へ戻る',()=>go('day'))
+
 }
 
 function renderDay(){
+  const row=Number(location.hash.split('/')[2])
+  if(location.hash.startsWith('#day/case/')&&Number.isInteger(row)&&recordedDay.dayCases[row-1]){renderWorkCase(row);return}
   const {day,seed,detections,dayCases,comparison,photos,config}=recordedDay
   const after=comparison[1],before=comparison[0]
   const count=(origin:string)=>dayCases.filter(c=>c.source===origin).length
@@ -214,7 +248,7 @@ function renderDay(){
     const ruleset=proposals.find(p=>p.id===c.source)
     const explanation=ruleset?'採用ルールが一致':'ガードレール'===c.source?'緊急路線の固定基準':'該当ルールなし'
     const pic='<div class="trace-photo"><img loading="lazy" width="'+photo.width+'" height="'+photo.height+'" src="'+photo.src+'" alt="'+damageNames[c.damage]+'">'+photo.boxes.map(b=>'<i style="left:'+100*b.xmin/photo.width+'%;top:'+100*b.ymin/photo.height+'%;width:'+100*(b.xmax-b.xmin)/photo.width+'%;height:'+100*(b.ymax-b.ymin)/photo.height+'%"></i>').join('')+'</div>'
-    return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl><button class="text" data-capture="'+i+'">優先度を見直す</button></div></div></details>'
+    return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl><button class="text" data-capture="'+i+'">案件の判定を見る</button></div></div></details>'
   }).join('')
   const header='<header class="trace-head"><h2>道路トリアージ</h2><span>シミュレーション · Day '+day+' / Seed '+seed+'</span></header>'
   if(mode==='factory'){
@@ -229,7 +263,14 @@ function renderDay(){
     '<div class="trace-section"><h3>当日の新規案件</h3><small>'+dayCases.length+'</small></div><div class="trace-table"><div class="trace-labels"><span>損傷</span><span>判定元</span><span>優先度</span><span>対応</span></div>'+dayList+'</div>'+
     (visibleDayCases<dayCases.length?button('moreTrace','すべての案件を表示'):'')+
     '<details class="source-note"><summary>データの出典</summary><p>検出と配班は保存済みの合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p><p>RDD2022 · Arya, Maeda, Sekimoto et al. (2022) · <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></details>'
-  byId('day').querySelectorAll<HTMLButtonElement>('[data-capture]').forEach(b=>b.onclick=()=>startCapture(Number(b.dataset.capture)))
+  const chosen=()=>Number(byId('day').querySelector<HTMLButtonElement>('.trace-case[open] [data-capture]')?.dataset.capture??0)+1
+  setWorkStep(1,'案件を選ぶ','案件の判定を見る',()=>openWorkCase(chosen()))
+  byId('day').querySelectorAll<HTMLDetailsElement>('.trace-case').forEach(detail=>{
+    detail.name='trace-selection'
+    detail.addEventListener('toggle',()=>{if(page==='day' && !location.hash.includes('case'))byId('stepLabel').textContent='案件を選ぶ · #'+chosen()})
+  })
+  byId('stepLabel').textContent='案件を選ぶ · #1'
+  byId('day').querySelectorAll<HTMLButtonElement>('[data-capture]').forEach(b=>b.onclick=()=>openWorkCase(Number(b.dataset.capture)+1))
   on('moreTrace',()=>{visibleDayCases=dayCases.length;renderDay();byId('day').querySelectorAll<HTMLElement>('.trace-case summary')[6]?.focus()})
 }
 
@@ -523,6 +564,8 @@ function route(){
   const parts=location.hash.slice(1).split('/')
   page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':'day'
   document.body.classList.toggle('owner-mode',page==='owner')
+  byId<HTMLDetailsElement>('resourcesMore').open=['review','changes','objections'].includes(page)&&!location.hash.startsWith('#objections/')
+
   byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
   byId<HTMLAnchorElement>('switchRole').href=page==='owner'?'#updates':'#owner'
   byId('restart').hidden=['owner','updates','day'].includes(page)
@@ -761,6 +804,7 @@ function review(){
   byId('history').innerHTML=state.log.map(line=>'<div class="historyline">'+safe(line)+'</div>').join('')||'<p class="empty">記録された判断はありません。</p>'
 }
 function render(){
+  clearWorkStep()
   const count=state.trials.filter(actionable).length
   byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
   if(page==='updates'||page==='owner')renderProduct()
