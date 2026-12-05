@@ -23,6 +23,8 @@ const ConfigSchema = z.object({
     holdout: z.array(z.number().int()).min(1),
   }),
   maxProposalsPerRound: z.number().int().positive(),
+  /** Minimum relative risk reduction in replay for adoption (0.005 = 0.5%). */
+  minRiskImprovement: z.number().min(0).max(1),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

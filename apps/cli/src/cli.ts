@@ -85,12 +85,17 @@ async function run(options: {
   await skill.prepare(allSituations());
   record({ round: 0, rules, holdout: await evaluate(holdout, rules, skill), proposals: [] });
   for (let round = 1; round <= options.rounds; round++) {
-    const history = records.flatMap((entry) => entry.proposals);
-    const report = await runRound(round, rules, history, improvement, holdout, {
-      skill,
-      analyst,
-      approval,
-    });
+    const report = await runRound(
+      {
+        round,
+        rules,
+        history: records.flatMap((entry) => entry.proposals),
+        improvement,
+        holdout,
+        minImprovement: config.minRiskImprovement,
+      },
+      { skill, analyst, approval },
+    );
     for (const { proposal, gate, adopted } of report.proposals) {
       if (!gate.passed) {
         process.stdout.write(`  rejected ${describeRule(proposal)} — ${gate.reasons.join(", ")}\n`);

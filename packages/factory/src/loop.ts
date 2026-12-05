@@ -20,15 +20,22 @@ export interface LoopDeps {
   readonly approval: ApprovalPort;
 }
 
+export interface RoundInput {
+  readonly round: number;
+  readonly rules: ReadonlyArray<Rule>;
+  /** Earlier proposals with their replay results. */
+  readonly history: ReadonlyArray<ProposalOutcome>;
+  /** Seeds the gate replays to decide adoption. */
+  readonly improvement: ReadonlyArray<EpisodeConfig>;
+  /** Seeds used only to report; never influence adoption. */
+  readonly holdout: ReadonlyArray<EpisodeConfig>;
+  /** Minimum relative risk reduction a proposal must show in replay (e.g. 0.005 = 0.5%). */
+  readonly minImprovement: number;
+}
+
 /** One factory round: run, analyse, gate on improvement seeds, ask a person, adopt, report on holdout. */
-export async function runRound(
-  round: number,
-  rules: ReadonlyArray<Rule>,
-  history: ReadonlyArray<ProposalOutcome>,
-  improvement: ReadonlyArray<EpisodeConfig>,
-  holdout: ReadonlyArray<EpisodeConfig>,
-  deps: LoopDeps,
-): Promise<RoundReport> {
+export async function runRound(input: RoundInput, deps: LoopDeps): Promise<RoundReport> {
+  const { round, rules, history, improvement, holdout, minImprovement } = input;
   const [first] = improvement;
   if (first === undefined) {
     throw new Error("at least one improvement seed is required");
@@ -45,7 +52,13 @@ export async function runRound(
   const outcomes: Array<ProposalOutcome> = [];
   for (const proposal of proposals) {
     const trial: Rule = { ...proposal, approvedBy: "auto" };
-    const verdict = await gate(improvement, adoptedRules, [...adoptedRules, trial], deps.skill);
+    const verdict = await gate(
+      improvement,
+      adoptedRules,
+      [...adoptedRules, trial],
+      deps.skill,
+      minImprovement,
+    );
     const approvedBy = verdict.passed ? await deps.approval.approve(proposal, verdict) : undefined;
     if (approvedBy !== undefined) {
       adoptedRules.push({ ...proposal, approvedBy });

@@ -46,5 +46,7 @@ positive.
 ## Acceptance
 
 Every proposal is replayed on the same simulated months with and without it. It is adopted only if
-`riskExpected` goes down and the guardrail is never violated, and then a person approves it. Write a
+`riskExpected` goes down by at least 0.5% and the guardrail is never violated, and then a person
+approves it. Nudging a priority by a few points rarely clears that bar; propose changes large
+enough to reorder which cases crews reach first. Write a
 `rationale` a city engineer can check: cite the numbers from the situation table that motivated it.
