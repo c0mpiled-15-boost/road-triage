@@ -1,4 +1,5 @@
 import { damageClasses } from "@road-triage/domain";
+import type { RoundOrigin } from "@road-triage/factory";
 import { z } from "zod";
 
 /** The Mastra server running the factory-round workflow (`pnpm --filter @road-triage/agent dev`). */
@@ -58,6 +59,8 @@ const RunListSchema = z.object({ runs: z.array(z.object({ runId: z.string() })) 
 export const RunDetailSchema = z.object({
   runId: z.string(),
   createdAt: z.string(),
+  /** Set by the factory itself on the rounds it starts: "follow-up" or "schedule". */
+  resourceId: z.string().nullish(),
   status: z.string(),
   steps: z
     .record(z.string(), z.object({ status: z.string(), suspendPayload: z.unknown().optional() }))
@@ -70,6 +73,8 @@ export const RunDetailSchema = z.object({
 export interface ReviewRun {
   readonly runId: string;
   readonly createdAt: string;
+  /** Why the factory started the round by itself; null when a person or a new ticket started it. */
+  readonly origin: RoundOrigin | null;
   readonly status: "running" | "waiting" | "done" | "failed";
   /** The step in progress while running: analyze, replay or adopt. */
   readonly step: string | null;
@@ -91,6 +96,10 @@ export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun 
   const base = {
     runId: detail.runId,
     createdAt: detail.createdAt,
+    origin:
+      detail.resourceId === "follow-up" || detail.resourceId === "schedule"
+        ? detail.resourceId
+        : null,
     step: null,
     candidates: [],
     tickets: [],

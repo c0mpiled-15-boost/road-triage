@@ -28,5 +28,6 @@
     "holdout": [901, 902, 903, 904, 905]
   },
   "maxProposalsPerRound": 5,
-  "minRiskImprovement": 0.005
+  "minRiskImprovement": 0.005,
+  "review": { "dayOfMonth": 1 }
 }

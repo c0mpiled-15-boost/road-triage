@@ -27,6 +27,8 @@ const ConfigSchema = z.object({
   maxProposalsPerRound: z.number().int().positive(),
   /** Minimum relative risk reduction in replay for adoption (0.005 = 0.5%). */
   minRiskImprovement: z.number().min(0).max(1),
+  /** The monthly scheduled round starts on or after this day (Asia/Tokyo); 28 at most, so every month has it. */
+  review: z.object({ dayOfMonth: z.number().int().min(1).max(28) }),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

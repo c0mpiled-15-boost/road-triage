@@ -2,7 +2,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { decideRound, reviewState, startRound } from "./factory.ts";
 
-export const getReview = createServerFn({ method: "GET" }).handler(async () => reviewState());
+/** The recent rounds, and the monthly review's day and next date (Asia/Tokyo). */
+export const getReview = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadConfig, loadScheduleMonth } = await import("@road-triage/cli");
+  const { nextScheduledReview } = await import("@road-triage/factory");
+  const { dayOfMonth } = loadConfig().review;
+  const schedule = {
+    dayOfMonth,
+    next: nextScheduledReview(new Date(), dayOfMonth, loadScheduleMonth()),
+  };
+  return { ...(await reviewState()), schedule };
+});
 
 export const startReview = createServerFn({ method: "POST" }).handler(async () => startRound());
 

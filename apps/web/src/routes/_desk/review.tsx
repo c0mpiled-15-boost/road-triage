@@ -30,6 +30,13 @@ const releaseDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Tokyo",
 });
 
+const originLabel = {
+  schedule: " · started by the monthly review",
+  "follow-up": " · started for tickets filed during the previous round",
+} as const;
+
+const originOf = (run: ReviewRun): string => (run.origin === null ? "" : originLabel[run.origin]);
+
 const change = (before: number, after: number): string =>
   `${before.toFixed(2)} → ${after.toFixed(2)} (${((after / before - 1) * 100).toFixed(1)}%)`;
 
@@ -168,6 +175,7 @@ function outcomeOf(run: ReviewRun): string {
 
 function Review() {
   const state = Route.useLoaderData();
+  const { schedule } = state;
   const router = useRouter();
   const [starting, setStarting] = useState(false);
   const runs = state.connected ? state.runs : [];
@@ -198,6 +206,13 @@ function Review() {
         <div>
           <h2>Factory review</h2>
           <span>Awaiting decision ({pending})</span>
+          <span>
+            Monthly review: day {schedule.dayOfMonth} of each month (next{" "}
+            {releaseDate.format(
+              new Date(Date.UTC(schedule.next.year, schedule.next.month - 1, schedule.next.day, 3)),
+            )}
+            )
+          </span>
         </div>
         <button
           type="button"
@@ -215,7 +230,8 @@ function Review() {
       )}
       {running.map((run) => (
         <p key={run.runId} className="review-progress">
-          Round started at {clock.format(new Date(run.createdAt))} · {progressOf(run.step)}…
+          Round started at {clock.format(new Date(run.createdAt))}
+          {originOf(run)} · {progressOf(run.step)}…
         </p>
       ))}
       {waiting.map((run) => (
@@ -235,7 +251,10 @@ function Review() {
           {finished.map((run) => (
             <Fragment key={run.runId}>
               <p className="release-entry">
-                <small>Started at {clock.format(new Date(run.createdAt))}</small>
+                <small>
+                  Started at {clock.format(new Date(run.createdAt))}
+                  {originOf(run)}
+                </small>
                 {outcomeOf(run)}
               </p>
               <TicketVerdicts run={run} />

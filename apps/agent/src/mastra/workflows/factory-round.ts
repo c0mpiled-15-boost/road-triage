@@ -6,6 +6,7 @@ import * as domain from "@road-triage/domain";
 import * as factory from "@road-triage/factory";
 /* oxlint-enable import/no-namespace */
 import { z } from "zod";
+import { followUp } from "../rounds.ts";
 
 const {
   GateResultSchema,
@@ -84,6 +85,7 @@ const analyze = createStep({
     rules: z.array(RuleSchema),
     proposals: z.array(ProposalSchema),
     verdicts: z.array(VerdictSchema),
+    seen: z.array(z.number()).describe("Ids of the open tickets this round read"),
   }),
   execute: async () => {
     const { config, llm, skill } = await getFactory();
@@ -96,11 +98,12 @@ const analyze = createStep({
       minImprovement: config.minRiskImprovement,
       existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
     });
+    const tickets = openTickets();
     const answer = await propose(
       {
         rules,
         history: [],
-        tickets: openTickets(),
+        tickets,
         improvement: episodesOf(config, config.seeds.improvement),
       },
       { skill, analyst },
@@ -109,6 +112,7 @@ const analyze = createStep({
       rules: rules.map(citing),
       proposals: answer.proposals.map(citing),
       verdicts: [...answer.verdicts],
+      seen: tickets.map(({ id }) => id),
     };
   },
 });
@@ -253,7 +257,8 @@ const adopt = createStep({
     }),
     tickets: z.array(TicketUpdateSchema),
   }),
-  execute: async ({ inputData }) => {
+  execute: async (params) => {
+    const { inputData, mastra, runId } = params;
     const { config, skill } = await getFactory();
     const holdout = episodesOf(config, config.seeds.holdout);
     const inForce = inputData.rules.map(withCode);
@@ -272,6 +277,11 @@ const adopt = createStep({
     updateTickets(tickets);
     const before = await evaluate(holdout, inForce, skill);
     const after = await evaluate(holdout, rules, skill);
+    // Every round that does not fail ends here (approve passes straight through without candidates).
+    const { seen } = await params.getStepResultAsync(analyze);
+    followUp(mastra, runId, seen).catch((error: unknown) => {
+      mastra.getLogger().error("The follow-up round did not start", { error });
+    });
     return {
       adopted: inputData.approved.map(({ id }) => id),
       version: released?.version ?? null,
