@@ -108,7 +108,7 @@ li { margin: 4px 0; }
 <rect class="box" x="60" y="396" width="380" height="84" rx="10"/>
 <text class="step-title" x="76" y="426">④ チケットを起こす</text>
 <text class="step-body" x="76" y="450">職員のフィードバック（F・T1・T5）と</text>
-<text class="step-body" x="76" y="468">アプリの自動起票（T2〜T4）。当時の事実を添える。</text>
+<text class="step-body" x="76" y="468">アプリの自動起票（T2〜T4）。係長が見て発行する。</text>
 <rect class="pill" x="264" y="410" width="50" height="20" rx="10"/><circle class="sw llm" cx="275" cy="420" r="4.5"/><text class="pill-text" x="284" y="424">LLM</text>
 <rect class="pill" x="320" y="410" width="62" height="20" rx="10"/><circle class="sw code" cx="331" cy="420" r="4.5"/><text class="pill-text" x="340" y="424">コード</text>
 <rect class="pill" x="388" y="410" width="40" height="20" rx="10"/><circle class="sw human" cx="399" cy="420" r="4.5"/><text class="pill-text" x="408" y="424">人</text>
@@ -262,13 +262,13 @@ li { margin: 4px 0; }
 <thead><tr><th>手順</th><th>いまの実装</th><th>場所</th></tr></thead>
 <tbody>
 <tr><td>①〜③</td><td>シミュレーターが問い合わせ（検知）と補修の結果を作る。重複の統合・安全基準・ルール・SKILL・配班は本番と同じコード</td><td><code>packages/sim</code>、<code>packages/triage</code></td></tr>
-<tr><td>④ チケット</td><td>本体は未実装。ファクトリーはチケットを受けず、1か月分の結果をまとめて読む（図の「月1回の定期見直し」に当たる）。職員が優先度に異議を出す画面はモックにある</td><td><code>mock/</code></td></tr>
+<tr><td>④ チケット</td><td>本体は未実装。ファクトリーはチケットを受けず、1か月分の結果をまとめて読む（図の「月1回の定期見直し」に当たる）。下書きを係長が発行する流れはモックで試せる（本体にはつながっていない）</td><td><code>mock/</code></td></tr>
 <tr><td>⑤ 仕分け</td><td>未実装。誰が A〜D を判定するか（コード・LLM・人）もまだ決めていない</td><td><a href="factory-tickets.md">factory-tickets.md</a></td></tr>
 <tr><td>⑥ ルール案</td><td>動いている。ただし作るのは when → then のルールの追加で、factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
 <tr><td>⑦ 再現</td><td>動いている。改善用の10シードで案の有無を比べ、損傷ごとに早まった・遅れた日数を数える</td><td><code>packages/factory/src/gate.ts</code></td></tr>
 <tr><td>承認待ち・⑧</td><td>動いている。CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態はメモリ上だけで、サーバーを止めると消える</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code></td></tr>
 <tr><td>⑨ 版</td><td><code>data/rules.json</code> を書き換える。版番号と適用日はまだ無い。実行ごとの写しは <code>runs/&lt;run-id&gt;/round-N/</code> に残る</td><td><code>data/rules.json</code></td></tr>
-<tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。アプリ側は未実装</td><td><code>packages/factory/src/loop.ts</code></td></tr>
+<tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。承認の翌朝に未補修の案件を判定し直す流れはモックで試せる</td><td><code>packages/factory/src/loop.ts</code>、<code>mock/</code></td></tr>
 <tr><td>キック</td><td>手で動かす（<code>pnpm factory</code> か Mastra Studio）</td><td><code>apps/cli</code>、<code>apps/agent</code></td></tr>
 </tbody>
 </table>
