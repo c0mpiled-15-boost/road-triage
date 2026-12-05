@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>road-triage factory report · 2026-12-05T08-14-42-968Z</title>
+<style>
+.viz-root { color-scheme: light; --surface-1: #ffffff; --surface-2: #f6f6f4; --grid: #e4e4e2; --text-primary: #191919; --text-secondary: #666666; --series-1: #257de0; }
+@media (prefers-color-scheme: dark) { .viz-root { color-scheme: dark; --surface-1: #191919; --surface-2: #222222; --grid: #383838; --text-primary: #efefef; --text-secondary: #9c9c9c; --series-1: #338ced; } }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--surface-1); color: var(--text-primary); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px clamp(16px, 4vw, 48px) 64px; min-height: 100vh; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 40px 0 12px; }
+.muted, .sub { color: var(--text-secondary); }
+.sub { margin: 0 0 24px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { background: var(--surface-2); border-radius: 10px; padding: 14px 16px; }
+.tile-label { color: var(--text-secondary); font-size: 13px; }
+.tile-value { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile-note { color: var(--text-secondary); font-size: 13px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.chart { margin: 0; background: var(--surface-2); border-radius: 10px; padding: 12px 12px 4px; }
+.chart figcaption { display: flex; flex-direction: column; font-size: 14px; }
+.chart figcaption span { color: var(--text-secondary); font-size: 12px; }
+svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.value { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+.line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--series-1); stroke: var(--surface-2); stroke-width: 2; }
+.hit { fill: transparent; }
+.point:hover .dot { r: 6; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--grid); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--grid); padding: 8px; vertical-align: top; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: ui-monospace, Menlo, monospace; }
+pre.mono { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; }
+.note { margin-top: 40px; color: var(--text-secondary); font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="viz-root">
+<h1>Road triage factory: 3 rounds</h1>
+<p class="sub">Run 2026-12-05T08-14-42-968Z · skill gpt-6-luna (Decisions API), analyst gpt-6.2-sol (Responses API) · 30-day episodes, ~132 detections/day · rules adopted on improvement seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], all figures on held-out seeds [901, 902, 903, 904, 905]</p>
+<section class="tiles">
+<div class="tile"><div class="tile-label">Expected risk</div><div class="tile-value">11.01</div><div class="tile-note">from 11.68 · −5.7% on holdout</div></div>
+<div class="tile"><div class="tile-label">Decided by rules</div><div class="tile-value">100.0%</div><div class="tile-note">from 16.4% · 7 rules in force</div></div>
+<div class="tile"><div class="tile-label">Guardrail violations</div><div class="tile-value">0</div><div class="tile-note">from 0 · must stay 0</div></div>
+<div class="tile"><div class="tile-label">API spend</div><div class="tile-value">$0.093</div><div class="tile-note">from $0 · 3 calls, 0 cache hits</div></div>
+</section>
+<h2>By round</h2>
+<section class="charts">
+<figure class="chart">
+<figcaption><strong>Expected risk (north star)</strong><span>accidents + complaints, holdout mean, lower is better</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="Expected risk (north star) by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">11.0</text><line class="grid" x1="60" x2="276" y1="79" y2="79"/><text class="tick" x="54" y="83" text-anchor="end">11.5</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">12.0</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,56.68339568621595 L132,140.11962194210426 L204,140.11962194210426 L276,140.11962194210426"/><g class="point"><circle class="hit" cx="60" cy="56.68339568621595" r="12"/><circle class="dot" cx="60" cy="56.68339568621595" r="4.5"/><title>Round 0: 11.7</title></g><g class="point"><circle class="hit" cx="132" cy="140.11962194210426" r="12"/><circle class="dot" cx="132" cy="140.11962194210426" r="4.5"/><title>Round 1: 11.0</title></g><g class="point"><circle class="hit" cx="204" cy="140.11962194210426" r="12"/><circle class="dot" cx="204" cy="140.11962194210426" r="4.5"/><title>Round 2: 11.0</title></g><g class="point"><circle class="hit" cx="276" cy="140.11962194210426" r="12"/><circle class="dot" cx="276" cy="140.11962194210426" r="4.5"/><title>Round 3: 11.0</title></g><text class="value" x="284" y="144.11962194210426">11.0</text></svg>
+</figure>
+<figure class="chart">
+<figcaption><strong>Decided by rules</strong><span>share of cases not sent to the LLM</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="Decided by rules by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">0%</text><line class="grid" x1="60" x2="276" y1="79" y2="79"/><text class="tick" x="54" y="83" text-anchor="end">50%</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">100%</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,121.27619935756492 L132,16 L204,16 L276,16"/><g class="point"><circle class="hit" cx="60" cy="121.27619935756492" r="12"/><circle class="dot" cx="60" cy="121.27619935756492" r="4.5"/><title>Round 0: 16.4%</title></g><g class="point"><circle class="hit" cx="132" cy="16" r="12"/><circle class="dot" cx="132" cy="16" r="4.5"/><title>Round 1: 100%</title></g><g class="point"><circle class="hit" cx="204" cy="16" r="12"/><circle class="dot" cx="204" cy="16" r="4.5"/><title>Round 2: 100%</title></g><g class="point"><circle class="hit" cx="276" cy="16" r="12"/><circle class="dot" cx="276" cy="16" r="4.5"/><title>Round 3: 100%</title></g><text class="value" x="284" y="20">100%</text></svg>
+</figure>
+<figure class="chart">
+<figcaption><strong>Cases judged by the LLM</strong><span>per simulated month, holdout mean</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="Cases judged by the LLM by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">0</text><line class="grid" x1="60" x2="276" y1="100.00000000000001" y2="100.00000000000001"/><text class="tick" x="54" y="104.00000000000001" text-anchor="end">500</text><line class="grid" x1="60" x2="276" y1="58.00000000000001" y2="58.00000000000001"/><text class="tick" x="54" y="62.00000000000001" text-anchor="end">1000</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">1500</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,52.052800000000005 L132,142 L204,142 L276,142"/><g class="point"><circle class="hit" cx="60" cy="52.052800000000005" r="12"/><circle class="dot" cx="60" cy="52.052800000000005" r="4.5"/><title>Round 0: 1071</title></g><g class="point"><circle class="hit" cx="132" cy="142" r="12"/><circle class="dot" cx="132" cy="142" r="4.5"/><title>Round 1: 0.000</title></g><g class="point"><circle class="hit" cx="204" cy="142" r="12"/><circle class="dot" cx="204" cy="142" r="4.5"/><title>Round 2: 0.000</title></g><g class="point"><circle class="hit" cx="276" cy="142" r="12"/><circle class="dot" cx="276" cy="142" r="4.5"/><title>Round 3: 0.000</title></g><text class="value" x="284" y="146">0.000</text></svg>
+</figure>
+<figure class="chart">
+<figcaption><strong>Repair cost</strong><span>per simulated month, holdout mean</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="Repair cost by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">¥14.4M</text><line class="grid" x1="60" x2="276" y1="110.50000000000014" y2="110.50000000000014"/><text class="tick" x="54" y="114.50000000000014" text-anchor="end">¥14.6M</text><line class="grid" x1="60" x2="276" y1="79" y2="79"/><text class="tick" x="54" y="83" text-anchor="end">¥14.8M</text><line class="grid" x1="60" x2="276" y1="47.50000000000014" y2="47.50000000000014"/><text class="tick" x="54" y="51.50000000000014" text-anchor="end">¥15.0M</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">¥15.2M</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,113.77600000000005 L132,38.36500000000018 L204,38.36500000000018 L276,38.36500000000018"/><g class="point"><circle class="hit" cx="60" cy="113.77600000000005" r="12"/><circle class="dot" cx="60" cy="113.77600000000005" r="4.5"/><title>Round 0: ¥14.6M</title></g><g class="point"><circle class="hit" cx="132" cy="38.36500000000018" r="12"/><circle class="dot" cx="132" cy="38.36500000000018" r="4.5"/><title>Round 1: ¥15.1M</title></g><g class="point"><circle class="hit" cx="204" cy="38.36500000000018" r="12"/><circle class="dot" cx="204" cy="38.36500000000018" r="4.5"/><title>Round 2: ¥15.1M</title></g><g class="point"><circle class="hit" cx="276" cy="38.36500000000018" r="12"/><circle class="dot" cx="276" cy="38.36500000000018" r="4.5"/><title>Round 3: ¥15.1M</title></g><text class="value" x="284" y="42.36500000000018">¥15.1M</text></svg>
+</figure>
+<figure class="chart">
+<figcaption><strong>API spend (cumulative)</strong><span>this run, from token counts</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="API spend (cumulative) by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">$0.00</text><line class="grid" x1="60" x2="276" y1="79" y2="79"/><text class="tick" x="54" y="83" text-anchor="end">$0.05</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">$0.10</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,142 L132,103.79932 L204,65.86071999999999 L276,24.641079999999995"/><g class="point"><circle class="hit" cx="60" cy="142" r="12"/><circle class="dot" cx="60" cy="142" r="4.5"/><title>Round 0: $0.000</title></g><g class="point"><circle class="hit" cx="132" cy="103.79932" r="12"/><circle class="dot" cx="132" cy="103.79932" r="4.5"/><title>Round 1: $0.030</title></g><g class="point"><circle class="hit" cx="204" cy="65.86071999999999" r="12"/><circle class="dot" cx="204" cy="65.86071999999999" r="4.5"/><title>Round 2: $0.060</title></g><g class="point"><circle class="hit" cx="276" cy="24.641079999999995" r="12"/><circle class="dot" cx="276" cy="24.641079999999995" r="4.5"/><title>Round 3: $0.093</title></g><text class="value" x="284" y="28.641079999999995">$0.093</text></svg>
+</figure>
+<figure class="chart">
+<figcaption><strong>Guardrail violations</strong><span>emergency-route potholes past 24h, must stay 0</span></figcaption>
+<svg viewBox="0 0 340 170" role="img" aria-label="Guardrail violations by round"><line class="grid" x1="60" x2="276" y1="142" y2="142"/><text class="tick" x="54" y="146" text-anchor="end">0</text><line class="grid" x1="60" x2="276" y1="16" y2="16"/><text class="tick" x="54" y="20" text-anchor="end">1</text><text class="tick" x="60" y="162" text-anchor="middle">R0</text><text class="tick" x="132" y="162" text-anchor="middle">R1</text><text class="tick" x="204" y="162" text-anchor="middle">R2</text><text class="tick" x="276" y="162" text-anchor="middle">R3</text><path class="line" d="M60,142 L132,142 L204,142 L276,142"/><g class="point"><circle class="hit" cx="60" cy="142" r="12"/><circle class="dot" cx="60" cy="142" r="4.5"/><title>Round 0: 0.000</title></g><g class="point"><circle class="hit" cx="132" cy="142" r="12"/><circle class="dot" cx="132" cy="142" r="4.5"/><title>Round 1: 0.000</title></g><g class="point"><circle class="hit" cx="204" cy="142" r="12"/><circle class="dot" cx="204" cy="142" r="4.5"/><title>Round 2: 0.000</title></g><g class="point"><circle class="hit" cx="276" cy="142" r="12"/><circle class="dot" cx="276" cy="142" r="4.5"/><title>Round 3: 0.000</title></g><text class="value" x="284" y="146">0.000</text></svg>
+</figure>
+</section>
+<h2>Adopted rules</h2>
+<table>
+<thead><tr><th>Round</th><th>Rule</th><th>When</th><th class="num">Priority</th><th class="num">Deadline</th><th>Rationale (analyst)</th><th class="num">Replay risk</th><th>Approved</th></tr></thead>
+<tbody><tr><td>R1</td><td class="mono">R009</td><td>any damage<details><summary>computed by code</summary><pre class="mono">function decide(facts: CaseFacts): RuleThen | undefined {
+  const confidence = facts.confidence;
+  const repeated = facts.detectionCount &gt;= 2;
+  let probability: number;
+  let severity: number;
+  if (confidence &lt; 0.5) {
+    probability = repeated ? 0.90 : 0.035;
+    severity = repeated ? 0.25 : 0.40;
+  } else if (confidence &lt; 0.6) {
+    probability = repeated ? 0.99 : 0.53;
+    severity = repeated ? 0.24 : 0.28;
+  } else if (confidence &lt; 0.7) {
+    probability = repeated ? 0.99 : 0.98;
+    severity = 0.35;
+  } else if (confidence &lt; 0.8) {
+    probability = repeated ? 0.99 : 0.98;
+    severity = repeated ? 0.42 : 0.44;
+  } else if (confidence &lt; 0.9) {
+    probability = 0.99;
+    severity = repeated ? 0.51 : 0.57;
+  } else {
+    probability = 0.99;
+    severity = 0.72;
+  }
+  const weight = facts.damageClass === &quot;D40&quot; ? 1 : facts.damageClass === &quot;D20&quot; ? 0.4 : facts.damageClass === &quot;D10&quot; ? 0.2 : 0.15;
+  const harm = probability * severity * weight * facts.trafficClass * (facts.nearSchool ? 1.5 : 1);
+  const priority = Math.round(10 + 96 * harm / (0.42 + harm));
+  const deadlineHours = priority &gt;= 60 ? 72 : priority &gt;= 50 ? 96 : priority &gt;= 25 ? 168 : 720;
+  return { priority, deadlineHours };
+}</pre></details></td><td class="num">34</td><td class="num">168h</td><td>Score cases not covered by the guardrail or a more specific rule by estimated probability of real damage × estimated severity × damage-class risk weight × traffic class × the 1.5 school-zone multiplier. Below 0.5 confidence, 29 of 30 visited single detections were false positives, so those cases stay below the dispatch cut-off even when the reported damage class is severe. At 0.5–0.6 confidence, 40 of 85 visited single detections were false positives, compared with 0 of 41 repeat detections. No false positives were recorded in 381 visits at confidence 0.6 or higher, and mean severity found rose from 0.35 at 0.6–0.7 to 0.42–0.44 at 0.7–0.8. These visit outcomes guide the estimates but do not establish the rates among unvisited cases. The score puts high-harm cases above the 40–49 dispatch cut-off, where 92% were repaired versus 22% in the 30–39 band.</td><td class="num">115.81 → 108.95<br><span class="muted">−5.9%, 0 violations<br>1026 repairs sooner (by 8.0 days on average), 608 later (by 8.7 days on average) across the replayed seeds</span></td><td>auto</td></tr></tbody>
+</table>
+<h2>Proposals not adopted</h2>
+<table>
+<thead><tr><th>Round</th><th>Rule</th><th>Proposal</th><th>Reason</th><th class="num">Replay risk</th></tr></thead>
+<tbody><tr><td>R1</td><td class="mono">R010</td><td>longitudinal crack (D00), off emergency routes, not near a school, traffic class ≥ 2, confidence ≥ 0.6, confidence &lt; 0.8 → 53, 96h</td><td>north star did not improve by 0.5%</td><td class="num">108.95 → 109.55</td></tr><tr><td>R2</td><td class="mono">R011</td><td>alligator crack (D20), off emergency routes, not near a school, traffic class ≥ 1, confidence ≥ 0.6, confidence &lt; 0.7 → 58, 96h</td><td>north star did not improve by 0.5%</td><td class="num">108.95 → 110.62</td></tr><tr><td>R2</td><td class="mono">R012</td><td>longitudinal crack (D00), on an emergency route, not near a school, traffic class ≥ 1, confidence ≥ 0.7, confidence &lt; 0.8 → 50, 96h</td><td>north star did not improve by 0.5%</td><td class="num">108.95 → 109.33</td></tr><tr><td>R3</td><td class="mono">R013</td><td>longitudinal crack (D00), off emergency routes, not near a school, traffic class ≥ 2, confidence ≥ 0.7, confidence &lt; 0.8 → 50, 96h</td><td>north star did not improve by 0.5%</td><td class="num">108.95 → 108.63</td></tr><tr><td>R3</td><td class="mono">R014</td><td>longitudinal crack (D00), off emergency routes, near a school, traffic class ≥ 1, confidence ≥ 0.7, confidence &lt; 0.8 → 50, 96h</td><td>north star did not improve by 0.5%</td><td class="num">108.95 → 109.13</td></tr></tbody>
+</table>
+<h2>Round table</h2>
+<table>
+<thead><tr><th>Round</th><th class="num">Risk</th><th class="num">Repair cost</th><th class="num">Violations</th><th class="num">Rule-decided</th><th class="num">LLM-judged</th><th class="num">Wasted trips</th><th class="num">Rules</th><th class="num">API $ (cum.)</th><th class="num">Calls / cache hits</th></tr></thead>
+<tbody><tr><td>R0</td><td class="num">11.68</td><td class="num">¥14,579,200</td><td class="num">0</td><td class="num">16.4%</td><td class="num">1071</td><td class="num">72</td><td class="num">6</td><td class="num">$0.0000</td><td class="num">0 / 0</td></tr><tr><td>R1</td><td class="num">11.01</td><td class="num">¥15,058,000</td><td class="num">0</td><td class="num">100.0%</td><td class="num">0</td><td class="num">60</td><td class="num">7</td><td class="num">$0.0303</td><td class="num">1 / 0</td></tr><tr><td>R2</td><td class="num">11.01</td><td class="num">¥15,058,000</td><td class="num">0</td><td class="num">100.0%</td><td class="num">0</td><td class="num">60</td><td class="num">7</td><td class="num">$0.0604</td><td class="num">2 / 0</td></tr><tr><td>R3</td><td class="num">11.01</td><td class="num">¥15,058,000</td><td class="num">0</td><td class="num">100.0%</td><td class="num">0</td><td class="num">60</td><td class="num">7</td><td class="num">$0.0931</td><td class="num">3 / 0</td></tr></tbody>
+</table>
+<p class="note">All figures come from a synthetic simulator (detections, deterioration and outcomes are simulated; unit costs use the MLIT reference figures cited in packages/sim/src/costs.ts). Nothing here has been validated with a real municipality. Adoption is decided by code: a rule is kept only if replaying the same seeds lowers expected risk with zero guardrail violations, and then a person approves it.</p>
+</main>
+</body>
+</html>

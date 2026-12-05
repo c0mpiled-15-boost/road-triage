@@ -70,17 +70,21 @@ factory that improves them safely.
 
 ## What works today
 
-| Part                                                                   | Status                                                           | Where                                          |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days      | `packages/`, `apps/cli`, `apps/agent` (Mastra) |
-| Run report and dashboard                                               | Generated for every run; a sample run is included                | `docs/sample-run/`                             |
-| Rule versions: number, approver, effective date, rollback              | Working in the CLI and the Mastra workflow                       | `data/releases.jsonl`                          |
-| Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine | `mock/`                                        |
-| Feedback and app tickets as factory input                              | Designed, not yet implemented                                    | `docs/requirements/factory-tickets.md`         |
-| Pitch video                                                            | Prototype (Remotion)                                             | `video/`                                       |
+| Part                                                                   | Status                                                                   | Where                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days              | `packages/`, `apps/cli`, `apps/agent` (Mastra)                        |
+| Run report and dashboard                                               | Generated for every run; two sample runs are included                    | `docs/sample-run/`, `docs/sample-run-code/`                           |
+| Rule versions: number, approver, effective date, rollback              | Working in the CLI and the Mastra workflow                               | `data/releases.jsonl`                                                 |
+| Rule code written by the analyst: word check, tsc, tests, replay       | Working; R009 (v2) scores what no rule covers, in place of the LLM skill | `apps/cli/src/adapters/code.ts`, `packages/factory/src/code-check.ts` |
+| Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine         | `mock/`                                                               |
+| Feedback and app tickets as factory input                              | Designed, not yet implemented                                            | `docs/requirements/factory-tickets.md`                                |
+| Pitch video                                                            | Prototype (Remotion)                                                     | `video/`                                                              |
 
 In the sample run (4 rounds), expected risk on held-out scenarios fell from 13.10 to 11.68 (−11%)
-with zero guardrail violations. This is one run on a synthetic simulator, not a measured result.
+with zero guardrail violations. In a second run on top of those rules, the analyst wrote rule code
+that scores every case no rule covered, so the LLM skill was no longer asked: risk fell to 11.01
+(−5.7%) and LLM-judged cases from 1,071 a month to 0. These are runs on a synthetic simulator, not
+measured results.
 
 ## Try it
 
@@ -88,6 +92,9 @@ GitHub shows HTML files as source. Download them and open them in a browser.
 
 - [docs/sample-run/dashboard.en.html](docs/sample-run/dashboard.en.html): one run, stage by stage,
   following a single damage from the LLM's decision to the rule that fixed it
+- [docs/sample-run-code/dashboard.en.html](docs/sample-run-code/dashboard.en.html): the second
+  run, where the rule that fixed it is code the analyst wrote
+  ([report](docs/sample-run-code/report.html) shows the code)
 - [mock/docs/index.html](mock/docs/index.html): what city staff and the section chief would click
 - [docs/requirements/factory-loop.html](docs/requirements/factory-loop.html) (Japanese): how the app
   and the factory hand tickets, proposals and rule versions to each other, and what runs today
@@ -110,11 +117,13 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
    probability over five urgency levels; priority is the expected level and the deadline is the most
    likely level. Answers are cached, so replays are deterministic.
 2. **Analyst** (`gpt-6.2-sol`, Responses API structured outputs, zod-validated): reads tables the
-   code aggregates (outcomes per situation, repair rate per priority band, earlier proposals and their
-   replay results) and proposes up to five `when → then` rules with a rationale. At least one a
-   round carries code: a TypeScript `function decide(facts)` that computes the priority and
-   deadline case by case (by detection count, traffic and confidence together, say) where one fixed
-   `then` cannot fit the group.
+   code aggregates (outcomes per situation, repair rate per priority band, what crews found per
+   detector confidence band, earlier proposals and their replay results) and proposes up to five
+   `when → then` rules with a rationale. Until one is in force, the first is a scoring rule: no
+   conditions, so it takes every case no other rule matches, and a TypeScript
+   `function decide(facts)` that computes the priority and deadline case by case from class,
+   traffic, school, confidence and detection count. Other rules carry code only where one fixed
+   `then` cannot fit their group.
 3. **Gate** (code, not a model): checks generated code before it ever runs in a replay. The source
    may not use modules, host objects, clocks, randomness or loops; `tsc` type-checks it in strict
    mode against `CaseFacts`; then it runs on every kind of case its rule matches (up to 2,160) and
@@ -146,7 +155,7 @@ pnpm install
 echo 'OPEN_AI_API_KEY=sk-...' > .env              # gitignored; OPEN_AI_SERVICE_ACCOUNT or OPENAI_API_KEY also work
 pnpm factory --rounds 4                           # asks y/N for each rule that passes the gate
 pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve automatically
-node apps/cli/src/cli.ts releases                 # v1 effective 2026-12-06, approved by auto: +R002 ... (6 rules)
+node apps/cli/src/cli.ts releases                 # v1 ... +R002 ... (6 rules) / v2 ... +R009 (7 rules)
 node apps/cli/src/cli.ts rollback 1               # put v1's rules back in force as the next version
 ```
 
@@ -170,6 +179,15 @@ rose from 2.3% to 16.4%, with zero guardrail violations. The model calls cost un
 were first made; the sample was regenerated from the cache, so its report shows $0. Over the ten
 improvement seeds, each adopted rule moved 166–610 repairs earlier, by 8.6–11.4 days on average,
 and 450–1,006 later, by 3.0–5.9 days. One run on the simulator, not a measured result.
+
+A second sample (3 rounds from those rules, `--auto-approve`) is in `docs/sample-run-code/`. In
+round 1 the analyst read how often each detector confidence band turned out false and how severe
+the real damage was, and wrote R009: no conditions, and code that scores each remaining case by
+probability of real damage × severity × class risk × traffic × school. It beat the same rule
+without code and the LLM skill in replay (115.81 → 108.95 on the improvement seeds). On held-out
+seeds risk fell from 11.68 to 11.01 (−5.7%), cases decided by rules rose from 16.4% to 100%, and
+the LLM skill judged none. It is release v2 in `data/releases.jsonl`. Rounds 2 and 3 adopted
+nothing.
 
 The staff desk in `apps/web` shows the road triage screen from the mock. Its server judges the
 simulated day (day 15, the dashboard's seed) with the newest release in `data/releases.jsonl` and
