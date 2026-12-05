@@ -31,12 +31,21 @@ export function loadReleaseSummaries(): ReadonlyArray<ReleaseSummary> {
   return loadReleases().map(summarizeRelease).reverse();
 }
 
-/** Changes when the config or a release does, so a computed desk can be reused until then. */
+/** The desk's date (Asia/Tokyo) as YYYY-MM-DD, like a release's effectiveFrom. */
+const deskDate = (): string =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
+
+/**
+ * Changes when the config, a release or the date does (a period release starts or ends), so a
+ * computed desk can be reused until then.
+ */
 export function deskVersion(): string {
-  return ["config.json", "releases.jsonl"]
-    .map((name) => join(DATA_DIR, name))
-    .map((file) => (existsSync(file) ? statSync(file).mtimeMs : 0))
-    .join(":");
+  return [
+    ...["config.json", "releases.jsonl"]
+      .map((name) => join(DATA_DIR, name))
+      .map((file) => (existsSync(file) ? statSync(file).mtimeMs : 0)),
+    deskDate(),
+  ].join(":");
 }
 
 /**
@@ -52,6 +61,7 @@ export function deskInput(): DeskInput {
   return {
     episode,
     releases: loadReleases(),
+    date: deskDate(),
     references: loadReferencePhotos(),
     judgement: { priority: FALLBACK.priority, deadlineHours: FALLBACK.deadlineHours },
     judged: cachedJudgements({

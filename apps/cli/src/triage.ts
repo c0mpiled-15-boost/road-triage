@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { releaseInForce } from "@road-triage/factory";
 import { repairCost } from "@road-triage/sim";
 import { triageReports } from "@road-triage/triage";
 import type { SkippedReason } from "@road-triage/triage";
@@ -20,7 +21,7 @@ const SKIPPED = {
 
 /**
  * The desk's triage button: read the photo of every report in `reportsFile` with a vision model,
- * judge the cases with the newest release and write today's priorities to `outFile`.
+ * judge the cases with the release in force today and write today's priorities to `outFile`.
  */
 export async function triageDesk(
   options: { readonly reportsFile?: string; readonly outFile?: string },
@@ -39,7 +40,11 @@ export async function triageDesk(
     instructions: loadPrompt("skill"),
     cacheDir: join(RUNS_DIR, "cache"),
   });
-  const latest = loadReleases().at(-1);
+  // A period release (e.g. the thaw) decides only inside its period; YYYY-MM-DD in local time.
+  const latest = releaseInForce(
+    loadReleases(),
+    new Intl.DateTimeFormat("sv-SE").format(new Date()),
+  );
   const reports = loadReports(options.reportsFile ?? REPORTS_FILE);
   const rulesName = latest === undefined ? "data/rules.json" : `release v${latest.version}`;
   log(`triage ${reports.length} reports with ${rulesName}, photos read by ${reader.model}`);

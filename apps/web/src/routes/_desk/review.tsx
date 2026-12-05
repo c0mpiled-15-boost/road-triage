@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from "react";
 import type { Candidate, ReviewRun } from "../../review/factory.ts";
 import { decideReview, getReview, startReview } from "../../review/server.ts";
 import { statusLabel, verdictLabel } from "../../tickets/wording.ts";
-import { conditionsOf } from "../../triage/wording.ts";
+import { conditionsLabel, conditionsOf, periodLabel } from "../../triage/wording.ts";
 
 export const Route = createFileRoute("/_desk/review")({
   loader: () => getReview(),
@@ -84,6 +84,21 @@ function CandidateCard({
   );
 }
 
+/** For a round under operating conditions: what it planned for, and that its release is temporary. */
+function RunConditions({ run }: { run: ReviewRun }) {
+  if (run.conditions === null) {
+    return null;
+  }
+  const { note } = run.conditions;
+  return (
+    <p className="review-progress">
+      Under operating conditions: {conditionsLabel(run.conditions)}
+      {note === "" ? "" : ` (${note})`}. The replay runs under them too. A release from this round
+      applies only during the period; the desk then returns to the current version.
+    </p>
+  );
+}
+
 /** The ticket verdicts a round produced, as the staff who filed them will read them. */
 function TicketVerdicts({ run }: { run: ReviewRun }) {
   if (run.tickets.length === 0) {
@@ -128,6 +143,7 @@ function Waiting({ run }: { run: ReviewRun }) {
         Round started at {clock.format(new Date(run.createdAt))} · Replay passed (
         {run.candidates.length})
       </h3>
+      <RunConditions run={run} />
       <TicketVerdicts run={run} />
       {run.candidates.map((candidate) => (
         <CandidateCard
@@ -164,6 +180,9 @@ function outcomeOf(run: ReviewRun): string {
   }
   if (result.version === null) {
     return "No rules adopted (no proposals passed replay or all were declined)";
+  }
+  if (run.conditions !== null) {
+    return `Released v${result.version} · Limited to ${periodLabel(run.conditions.from, run.conditions.until)} · Adopted ${result.adopted.join(", ")} · Held-out risk under the conditions ${change(result.holdout.riskBefore, result.holdout.riskAfter)}`;
   }
   const effectiveFrom = result.effectiveFrom ?? "";
   const effectiveDate = new Date(effectiveFrom);
@@ -229,10 +248,13 @@ function Review() {
         </p>
       )}
       {running.map((run) => (
-        <p key={run.runId} className="review-progress">
-          Round started at {clock.format(new Date(run.createdAt))}
-          {originOf(run)} · {progressOf(run.step)}…
-        </p>
+        <Fragment key={run.runId}>
+          <p className="review-progress">
+            Round started at {clock.format(new Date(run.createdAt))}
+            {originOf(run)} · {progressOf(run.step)}…
+          </p>
+          <RunConditions run={run} />
+        </Fragment>
       ))}
       {waiting.map((run) => (
         <Waiting key={run.runId} run={run} />
@@ -257,6 +279,7 @@ function Review() {
                 </small>
                 {outcomeOf(run)}
               </p>
+              <RunConditions run={run} />
               <TicketVerdicts run={run} />
             </Fragment>
           ))}

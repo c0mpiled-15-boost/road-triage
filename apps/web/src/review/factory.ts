@@ -54,6 +54,18 @@ const RoundResultSchema = z.object({
 });
 export type RoundResult = z.infer<typeof RoundResultSchema>;
 
+/** Operating conditions a round plans under (the factory checks them with ConditionsSchema). */
+export const RoundConditionsSchema = z
+  .object({
+    crews: z.number().int().min(1).max(10),
+    damageMultiplier: z.number().positive().max(10),
+    from: z.iso.date(),
+    until: z.iso.date(),
+    note: z.string().trim().max(500),
+  })
+  .refine(({ from, until }) => from <= until, { message: "The period ends before it starts" });
+export type RoundConditions = z.infer<typeof RoundConditionsSchema>;
+
 const RunListSchema = z.object({ runs: z.array(z.object({ runId: z.string() })) });
 
 export const RunDetailSchema = z.object({
@@ -62,8 +74,17 @@ export const RunDetailSchema = z.object({
   /** Set by the factory itself on the rounds it starts: "follow-up" or "schedule". */
   resourceId: z.string().nullish(),
   status: z.string(),
+  /** The workflow's input: { conditions } for a round under operating conditions. */
+  payload: z.unknown().optional(),
   steps: z
-    .record(z.string(), z.object({ status: z.string(), suspendPayload: z.unknown().optional() }))
+    .record(
+      z.string(),
+      z.object({
+        status: z.string(),
+        payload: z.unknown().optional(),
+        suspendPayload: z.unknown().optional(),
+      }),
+    )
     .optional(),
   result: z.unknown().optional(),
   error: z.unknown().optional(),
@@ -84,6 +105,8 @@ export interface ReviewRun {
   readonly tickets: ReadonlyArray<TicketVerdict>;
   readonly result: RoundResult | null;
   readonly error: string | null;
+  /** The operating conditions the round plans under, or null for an ordinary round. */
+  readonly conditions: RoundConditions | null;
 }
 
 export type ReviewState =
@@ -93,6 +116,10 @@ export type ReviewState =
 /** Reads a Mastra run into what the desk needs; anything unexpected becomes a failed round. */
 export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun {
   const steps = Object.entries(detail.steps ?? {});
+  // The run's input, or the first step's when the run detail leaves the input out.
+  const input = z
+    .object({ conditions: RoundConditionsSchema })
+    .safeParse(detail.payload ?? detail.steps?.["analyze"]?.payload);
   const base = {
     runId: detail.runId,
     createdAt: detail.createdAt,
@@ -105,6 +132,7 @@ export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun 
     tickets: [],
     result: null,
     error: null,
+    conditions: input.success ? input.data.conditions : null,
   };
   if (detail.status === "running") {
     return {
@@ -156,7 +184,10 @@ export async function reviewState(): Promise<ReviewState> {
     const { runs } = await call(RunListSchema, `/runs?perPage=${RECENT_RUNS}&summary=true`);
     const details = await Promise.all(
       runs.map(({ runId }) =>
-        call(RunDetailSchema, `/runs/${encodeURIComponent(runId)}?fields=steps,result,error`),
+        call(
+          RunDetailSchema,
+          `/runs/${encodeURIComponent(runId)}?fields=steps,result,error,payload`,
+        ),
       ),
     );
     return { connected: true, runs: details.map(toReviewRun) };
@@ -169,14 +200,17 @@ export async function reviewState(): Promise<ReviewState> {
   }
 }
 
-/** Starts a round in the background; the analyst and the replay take a few minutes. */
-export async function startRound(): Promise<void> {
+/**
+ * Starts a round in the background; the analyst and the replay take a few minutes. With conditions
+ * the round simulates under them and an adopted rule set applies only for their period.
+ */
+export async function startRound(conditions?: RoundConditions): Promise<void> {
   const { runId } = await call(z.object({ runId: z.string() }), "/create-run", {
     body: {},
     timeoutMs: 5000,
   });
   await call(z.unknown(), `/start?runId=${encodeURIComponent(runId)}`, {
-    body: { inputData: {} },
+    body: { inputData: conditions === undefined ? {} : { conditions } },
     timeoutMs: 5000,
   });
 }

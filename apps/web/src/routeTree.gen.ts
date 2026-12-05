@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as DeskIndexRouteImport } from './routes/_desk/index'
+import { Route as DeskConditionsRouteImport } from './routes/_desk/conditions'
 import { Route as DeskDispatchRouteImport } from './routes/_desk/dispatch'
 import { Route as DeskReleasesRouteImport } from './routes/_desk/releases'
 import { Route as DeskReviewRouteImport } from './routes/_desk/review'
@@ -31,6 +32,11 @@ const ReportRoute = ReportRouteImport.update({
 const DeskIndexRoute = DeskIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskConditionsRoute = DeskConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskDispatchRoute = DeskDispatchRouteImport.update({
@@ -67,6 +73,7 @@ const ApiInquiryPhotosIdRoute = ApiInquiryPhotosIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
   '/report': typeof ReportRoute
+  '/conditions': typeof DeskConditionsRoute
   '/dispatch': typeof DeskDispatchRoute
   '/releases': typeof DeskReleasesRoute
   '/review': typeof DeskReviewRoute
@@ -76,6 +83,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/report': typeof ReportRoute
+  '/conditions': typeof DeskConditionsRoute
   '/dispatch': typeof DeskDispatchRoute
   '/releases': typeof DeskReleasesRoute
   '/review': typeof DeskReviewRoute
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_desk': typeof DeskRouteWithChildren
   '/report': typeof ReportRoute
+  '/_desk/conditions': typeof DeskConditionsRoute
   '/_desk/dispatch': typeof DeskDispatchRoute
   '/_desk/releases': typeof DeskReleasesRoute
   '/_desk/review': typeof DeskReviewRoute
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/report'
+    | '/conditions'
     | '/dispatch'
     | '/releases'
     | '/review'
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/report'
+    | '/conditions'
     | '/dispatch'
     | '/releases'
     | '/review'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_desk'
     | '/report'
+    | '/_desk/conditions'
     | '/_desk/dispatch'
     | '/_desk/releases'
     | '/_desk/review'
@@ -157,6 +169,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof DeskIndexRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/conditions': {
+      id: '/_desk/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof DeskConditionsRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/dispatch': {
@@ -205,6 +224,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface DeskRouteChildren {
+  DeskConditionsRoute: typeof DeskConditionsRoute
   DeskDispatchRoute: typeof DeskDispatchRoute
   DeskReleasesRoute: typeof DeskReleasesRoute
   DeskReviewRoute: typeof DeskReviewRoute
@@ -214,6 +234,7 @@ interface DeskRouteChildren {
 }
 
 const DeskRouteChildren: DeskRouteChildren = {
+  DeskConditionsRoute: DeskConditionsRoute,
   DeskDispatchRoute: DeskDispatchRoute,
   DeskReleasesRoute: DeskReleasesRoute,
   DeskReviewRoute: DeskReviewRoute,

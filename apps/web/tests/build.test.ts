@@ -45,6 +45,7 @@ test("judges the day with the newest release and compares it with the one before
   const view = await buildDesk({
     episode,
     releases: [releaseOf(1, []), releaseOf(2, [potholesFirst])],
+    date: "2026-12-05",
     references: [],
     judgement,
     judged: new Map(),
@@ -59,10 +60,35 @@ test("judges the day with the newest release and compares it with the one before
   expect(view.baseline.day.cases.some((c) => c.decision.origin === "rule")).toBe(false);
 });
 
+test("a period release judges the day only inside its period", async () => {
+  const thaw: Release = {
+    ...releaseOf(2, [potholesFirst]),
+    effectiveFrom: "2026-12-03",
+    effectiveUntil: "2026-12-10",
+    revertTo: 1,
+  };
+  const deskOn = (date: string) =>
+    buildDesk({
+      episode,
+      releases: [releaseOf(1, []), thaw],
+      date,
+      references: [],
+      judgement,
+      judged: new Map(),
+    });
+  const inside = await deskOn("2026-12-05");
+  expect(inside.release).toMatchObject({ version: 2, effectiveUntil: "2026-12-10", revertTo: 1 });
+  expect(inside.baseline.version).toBe(1);
+  const after = await deskOn("2026-12-11");
+  expect(after.release?.version).toBe(1);
+  expect(after.baseline.version).toBeNull();
+});
+
 test("before any release, every case the guardrail skips gets the fixed judgement", async () => {
   const view = await buildDesk({
     episode,
     releases: [],
+    date: "2026-12-05",
     references: [],
     judgement,
     judged: new Map(),
@@ -81,6 +107,7 @@ test("cases no rule covers get the factory's cached LLM answer for their situati
   const empty = await buildDesk({
     episode,
     releases: [],
+    date: "2026-12-05",
     references: [],
     judgement,
     judged: new Map(),
@@ -91,6 +118,7 @@ test("cases no rule covers get the factory's cached LLM answer for their situati
   const view = await buildDesk({
     episode,
     releases: [],
+    date: "2026-12-05",
     references: [],
     judgement,
     judged: new Map([[key, { priority: 77, deadlineHours: 36 }]]),

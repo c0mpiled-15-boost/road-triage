@@ -1,6 +1,6 @@
 import { situationKey, situationOf } from "@road-triage/domain";
 import type { DeskDay, ReferencePhoto, Rule, RuleWhen } from "@road-triage/domain";
-import { DESK_DAY, deskDay, traceDay } from "@road-triage/factory";
+import { DESK_DAY, deskDay, releaseInForce, traceDay } from "@road-triage/factory";
 import type { EpisodeConfig, Release } from "@road-triage/factory";
 import type { SkillPort } from "@road-triage/triage";
 
@@ -13,6 +13,9 @@ export interface ReleaseSummary {
   readonly added: ReadonlyArray<string>;
   readonly removed: ReadonlyArray<string>;
   readonly rollbackTo: number | null;
+  /** Period releases only: the last day, and the version the desk returns to after it. */
+  readonly effectiveUntil?: string;
+  readonly revertTo?: number | null;
   readonly ruleCount: number;
   /** The rules this release adds, as the feed describes them. */
   readonly addedRules: ReadonlyArray<AddedRule>;
@@ -33,7 +36,7 @@ export interface Judgement {
   readonly deadlineHours: number;
 }
 
-/** Everything the desk shows: the day under the newest release and under the one before it. */
+/** Everything the desk shows: the day under the release in force and under the one before it. */
 export interface DeskView {
   readonly seed: number;
   /** The release `today` is judged with, or null before the factory has released any. */
@@ -50,6 +53,8 @@ export interface DeskView {
 export interface DeskInput {
   readonly episode: EpisodeConfig;
   readonly releases: ReadonlyArray<Release>;
+  /** The desk's date (YYYY-MM-DD), which decides whether a period release is in force. */
+  readonly date: string;
   readonly references: ReadonlyArray<ReferencePhoto>;
   readonly judgement: Judgement;
   /** The factory's LLM skill answers by situation key (empty before any factory run). */
@@ -83,8 +88,12 @@ function cachedSkill(judged: ReadonlyMap<string, Judgement>, judgement: Judgemen
 
 export async function buildDesk(input: DeskInput): Promise<DeskView> {
   const skill = cachedSkill(input.judged, input.judgement);
-  const latest = input.releases.at(-1);
-  const previous = input.releases.at(-2);
+  const latest = releaseInForce(input.releases, input.date);
+  // The release that would be in force without it, e.g. the ordinary one under a period release.
+  const previous =
+    latest === undefined
+      ? undefined
+      : releaseInForce(input.releases.slice(0, input.releases.indexOf(latest)), input.date);
   const dayUnder = async (rules: ReadonlyArray<Rule>) =>
     deskDay(await traceDay(input.episode, rules, skill, DESK_DAY));
   return {

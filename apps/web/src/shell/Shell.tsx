@@ -19,6 +19,7 @@ const menu = [
   { to: "/review", label: "Factory review", icon: "rules", count: "review" },
   { to: "/tickets", label: "Tickets", icon: "ticket", count: "tickets" },
   { to: "/releases", label: "Release updates", icon: "bell", count: undefined },
+  { to: "/conditions", label: "Operating conditions", icon: "compose", count: undefined },
 ] as const satisfies ReadonlyArray<{
   to: string;
   label: string;

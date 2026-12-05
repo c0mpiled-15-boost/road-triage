@@ -3,7 +3,17 @@ import { Fragment, useState } from "react";
 import type { DeskView, ReleaseSummary } from "../desk/build.ts";
 import { TicketButton } from "../tickets/TicketButton.tsx";
 import { AnnotatedPhoto } from "./AnnotatedPhoto.tsx";
-import { approver, damageName, origin, outcome, roadOf, ruleLabel, sourceOf } from "./wording.ts";
+import {
+  approver,
+  damageName,
+  origin,
+  outcome,
+  periodLabel,
+  periodRelease,
+  roadOf,
+  ruleLabel,
+  sourceOf,
+} from "./wording.ts";
 
 /** Rows shown before "Show all cases", as in the mock desk. */
 const FIRST_ROWS = 6;
@@ -224,7 +234,10 @@ export function ReleasesView({
         return (
           <details key={r.version} className="release-entry">
             <summary>
-              <strong>v{r.version}</strong> · Effective {releaseDate(r.effectiveFrom)}
+              <strong>v{r.version}</strong> ·{" "}
+              {r.effectiveUntil === undefined
+                ? `Effective ${releaseDate(r.effectiveFrom)}`
+                : periodRelease(r.effectiveFrom, r.effectiveUntil, r.revertTo)}
             </summary>
             <p>{changes || "No rule changes"}</p>
             <small>
@@ -266,6 +279,8 @@ export function releaseLine(view: DeskView): string {
   const rules =
     release === null
       ? "No rule release"
-      : `v${release.version} (effective ${releaseDate(release.effectiveFrom)}${preview})`;
+      : release.effectiveUntil === undefined
+        ? `v${release.version} (effective ${releaseDate(release.effectiveFrom)}${preview})`
+        : `v${release.version} (limited to ${periodLabel(release.effectiveFrom, release.effectiveUntil)})`;
   return `${rules} · Day ${view.today.day + 1} · Seed ${view.seed}`;
 }
