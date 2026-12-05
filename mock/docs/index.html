@@ -154,6 +154,12 @@ dialog li+li{margin-top:6px}
 #guideTitle:focus{outline:none}.guide-controls .wf-changes{margin:6px 0;font-size:.82rem}
 #instructions .field{margin:8px 0}.guide-controls button:disabled{cursor:default}
 .practising #wfSuggest,.practising #wfDecline{display:none}
+.guide-shade{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:12;opacity:0;visibility:hidden;transition:opacity 180ms ease,visibility 0s 180ms}
+.guide-shade.is-lit{visibility:visible;opacity:1;transition-delay:0s}
+.guide-aperture{position:absolute;top:0;left:0;border-radius:8px;box-shadow:0 0 0 150vmax rgb(17 24 32 / 24%);pointer-events:none}
+.practising .guide-cue{z-index:13}.guide-choice{width:fit-content;max-width:100%}
+.practising dialog::backdrop{background:rgb(17 24 32 / 18%)}
+@media(prefers-reduced-motion:reduce){.guide-shade{transition:none}}
 </style>
 </head>
 <body>
@@ -933,6 +939,72 @@ setDeskLanguage(deskLanguage)
 
 </script>
 <script>
+// A viewport-sized layer with a clear window. It never intercepts input.
+const shade=document.createElement('div')
+shade.className='guide-shade'
+shade.setAttribute('aria-hidden','true')
+const aperture=document.createElement('div')
+aperture.className='guide-aperture'
+shade.append(aperture)
+document.body.append(shade)
+
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let litControl                 =null
+let slide
+let placementFrame=0
+const observedLayout=new ResizeObserver(queuePlacement)
+
+function queuePlacement(){
+  if(!placementFrame)placementFrame=requestAnimationFrame(()=>{
+    placementFrame=0
+    if(litControl?.isConnected)placeAperture(litControl)
+  })
+}
+function placeAperture(target            ){
+  const rect=target.getBoundingClientRect()
+  const layer=shade.getBoundingClientRect()
+  const pad=5
+  const geometry={
+    transform:'translate('+Math.round(rect.left-layer.left-pad)+'px, '+Math.round(rect.top-layer.top-pad)+'px)',
+    width:Math.round(rect.width+2*pad)+'px',height:Math.round(rect.height+2*pad)+'px'
+  }
+  // A scroll or reflow must keep the opening attached to its control.
+  if(aperture.style.transform!==geometry.transform||aperture.style.width!==geometry.width||aperture.style.height!==geometry.height){
+    slide?.cancel()
+    Object.assign(aperture.style,geometry)
+  }
+  return geometry
+}
+function spotlight(target                 ){
+  const visible=!!litControl && shade.classList.contains('is-lit')
+  const old=getComputedStyle(aperture)
+  const from={transform:old.transform,width:old.width,height:old.height}
+  const host=target?.closest('dialog')??document.body
+  const sameLayer=shade.parentElement===host
+  observedLayout.disconnect()
+  slide?.cancel()
+  litControl=target
+  if(!target){
+    shade.classList.remove('is-lit')
+    return
+  }
+  if(!sameLayer)host.append(shade)
+  const to=placeAperture(target)
+  shade.classList.add('is-lit')
+  if(visible&&sameLayer&&!reducedMotion.matches){
+    slide=aperture.animate([from,to],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'})
+  }
+  observedLayout.observe(target)
+  observedLayout.observe(host===document.body?byId('instructions'):host)
+}
+window.addEventListener('scroll',queuePlacement,{capture:true,passive:true})
+window.addEventListener('resize',queuePlacement)
+window.visualViewport?.addEventListener('resize',queuePlacement)
+window.visualViewport?.addEventListener('scroll',queuePlacement)
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)slide?.cancel()})
+
+</script>
+<script>
 // A practice run uses the regular workflow handlers with a separate, tab-local desk.
 
 const practiceKey='road:instructions:1'
@@ -954,6 +1026,7 @@ function startPractice(){
   go(practiceStep(practice.desk).path)
 }
 function endPractice(){
+  spotlight(null)
   practice=undefined
   savePractice()
   document.body.classList.remove('practising')
@@ -1003,6 +1076,7 @@ function renderPractice(){
   byId('wfBody').hidden=!onStep
   if(!onStep){
     controls.innerHTML=button('guideReturn','この手順を開く',true)
+    spotlight(byId('guideReturn'))
     on('guideReturn',()=>go(step.path));return
   }
 
@@ -1010,6 +1084,9 @@ function renderPractice(){
   const cue=()=>{const tag=document.createElement('span');tag.className='guide-cue';tag.textContent='ここをクリック';tag.setAttribute('aria-hidden','true');return tag}
   if(step.n===1){
     controls.append(byId('contactForm'))
+    const report=byId('contactText')
+    report.onfocus=()=>spotlight(report)
+    report.onblur=()=>{if(report.isConnected)spotlight(byId('guideNext'))}
     controls.insertAdjacentHTML('beforeend','<small>練習用の案件です。入力はこのタブの練習にだけ保存されます。</small>')
   }else if(step.n===2){
     const crew=select('wfCrew')
@@ -1037,6 +1114,7 @@ function renderPractice(){
       if(crew.value)next.parentElement .before(tag);else crew.before(tag)
       crew.classList.toggle('guide-target',!crew.value)
       next.classList.toggle('guide-target',!!crew.value)
+      spotlight(crew.value?next:crew)
     }
   }
   on('guideNext',()=>{
@@ -1052,21 +1130,27 @@ function renderPractice(){
       why.closest('label') .insertAdjacentHTML('beforebegin','<p id="guideDialogHint">理由を確認したら、下書きを保存してください。</p>')
       byId('submit').classList.add('guide-target')
       byId('form').querySelector('.actions') .before(cue())
+      why.onfocus=()=>spotlight(why)
+      why.onblur=()=>{if(byId                   ('dialog').open)spotlight(byId('submit'))}
+      spotlight(byId('submit'))
       byId('dialog').addEventListener('close',()=>{
         byId('form').querySelector('.guide-cue')?.remove()
         byId('submit').classList.remove('guide-target')
-        if(byId('guideNext')===next)next.focus()
+        if(byId('guideNext')===next){next.focus({preventScroll:true});spotlight(next)}
       },{once:true})
       return
     }
     byId('stepAction').click()
   })
   on('guideDecline',()=>byId('wfDecline').click())
+  const target=step.n===2?byId('wfCrew'):step.n===5?next.parentElement :next
+  spotlight(target)
   const title=byId('guideTitle')
   requestAnimationFrame(()=>{
     if(!title.isConnected||byId                   ('dialog').open)return
     title.focus({preventScroll:true})
-    panel.scrollIntoView({block:'nearest'})
+    const rect=target.getBoundingClientRect()
+    if(rect.bottom>innerHeight||rect.top<0)target.scrollIntoView({block:'nearest',behavior:reducedMotion.matches?'instant':'smooth'})
   })
 }
 

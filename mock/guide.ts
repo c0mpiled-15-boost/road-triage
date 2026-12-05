@@ -19,6 +19,7 @@ function startPractice(){
   go(practiceStep(practice.desk).path)
 }
 function endPractice(){
+  spotlight(null)
   practice=undefined
   savePractice()
   document.body.classList.remove('practising')
@@ -68,6 +69,7 @@ function renderPractice(){
   byId('wfBody').hidden=!onStep
   if(!onStep){
     controls.innerHTML=button('guideReturn','この手順を開く',true)
+    spotlight(byId('guideReturn'))
     on('guideReturn',()=>go(step.path));return
   }
 
@@ -75,6 +77,9 @@ function renderPractice(){
   const cue=()=>{const tag=document.createElement('span');tag.className='guide-cue';tag.textContent='ここをクリック';tag.setAttribute('aria-hidden','true');return tag}
   if(step.n===1){
     controls.append(byId('contactForm'))
+    const report=byId('contactText')
+    report.onfocus=()=>spotlight(report)
+    report.onblur=()=>{if(report.isConnected)spotlight(byId('guideNext'))}
     controls.insertAdjacentHTML('beforeend','<small>練習用の案件です。入力はこのタブの練習にだけ保存されます。</small>')
   }else if(step.n===2){
     const crew=select('wfCrew')
@@ -102,6 +107,7 @@ function renderPractice(){
       if(crew.value)next.parentElement!.before(tag);else crew.before(tag)
       crew.classList.toggle('guide-target',!crew.value)
       next.classList.toggle('guide-target',!!crew.value)
+      spotlight(crew.value?next:crew)
     }
   }
   on('guideNext',()=>{
@@ -117,20 +123,26 @@ function renderPractice(){
       why.closest('label')!.insertAdjacentHTML('beforebegin','<p id="guideDialogHint">理由を確認したら、下書きを保存してください。</p>')
       byId('submit').classList.add('guide-target')
       byId('form').querySelector('.actions')!.before(cue())
+      why.onfocus=()=>spotlight(why)
+      why.onblur=()=>{if(byId<HTMLDialogElement>('dialog').open)spotlight(byId('submit'))}
+      spotlight(byId('submit'))
       byId('dialog').addEventListener('close',()=>{
         byId('form').querySelector('.guide-cue')?.remove()
         byId('submit').classList.remove('guide-target')
-        if(byId('guideNext')===next)next.focus()
+        if(byId('guideNext')===next){next.focus({preventScroll:true});spotlight(next)}
       },{once:true})
       return
     }
     byId('stepAction').click()
   })
   on('guideDecline',()=>byId('wfDecline').click())
+  const target=step.n===2?byId('wfCrew'):step.n===5?next.parentElement!:next
+  spotlight(target)
   const title=byId('guideTitle')
   requestAnimationFrame(()=>{
     if(!title.isConnected||byId<HTMLDialogElement>('dialog').open)return
     title.focus({preventScroll:true})
-    panel.scrollIntoView({block:'nearest'})
+    const rect=target.getBoundingClientRect()
+    if(rect.bottom>innerHeight||rect.top<0)target.scrollIntoView({block:'nearest',behavior:reducedMotion.matches?'instant':'smooth'})
   })
 }
