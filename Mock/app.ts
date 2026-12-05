@@ -1,0 +1,586 @@
+/** Local, deterministic policy search. Dates are days of the same five-day planning window. */
+type Weights = { school: number; deadline: number }
+type Resources = { crews: number; budget: number }
+type Assignment = { day: number; crew: number }
+type Plan = Map<number, Assignment>
+type ReplayCase = { id:number; place:string; school:boolean; repairDue:number; receivedOrder:number; hours:number; cost:number }
+type TrialInput = { rows: ReplayCase[]; resources: Resources; target: number }
+type ScheduleChange = { id:number; place:string; before:number; after:number }
+type Replay = { changes: ScheduleChange[]; oldDay:number; newDay:number; oldLate:number; newLate:number; oldCost:number; newCost:number }
+type Trial = {
+  id:number; version:number; input:TrialInput; base:Weights; proposed:Weights; replay:Replay
+  tried:number; eligible:number; regressions:number; protectedTrips:number
+  status:'承認待ち'|'採用'|'見送り'|'条件未達'
+}
+const initialWeights:Weights={school:0, deadline:0}
+const outsideWindow=6
+function policyLabel(w:Weights){
+  if(w.school && w.deadline)return '通学路と補修期限を優先'
+  if(w.school)return '通学路を優先'
+  if(w.deadline)return '補修期限を優先'
+  return '受付順'
+}
+function scheduleRows(rows:ReplayCase[], resources:Resources, weights:Weights):Plan {
+  const result:Plan=new Map()
+  const slots=Array.from({length:5},()=>Array<number>(resources.crews).fill(6))
+  let remaining=resources.budget
+  const score=(r:ReplayCase)=>Number(r.school)*weights.school+(5-r.repairDue)*weights.deadline
+  const queue=[...rows].sort((a,b)=>score(b)-score(a)||a.receivedOrder-b.receivedOrder||a.id-b.id)
+  for(const row of queue){
+    if(row.cost>remaining)continue
+    for(const [index,day] of slots.entries()){
+      const crew=day.findIndex(hours=>hours>=row.hours)
+      if(crew<0)continue
+      day[crew]-=row.hours
+      remaining-=row.cost
+      result.set(row.id,{day:index+1,crew:crew+1})
+      break
+    }
+  }
+  return result
+}
+function plannedDay(plan:Plan,id:number){return plan.get(id)?.day??outsideWindow}
+function replay(input:TrialInput,base:Weights,proposed:Weights):Replay {
+  const before=scheduleRows(input.rows,input.resources,base)
+  const after=scheduleRows(input.rows,input.resources,proposed)
+  const late=(plan:Plan)=>input.rows.filter(row=>plannedDay(plan,row.id)>row.repairDue).length
+  const cost=(plan:Plan)=>input.rows.reduce((total,row)=>total+(plan.has(row.id)?row.cost:0),0)
+  const changes=input.rows.map(row=>({id:row.id,place:row.place,before:plannedDay(before,row.id),after:plannedDay(after,row.id)})).filter(row=>row.before!==row.after)
+  return {changes,oldDay:plannedDay(before,input.target),newDay:plannedDay(after,input.target),oldLate:late(before),newLate:late(after),oldCost:cost(before),newCost:cost(after)}
+}
+function searchRules(input:TrialInput,base:Weights,approved:Trial[],version:number,id:number):Trial {
+  const target=input.rows.find(row=>row.id===input.target)!
+  const current=scheduleRows(input.rows,input.resources,base)
+  const attempts=[]
+  for(const school of [0,1,2,4])for(const deadline of [0,1,2]){
+    if(school===base.school && deadline===base.deadline)continue
+    const weights={school,deadline}
+    const result=replay(input,base,weights)
+    // Every adopted ticket supplies a frozen workload and the day promised at its release.
+    const proposedSchedule=scheduleRows(input.rows,input.resources,weights)
+    const regressions=approved.filter(t=>{
+      const schedule=scheduleRows(t.input.rows,t.input.resources,weights)
+      const previouslyPromised=t.input.target
+      return plannedDay(schedule,previouslyPromised)>t.replay.newDay ||
+        plannedDay(proposedSchedule,previouslyPromised)>plannedDay(current,previouslyPromised)
+    }).length
+    const meets=result.newDay<=target.repairDue && result.newDay<result.oldDay &&
+      result.newLate<=result.oldLate && result.newCost<=input.resources.budget && !regressions
+    const distance=Math.abs(school-base.school)+Math.abs(deadline-base.deadline)
+    attempts.push({weights,result,regressions,meets,distance})
+  }
+  attempts.sort((a,b)=>Number(b.meets)-Number(a.meets)||a.regressions-b.regressions||
+    a.result.newLate-b.result.newLate||a.result.newDay-b.result.newDay||a.distance-b.distance||
+    a.result.changes.length-b.result.changes.length||(target.school?b.weights.school-a.weights.school:0))
+  const best=attempts[0]
+  return {id,version,input,base:{...base},proposed:best.weights,replay:best.result,tried:attempts.length,
+    eligible:attempts.filter(a=>a.meets).length,regressions:best.regressions,protectedTrips:approved.length,
+    status:best.meets?'承認待ち':'条件未達'}
+}
+
+type Track='run'|'ui'|'prompt'
+type Change={version:number; stage:'受信'|'検証済み'|'見送り'|'適用済み'; history:string[]}
+type Sample={round:number;risk:number;rules:number;violations:number;proposals:{id:string;adopted:boolean;gate:{passed:boolean;baselineRisk:number;candidateRisk:number;candidateViolations:number}}[]}
+declare const runSamples:Sample[]
+const ephemeral=new Map<string,Change>()
+function ticketKey(track:'prompt'|'ui'){return 'road-mock:changes:1:'+(track==='ui'?'shared-ui':city+'-prompt')}
+function changeState(track:'prompt'|'ui'):Change{
+  const key=ticketKey(track)
+  try{const raw=localStorage.getItem(key);if(raw)return JSON.parse(raw)}catch{}
+  return ephemeral.get(key)??{version:1,stage:'受信',history:[]}
+}
+function sharedRevision(){return changeState('ui').version>1}
+function storeChange(track:'prompt'|'ui',value:Change){
+  const key=ticketKey(track)
+  ephemeral.set(key,value)
+  try{localStorage.setItem(key,JSON.stringify(value))}catch{}
+}
+const sourceBase='https://github.com/c0mpiled-15-boost/road-triage/blob/ae46e6fb57d0f278f750f7cefdebe00163c6f41da8afdd10de332f5aafd4d725/'
+function src(path:string){return '<a href="'+sourceBase+path+'">'+path+'</a>'}
+function runPaper(){
+  const n=Number(location.hash.split('/')[2]??1)
+  const r=runSamples.find(row=>row.round===n)??runSamples[1]
+  const previous=runSamples.find(row=>row.round===r.round-1)
+  byId('changePaper').innerHTML='<span class="meta">本体の保存済み試算 ・ 自治体共通のサンプル</span><h2>配班ルールの採否</h2><label>検証回　<select id="roundSelect">'+runSamples.map(x=>'<option value="'+x.round+'" '+(x.round===r.round?'selected':'')+'>第'+x.round+'回</option>').join('')+'</select></label><p>分析Agentが月次の結果からルールを提案。同じ検出データで、期待リスクが0.5%以上下がり、緊急路線の期限違反が0件なら承認対象です。</p>'+
+    (r.proposals.length?'<table><thead><tr><th>提案</th><th>リスクの増減</th><th>採否</th></tr></thead><tbody>'+r.proposals.map(x=>'<tr><th>'+safe(x.id)+'</th><td>'+((x.gate.candidateRisk/x.gate.baselineRisk-1)*100).toFixed(2)+'%</td><td>'+(x.adopted?'採用':x.gate.passed?'見送り':'条件未達')+'</td></tr>').join('')+'</tbody></table>':'<p>初期基準の測定</p>')+
+    '<h3>採用後、別の5条件で測定</h3><p>事故・苦情の期待件数　'+(previous?previous.risk.toFixed(2)+' → ':'')+r.risk.toFixed(2)+'　／　適用ルール '+r.rules+'件</p><details><summary>実装と記録</summary><p>Mastra は合格案で承認を待ち、選んだルールを data/rules.json に保存します。この保存例は自動承認の記録です。</p>'+src('apps/agent/src/mastra/workflows/factory-round.ts')+'<br>'+src('docs/sample-run/rounds.jsonl')+'</details>'
+  select('roundSelect').onchange=()=>go('changes/run/'+select('roundSelect').value)
+}
+const instructions=[
+  '検出の確からしさと、学校の近さを考慮して優先度を決める。',
+  '学校付近でも、確度が低いひび割れは再確認に回す。確度が高い通学路の損傷は優先する。',
+  '学校付近はすべて再確認に回す。'
+]
+type Fixture={name:string;guard?:boolean;school:boolean;low:boolean;expected:string}
+const fixtures:Fixture[]=[
+  {name:'学校前・低確度のひび割れ',school:true,low:true,expected:'再確認'},
+  {name:'通学路・高確度のひび割れ',school:true,low:false,expected:'優先'},
+  {name:'一般道・低確度のひび割れ',school:false,low:true,expected:'再確認'},
+  {name:'緊急路線・ポットホール',guard:true,school:false,low:false,expected:'24時間以内'}
+]
+// Offline example outputs model the meaning of the three proposed instruction texts.
+function exampleJudgement(version:number,f:Fixture){
+  if(f.guard)return '24時間以内'
+  if(f.school && version===3)return '再確認'
+  if(f.school && (!f.low || version===1))return '優先'
+  return f.low?'再確認':'通常'
+}
+function uiPreview(version:number,day:number,crew:number){return version===1?'第'+crew+'班':'12月'+day+'日 ・ 第'+crew+'班'}
+function renderChanges(){
+  const which=location.hash.split('/')[1]
+  const track:Track=which==='ui'||which==='prompt'?which:'run'
+  byId('changeNotice').textContent=''
+  byId('scopeCity').textContent=track==='prompt'?cities[city].name:track==='ui'?'全自治体の共通画面':'実行記録'
+  document.querySelectorAll<HTMLButtonElement>('[data-track]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(b.dataset.track===track));b.onclick=()=>go('changes/'+b.dataset.track)
+  })
+  if(track==='run'){runPaper();return}
+  const prompt=track==='prompt'
+  const item=changeState(track)
+  const applied=item.stage==='適用済み'
+  const base=applied?item.version-1:item.version
+  const next=base+1
+  const results=prompt?fixtures.map(f=>[f.name,exampleJudgement(base,f),exampleJudgement(next,f),f.expected]):
+    [[cities.shiomino.name,uiPreview(base,1,1),uiPreview(next,1,1),'12月1日 ・ 第1班'],[cities.yamabuki.name,uiPreview(base,2,1),uiPreview(next,2,1),'12月2日 ・ 第1班']]
+  const pass=results.every(([, ,after,expected])=>after===expected)
+  const tested=item.stage!=='受信'
+  const origin=prompt?(base===1?'学校前のひび割れは、検出の確度が低くても「優先」になった。再確認に回したい。':'前回の指示で低確度の案件は改善した。学校前の案件を一律に再確認にしたらどうなるか。'):'住民から予定日を聞かれても、明細に「第1班」としか出てこない。日付も一緒に読み上げたい。'
+  const diff=prompt?[instructions[base-1],instructions[next-1]]:[uiPreview(base,1,1),uiPreview(next,1,1)]
+  byId('changePaper').innerHTML='<div class="casetop"><span class="ref">'+(prompt?'SKILL-'+(city==='shiomino'?'潮見野':'山吹')+'-00'+base:'UI-001')+' ・ '+(prompt?'自治体別の指示':'全自治体の共通UI')+'</span>'+chip(item.stage==='検証済み'&&!pass?'検査不合格':item.stage)+'</div><h2>'+(prompt?'学校付近の検出を再確認に回す条件':'作業予定に日付と班名を表示')+'</h2><span class="meta">職員からの報告 ・ 拡張案の操作デモ</span><blockquote>'+origin+'</blockquote><h3>'+(tested?'変更差分':'変更対象')+'</h3>'+
+    (tested?'<p><span class="meta">第'+base+'版</span>'+diff[0]+'</p><blockquote><span class="meta">第'+next+'版の候補</span>'+diff[1]+'</blockquote>':'<p>'+(prompt?cities[city].name+'の Agent に渡す判断指示':'両自治体が使う「作業予定」の明細')+'</p>')+
+    (tested?'<h3>'+ (prompt?'過去の判定例で再検査':'自治体を切り替えて表示を検査')+'</h3><table><thead><tr><th>入力</th><th>変更前</th><th>候補</th><th>検査</th></tr></thead><tbody>'+results.map(([name,before,after,expected])=>'<tr><th>'+name+'</th><td>'+before+'</td><td>'+after+'</td><td>'+(after===expected?'合格':'要修正')+'</td></tr>').join('')+'</tbody></table>':'')+
+    (item.stage==='受信'?button('inspectChange','変更案を作成して検査',true):
+     item.stage==='検証済み'?(pass?button('shipChange',prompt?cities[city].name+'で承認':'共通UIに反映',true):'<p>高確度の通学路まで再確認になりました。現在の指示を維持します。</p>')+button('declineChange','見送る'):
+     applied&&prompt?button('nextChange','次の職員報告を取り込む'):applied?'<a href="#dispatch">変更した作業予定を開く</a>':'<p>現行版を維持しました。</p>')+
+    (prompt&&item.version>1?'<h3>新着案件の判定例</h3><label>通学路の検出　<select id="judgeSample"><option value="0">低確度</option><option value="1">高確度</option></select></label><p id="sampleOutput" aria-live="polite"></p>':'')+
+    '<details><summary>検証方法と実装範囲</summary><p>'+(prompt?'本体は固定の安全ルール、採用済みルール、未判定案件を扱う Skill の順です。現状の Skill 指示は共通ファイルから読み込みます。この画面では指示案・応答例を固定し、自治体別の版管理、検査、承認を再現します。':'ここでは共通UIの表示関数を固定データで検査し、承認後は両自治体の作業予定に反映します。コード生成・PR・デプロイは将来の連携です。')+'</p>'+src(prompt?'apps/cli/src/adapters/skill.ts':'apps/agent/src/mastra/workflows/factory-round.ts')+'</details>'+
+    (item.history.length?'<details><summary>チケット履歴</summary>'+item.history.map(line=>'<p>'+line+'</p>').join('')+'</details>':'')
+  function update(stage:Change['stage'],message:string,version=item.version){
+    storeChange(track as 'ui'|'prompt',{version,stage,history:[message,...item.history]})
+    renderChanges();byId('changeNotice').textContent=message
+  }
+  on('inspectChange',()=>update('検証済み','第'+next+'版の候補を検査 ・ '+(pass?'合格':'不合格')))
+  on('shipChange',()=>{if(pass)update('適用済み','第'+next+'版を'+(prompt?cities[city].name:'共通UI')+'に適用',next)})
+  on('declineChange',()=>update('見送り','第'+next+'版の候補を見送り'))
+  on('nextChange',()=>update('受信','新たな職員報告から改善票を発行'))
+  if(prompt&&item.version>1){
+    const show=()=>{byId('sampleOutput').textContent=cities[city].name+' 第'+item.version+'版 → '+exampleJudgement(item.version,fixtures[Number(select('judgeSample').value)])}
+    select('judgeSample').onchange=show;show()
+  }
+}
+
+/** An offline interaction model for the municipal desk. All events and costs are fictional. */
+type City = 'shiomino' | 'yamabuki'
+type Page = 'intake' | 'dispatch' | 'review' | 'changes'
+type Stage = '未対応' | '確認を依頼済み' | '現地確認済み'
+type IntakeReport = { channel: string; time: string; text: string }
+type RoadCase = {
+  id: number; place: string; subject: string; stage: Stage; reports: IntakeReport[]
+  school: boolean; receivedOrder: number; repairDue: number; hours: number; cost: number
+  assignment?: { crew: string; due: string }; finding?: string
+}
+type Workspace = {
+  cases: RoadCase[]; weights: Weights; version:number; trials:Trial[]; log:string[]
+  imports:string[]; observation?:{caseId:number;version:number;day:number;previousDay?:number}
+}
+const cities = {
+  shiomino: { name:'潮見野市', unit:'市道', crews:2, budget:300000, places:['青葉小学校 北門前','桜町駅 東口通り','港橋 西詰','若松一丁目 交差点','中央市場 南通り'] },
+  yamabuki: { name:'山吹町', unit:'町道', crews:1, budget:260000, places:['山吹小学校 正門前','役場前通り','山吹橋 東詰','松原地区 入口','中央商店街'] }
+}
+const pageNames: Record<Page,string> = {changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
+const icons: Record<string,string> = {
+ inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
+ calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
+ rules:'<path d="M8 4H5v17h14V4h-3"/><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="m8 13 3 3 5-6"/>',
+ menu:'<path d="M3 6h18M3 12h18M3 18h18"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+ book:'<path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2zM12 6v15"/>',
+ search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>', arrow:'<path d="m9 6 6 6-6 6"/>',
+ back:'<path d="m14 5-7 7 7 7"/>', next:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+ phone:'<path d="m6 3 3 4-2 3c2 3 4 5 7 7l3-2 4 3c-1 3-3 4-6 3C8 18 3 12 2.5 6z"/>',
+ location:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0z"/><circle cx="12" cy="10" r="2"/>',
+ clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'
+}
+function icon(name: string) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>' }
+const byId = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T
+const input = (id:string) => byId<HTMLInputElement>(id)
+const select = (id:string) => byId<HTMLSelectElement>(id)
+const safe = (text:string) => text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
+const number = (id:number) => '道維－'+String(id).padStart(3,'0')
+const costText = (amount:number) => amount.toLocaleString('ja-JP')+'円'
+function seed(city:City): Workspace {
+  const subjects=['登校中の自転車が段差で転びかけた','穴の縁が前日より広がっている','橋の継ぎ目にひび割れ','交差点の舗装がはがれている','車道の端に小さな穴']
+  const quotes=['北門の手前で自転車の前輪が段差に取られました。朝は子どもがたくさん通ります。','前に連絡した穴の縁が、昨日より崩れたように見えます。','巡回で橋の継ぎ目に亀裂を確認しました。','交差点の手前で舗装のはがれを確認しました。','車道の端に穴が一つあります。']
+  if(city==='yamabuki')quotes[0]=quotes[0].replace('北門','正門')
+  const cases=cities[city].places.map((place,i):RoadCase=>({
+    id:i+1,place,subject:subjects[i],school:i===0,receivedOrder:[4,0,2,1,3][i],repairDue:[1,2,4,2,5][i],
+    hours:4,cost:[56300,45000,38000,48000,32000][i],stage:i===0||i===4?'未対応':'現地確認済み',
+    reports:[{channel:['電話','Web','巡回','巡回','電話'][i],time:['08:35','08:47','09:10','前日','前日'][i],text:quotes[i]}],
+    finding:i>0&&i<4?'巡回班が舗装の損傷を確認。小規模補修の対象です。':undefined
+  }))
+  cases[1].reports.unshift({channel:'Web',time:'前日',text:'舗装に穴が開いています。'})
+  cases[1].reports.push({channel:'窓口',time:'09:02',text:'先日の受付番号の対応予定を教えてください。'})
+  return {cases,weights:{...initialWeights},version:1,trials:[],imports:[],log:[]}
+}
+function openingWorkspace():Workspace {
+  const fresh=seed(city)
+  const school=fresh.cases[0]
+  school.stage='現地確認済み';school.finding='巡回班が門前の段差と登校時の自転車の通行を確認。'
+  fresh.imports=['school']
+  fresh.log.push(number(school.id)+'　通学路の巡回所見を受信')
+  return fresh
+}
+const namespace='municipal-desk:mock:v2:'
+function readCity():City { return new URLSearchParams(location.search).get('city')==='yamabuki'?'yamabuki':'shiomino' }
+let city=readCity()
+function readWorkspace():Workspace {
+  try { const raw=localStorage.getItem(namespace+city); if(raw){
+    const saved=JSON.parse(raw)
+    if(saved.weights && Array.isArray(saved.trials))return saved
+    // Earlier offline demos stored a single named policy and no frozen trial inputs.
+    const migrated:Workspace={...seed(city),cases:saved.cases,version:saved.version,log:saved.log??[],
+      weights:{school:saved.policy==='確認済みの通学路を優先'?1:0,deadline:0}}
+    if(migrated.cases.find(c=>c.id===1)?.stage==='現地確認済み')migrated.imports.push('school')
+    for(const old of saved.tickets??[]){
+      const label=old.status==='採用'||old.status==='見送り'?old.status:'旧版での検証記録'
+      migrated.log.push(number(old.caseId)+'　旧デモ 第'+old.version+'版 ・ '+label)
+    }
+    return migrated
+  } } catch { /* Browser storage may be disabled for local files. */ }
+  return openingWorkspace()
+}
+let state=readWorkspace(), page:Page='intake', selected=1, job=1, mobileDetail=false
+let storageAvailable=true
+let arrivalNotice=''
+function save() {
+  try {localStorage.setItem(namespace+city,JSON.stringify(state))} catch {storageAvailable=false}
+}
+function say(text:string) {byId('notice').textContent=text+(storageAvailable?'':'　このブラウザーでは画面を閉じるまで保持します。')}
+function caseBy(id:number) {return state.cases.find(c=>c.id===id)!}
+function trialForCase(id:number){return state.trials.find(t=>t.input.target===id)}
+function confirmedRows():ReplayCase[]{
+  return state.cases.filter(c=>c.stage==='現地確認済み').map(({id,place,school,repairDue,receivedOrder,hours,cost})=>
+    ({id,place,school,repairDue,receivedOrder,hours,cost}))
+}
+function plan(){return scheduleRows(confirmedRows(),cities[city],state.weights)}
+function dateOf(day:number){return day===outsideWindow?'期間内に枠なし':'12月'+day+'日'}
+function evaluateWork(preferred?:number){
+  const rows=confirmedRows()
+  const resources={crews:cities[city].crews,budget:cities[city].budget}
+  const current=scheduleRows(rows,resources,state.weights)
+  const late=rows.filter(row=>plannedDay(current,row.id)>row.repairDue)
+  late.sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred)||a.repairDue-b.repairDue||a.id-b.id)
+  // A changed workload gets a new replay. A decided or rejected replay stays in the journal.
+  for(const row of late){
+    const input={rows,resources,target:row.id}
+    const known=state.trials.find(t=>t.version===state.version&&JSON.stringify(t.input)===JSON.stringify(input))
+    if(known)continue
+    const released=state.trials.filter(t=>t.status==='採用').reverse()
+    const id=(state.trials[0]?.id??0)+1
+    const trial=searchRules(input,state.weights,released,state.version,id)
+    state.trials.unshift(trial)
+    state.log.unshift('改善票 '+id+'　'+row.place+' ・ '+trial.tried+'案を自動検証 ・ '+trial.status)
+  }
+}
+function fieldChanged(c:RoadCase){
+  if(c.id===1&&!state.imports.includes('school'))state.imports.push('school')
+  evaluateWork(c.id)
+  const release=state.trials.find(t=>t.status==='採用'&&t.version===state.version-1)
+  const previousDay=release?plannedDay(scheduleRows(confirmedRows(),cities[city],release.base),c.id):undefined
+  state.observation={caseId:c.id,version:state.version,day:plannedDay(plan(),c.id),previousDay}
+  save()
+}
+function actionable(t:Trial){
+  return t.version===state.version && t.status==='承認待ち' && JSON.stringify(t.input.rows)===JSON.stringify(confirmedRows())
+}
+function trialStatus(t:Trial){
+  return t.status==='承認待ち'&&!actionable(t)?'更新前の試算':t.status
+}
+function button(id:string, label:string, primary=false){return '<button id="'+id+'" class="'+(primary?'primary':'secondary')+'">'+label+'</button>'}
+function on(id:string,fn:()=>void){const b=document.getElementById(id);if(b)b.onclick=fn}
+function chip(stage:string){return '<span class="chip '+(stage==='未対応'||stage==='未検証'?'attention':stage==='現地確認済み'?'':'idle')+'">'+safe(stage)+'</span>'}
+function crumbs(){
+  const caseName=page==='intake'&&mobileDetail?caseBy(selected)?.place:''
+  byId('crumb').innerHTML='<a href="#intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+
+    (caseName?'<a href="#intake">受付台帳</a>'+icon('arrow')+'<span aria-current="page">'+safe(caseName)+'</span>':'<span aria-current="page">'+pageNames[page]+'</span>')
+}
+function route(){
+  const parts=location.hash.slice(1).split('/')
+  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':'changes'
+  const record=state.cases.find(c=>c.id===Number(parts[1]))
+  mobileDetail=page==='intake'&&!!record
+  if(record){if(page==='intake') selected=record.id; if(page==='dispatch')job=record.id}
+  document.querySelectorAll<HTMLElement>('[data-nav]').forEach(el=>{if(el.dataset.nav===page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
+  for(const id of Object.keys(pageNames))byId(id).hidden=id!==page
+  byId('intake').classList.toggle('detail-open',mobileDetail)
+  byId('newReport').hidden=page!=='intake'
+  byId('pageTitle').textContent=pageNames[page]
+  document.title=pageNames[page]+'｜'+cities[city].name+' 道路対応台帳'
+  closeMenu();crumbs();render()
+}
+function go(path:string,notice=''){
+  if(location.hash==='#'+path){route();say(notice)}else{arrivalNotice=notice;location.hash=path}
+}
+function closeMenu(){
+  document.querySelector('.shell')!.classList.remove('menu-open')
+  byId('menuButton').setAttribute('aria-expanded','false')
+}
+function inbox(){
+  const query=input('search').value.trim().normalize('NFKC').toLowerCase()
+  const list=state.cases.filter(c=>(!input('pendingOnly').checked||c.stage==='未対応')&&
+    (c.place+c.subject+number(c.id)).normalize('NFKC').toLowerCase().includes(query))
+  byId('listCount').textContent=list.length+'件'
+  if(list.length&&!mobileDetail&&!list.some(c=>c.id===selected))selected=list[0].id
+  byId('messages').innerHTML=list.map(c=>{
+    const first=c.reports[c.reports.length-1]
+    return '<button class="message '+(c.id===selected?'active':'')+'" data-case="'+c.id+'" aria-pressed="'+(c.id===selected)+'"><span class="rowtop"><span>'+safe(number(c.id))+'</span>'+chip(c.stage)+'</span><strong>'+safe(c.place)+'</strong><span class="rowbottom"><span>'+safe(first.channel)+' ・ '+safe(first.time)+'</span>'+icon('arrow')+'</span></button>'
+  }).join('')||'<p class="empty">条件に合う案件はありません。</p>'+button('clearFilter','検索条件を解除')
+  on('clearFilter',()=>{input('pendingOnly').checked=false;input('search').value='';inbox()})
+  if(!list.length&&!mobileDetail){byId('case').replaceChildren();return}
+  const c=caseBy(selected),first=c.reports[c.reports.length-1],pending=c.stage==='未対応',requested=c.stage==='確認を依頼済み'
+  const action=pending?'現地確認を依頼する':requested?'現地の結果を記録する':'作業予定を確認する'
+  const assignment=requested && c.assignment
+    ? '<p class="assignment">'+safe(c.assignment.crew)+'　確認期限 12月1日 '+safe(c.assignment.due)+'</p>'
+    : ''
+  const history=c.reports.length>1
+    ? '<details><summary>受付履歴（'+c.reports.length+'件）</summary>'+[...c.reports].reverse().map(r=>'<div class="historyline"><time>'+safe(r.time)+'</time>'+safe(r.channel)+'<p>'+safe(r.text)+'</p></div>').join('')+'</details>'
+    : ''
+  byId('case').innerHTML=
+    '<button id="backList" class="text mobileback">'+icon('back')+'一覧へ戻る</button>'+
+    '<div class="casetop"><span class="ref">'+number(c.id)+'</span>'+chip(c.stage)+'</div>'+
+    '<h2 tabindex="-1" id="caseHeading">'+safe(c.place)+'</h2>'+
+    '<div class="case-meta">'+icon('location')+cities[city].unit+(c.school?' ・ 通学路':'')+'</div>'+
+    '<div class="block"><p class="meta">'+safe(first.channel)+'受付　'+safe(first.time)+'</p>'+
+    '<blockquote class="resident">'+safe(first.text)+'</blockquote></div>'+
+    (c.finding?'<div class="block"><h3>巡回所見</h3><p>'+safe(c.finding)+'</p></div>':'')+
+    '<div class="case-action">'+assignment+button('caseAction',action,true)+'</div>'+history+
+    (trialForCase(c.id)?'<button class="text" id="caseTicket">この案件の改善票を見る</button>':'')
+  on('backList',()=>go('intake'));on('caseTicket',()=>go('review/'+trialForCase(c.id)!.id))
+  on('caseAction',()=>{if(pending)requestInspection(c);else if(requested)recordFinding(c);else {select('day').value=String(plan().get(c.id)?.day??1);go('dispatch/'+c.id)}})
+}
+function form(title:string,fields:string,submitLabel:string,fn:()=>void){
+  byId('dialogTitle').textContent=title;byId('fields').innerHTML=fields;byId('submit').textContent=submitLabel
+  byId('cancel').hidden=false
+  byId<HTMLFormElement>('form').onsubmit=e=>{e.preventDefault()
+    const blank=Array.from(byId('fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input[required],textarea[required]')).find(el=>!el.value.trim())
+    if(blank){blank.setCustomValidity('内容を入力してください。');blank.reportValidity();blank.oninput=()=>blank.setCustomValidity('');return}
+    fn();byId<HTMLDialogElement>('dialog').close();render()}
+  byId<HTMLDialogElement>('dialog').showModal()
+}
+function requestInspection(c:RoadCase){
+  form('現地確認を依頼', '<p>'+safe(c.place)+'</p><label class="field">確認する班<select id="assignee"><option>東地区巡回班</option><option>西地区巡回班</option></select></label><label class="field">確認期限（12月1日）<input type="time" value="10:00" min="08:35" required id="due"></label>', '依頼を記録する',()=>{
+    c.assignment={crew:select('assignee').value,due:input('due').value};c.stage='確認を依頼済み'
+    state.log.unshift(number(c.id)+'　'+c.assignment.crew+'に現地確認を依頼');save();say(c.assignment.crew+'への依頼を記録しました。')
+  })
+}
+function recordFinding(c:RoadCase){
+  form('現地の結果を記録','<p>'+safe(c.place)+'</p><label class="field">巡回班が確認したこと<textarea id="finding" rows="3" required maxlength="500">'+(c.school?'門前の段差と、登校時間帯の自転車の通行を確認。':'路面の損傷を確認。')+'</textarea></label><label class="field">補修の目安<select id="repairDue">'+[1,2,3,4,5].map(d=>'<option value="'+d+'" '+(c.repairDue===d?'selected':'')+'>12月'+d+'日まで</option>').join('')+'</select></label><label><input id="schoolRoute" type="checkbox" '+(c.school?'checked':'')+'> 通学路</label><p class="meta">デモ用の所見例</p>', '現地の結果を保存',()=>{
+    c.finding=byId<HTMLTextAreaElement>('finding').value.trim();c.stage='現地確認済み'
+    c.repairDue=Number(select('repairDue').value);c.school=input('schoolRoute').checked
+    state.log.unshift(number(c.id)+'　現地の結果を登録');fieldChanged(c);say(trialForCase(c.id)?'所見を保存し、配班の変更案を自動検証しました。':'所見を保存し、補修予定を再計算しました。')
+  })
+}
+function addReport(){
+  form('通報を登録','<label class="field">場所<select id="linkCase"><option value="0">新しい場所</option>'+state.cases.map(c=>'<option value="'+c.id+'">'+safe(c.place)+'</option>').join('')+'</select></label><label class="field" id="placeField">場所・目印<input id="place" maxlength="64" required></label><label class="field">受付方法<select id="channel"><option>電話</option><option>Web</option><option>窓口</option><option>巡回</option></select></label><label class="field">受け取った内容<textarea required rows="3" maxlength="500" id="reportText"></textarea></label>','台帳に登録する',()=>{
+    const text=byId<HTMLTextAreaElement>('reportText').value.trim()
+    const r={text,channel:select('channel').value,time:'12月1日'}
+    const id=Number(select('linkCase').value)
+    if(id){caseBy(id).reports.push(r);selected=id}
+    else{
+      selected=Math.max(...state.cases.map(c=>c.id))+1
+      state.cases.unshift({id:selected,place:input('place').value.trim(),subject:'新規の通報',stage:'未対応',reports:[r],school:false,receivedOrder:selected+10,repairDue:5,hours:4,cost:40000})
+    }
+    input('search').value='';input('pendingOnly').checked=false;save();go('intake/'+selected,'通報を台帳に登録しました。')
+  })
+  select('linkCase').onchange=()=>{const isNew=select('linkCase').value==='0';byId('placeField').hidden=!isNew;input('place').required=isNew}
+}
+function schedule(){
+  const day=Number(select('day').value), jobs=plan(), assigned=[...jobs].filter(([,a])=>a.day===day)
+  byId('resources').textContent=cities[city].crews+'班 ・ 1班あたり6時間'
+  byId('time').textContent=assigned.length+'件を予定'
+  const visible=state.cases.filter(c=> (jobs.get(c.id)?.day??6)>=day)
+    .sort((a,b)=>(jobs.get(a.id)?.day??6)-(jobs.get(b.id)?.day??6)||a.receivedOrder-b.receivedOrder)
+  if(!visible.some(c=>c.id===job))job=visible[0]?.id??0
+  const label=(c:RoadCase)=>{const a=jobs.get(c.id);return a?(a.day===day?'第'+a.crew+'班':'12月'+a.day+'日予定'):c.stage==='現地確認済み'?'期間内に枠なし':'現地確認待ち'}
+  byId('queue').innerHTML=visible.map(c=>'<button data-job="'+c.id+'" class="job '+(job===c.id?'active':'')+'" aria-pressed="'+(job===c.id)+'"><span>'+String(c.id).padStart(2,'0')+'</span><strong>'+safe(c.place)+'</strong>'+chip(label(c))+'</button>').join('')||'<p class="empty">この日の作業はありません。</p>'
+  const spent=state.cases.filter(c=>(jobs.get(c.id)?.day??6)<=day).reduce((v,c)=>v+c.cost,0)
+  byId('balance').textContent='この日までの作業を含む残予算　'+costText(cities[city].budget-spent)
+  if(!job){byId('reply').textContent='別の作業日を選べます。';return}
+  const c=caseBy(job),a=jobs.get(job)
+  const info=a?'第'+a.crew+'班が12月'+a.day+'日に対応する案です。':c.stage==='現地確認済み'?'現地確認は済んでいます。今回の5日間では、作業時間と予算内に補修枠を確保できていません。':'現地確認後に補修の順番を決めます。'
+  byId('reply').innerHTML='<div class="casetop"><span class="ref">'+number(c.id)+'</span>'+chip(label(c))+'</div><h2>'+safe(c.place)+'</h2><p>'+safe(c.finding??'巡回班の現地確認を待っています。')+'</p><dl class="facts"><dt>作業予定</dt><dd>'+((sharedRevision() && a)?uiPreview(2,a.day,a.crew):label(c))+'</dd><dt>見込工数</dt><dd>'+c.hours+'時間</dd><dt>概算費用</dt><dd>'+costText(c.cost)+'</dd><dt>適用中の基準</dt><dd>'+policyLabel(state.weights)+'（第'+state.version+'版）</dd></dl><div class="next"><h3>住民への回答案</h3><p>'+info+'</p></div>'+button('openCase','受付記録を見る')+(trialForCase(c.id)?' '+button('openTicket','改善票を見る'):'')
+  on('openCase',()=>go('intake/'+c.id));on('openTicket',()=>go('review/'+trialForCase(c.id)!.id))
+}
+type PatrolSample={key:string;place:string;school:boolean;due:number;finding:string;cost:number;hours:number}
+function nextSample():PatrolSample|undefined{
+  const small=city==='yamabuki'
+  const samples:PatrolSample[]=[
+    {key:'school',place:caseBy(1).place,school:true,due:1,finding:'門前の段差と登校時の自転車の通行を確認。',cost:56300,hours:4},
+    {key:'clinic',place:small?'町診療所 搬入口':'市民診療所 搬入口',school:false,due:1,finding:'診療所の搬入口で舗装の沈下を確認。搬送車両が通るため本日中の補修を要望。',cost:26000,hours:small?4:3},
+    {key:'care',place:small?'町福祉会館 送迎口':'福祉会館 送迎口',school:false,due:2,finding:'送迎車の乗降口に段差を確認。翌日の送迎までに補修を希望。',cost:24000,hours:3}
+  ]
+  return samples.find(sample=>!state.imports.includes(sample.key))
+}
+function importSample(sample:PatrolSample){
+  if(state.imports.includes(sample.key))return
+  let c:RoadCase
+  if(sample.key==='school')c=caseBy(1)
+  else{
+    const id=Math.max(...state.cases.map(c=>c.id))+1
+    c={id,place:sample.place,subject:sample.finding,school:sample.school,stage:'現地確認済み',finding:sample.finding,
+      receivedOrder:Math.max(...state.cases.map(r=>r.receivedOrder))+1,repairDue:sample.due,hours:sample.hours,cost:sample.cost,
+      reports:[{channel:'巡回',time:'12月1日',text:sample.finding}]}
+    state.cases.push(c)
+  }
+  c.stage='現地確認済み';c.finding=sample.finding
+  state.imports.push(sample.key)
+  state.log.unshift(number(c.id)+'　巡回記録を取り込み')
+  fieldChanged(c)
+  const trial=state.trials.find(t=>t.version===state.version && t.input.target===c.id)
+  const message=c.place+'の所見を取り込みました。'
+  go(trial?'review/'+trial.id:'review/record',message)
+}
+function openSchedule(caseId:number){
+  select('day').value=String(plan().get(caseId)?.day??1)
+  go('dispatch/'+caseId)
+}
+function renderPatrol(){
+  const next=nextSample()
+  byId('patrol').innerHTML=next
+    ? '<div><span class="meta">次の巡回記録（デモ）</span><strong>'+safe(next.place)+'</strong></div>'+button('importPatrol','記録を取り込む')
+    : '<div><strong>巡回記録はすべて取り込み済みです</strong><span class="meta">受付台帳の新しい所見も、自動検証の対象です。</span></div><a href="#intake">受付台帳へ</a>'
+  if(next)on('importPatrol',()=>importSample(next))
+  const last=state.observation
+  byId('observed').hidden=!last
+  if(last){
+    const row=caseBy(last.caseId)
+    const trial=state.trials.find(t=>t.version===last.version&&t.input.target===row.id)
+    byId('observed').innerHTML='<span class="meta">直近の配班判定 ・ 第'+last.version+'版</span><p><a href="#intake/'+row.id+'">'+safe(row.place)+'</a>　'+dateOf(last.day)+'<br>'+
+      (last.previousDay!==undefined&&last.previousDay!==last.day?'同じ案件を第'+(last.version-1)+'版で配班すると '+dateOf(last.previousDay)+'。<br>':'')+
+      (last.day<=row.repairDue?'期限内に予定':trial?'期限超過 → <a href="#review/'+trial.id+'">改善票 '+trial.id+'</a>':'補修期限を超過')+'</p>'
+  }
+}
+function review(){
+  const requested=Number(location.hash.split('/')[1])
+  const t=state.trials.find(t=>t.id===requested)??state.trials.find(actionable)??state.trials[0]
+  byId('activeRule').textContent='適用中　第'+state.version+'版　'+policyLabel(state.weights)
+  renderPatrol()
+  const last=state.observation
+  const receipt=location.hash==='#review/record' && last!==undefined
+  byId('appliedPaper').hidden=!receipt
+  if(receipt){
+    const c=caseBy(last.caseId)
+    byId('appliedRef').textContent=number(c.id)+'　／　取り込んだ巡回所見'
+    byId('appliedTitle').textContent=c.place
+    byId('appliedFinding').textContent=c.finding??c.subject
+    byId('appliedStatus').textContent=last.day<=c.repairDue?'期限内に配班':'要確認'
+    byId('priorRule').textContent=last.previousDay===undefined?'補修の目安':'前の基準 ・ 第'+(last.version-1)+'版'
+    byId('priorDate').textContent=dateOf(last.previousDay??c.repairDue)
+    byId('liveRule').textContent='記録取り込み時 ・ 第'+last.version+'版'
+    byId('liveDate').textContent=dateOf(last.day)
+    byId('appliedDeadline').textContent='補修の目安は'+dateOf(c.repairDue)+'。'+(last.day<=c.repairDue?'第'+last.version+'版で期限内に収まりました。':'配班の見直しが必要です。')
+    on('appliedPlan',()=>openSchedule(c.id))
+  }
+  byId('trialPaper').hidden=!t||receipt
+  byId('noTrial').hidden=!!t||receipt
+  byId('trace').hidden=!t||receipt
+  if(t){
+    const row=t.input.rows.find(r=>r.id===t.input.target)!
+    const result=t.replay
+    const status=trialStatus(t)
+    const ready=actionable(t)
+    byId('ticketRef').textContent='改善票 '+String(t.id).padStart(3,'0')+'　／　'+cities[city].name
+    byId('ticketStatus').textContent=status
+    byId('ticketStatus').className='chip '+(ready?'attention':'')
+    byId('ticketTitle').textContent=row.place
+    byId('ticketBody').innerHTML='<a href="#intake/'+row.id+'">巡回所見</a>の補修目安は'+dateOf(row.repairDue)+'。第'+t.version+'版の予定では期限を超過。'
+    byId('beforeDay').textContent=dateOf(result.oldDay)
+    byId('afterDay').textContent=dateOf(result.newDay)
+    byId('beforeRule').textContent='第'+t.version+'版 ・ '+policyLabel(t.base)
+    byId('afterRule').textContent=(t.status==='採用'?'第'+(t.version+1)+'版':'変更案')+' ・ '+policyLabel(t.proposed)
+    byId('mobileTrace').textContent='自動検証 '+t.tried+'案 ・ '+t.eligible+'案が合格　記録を見る'
+    on('mobileTrace',()=>{byId('trace').focus();byId('trace').scrollIntoView({block:'start'})})
+    const other=result.changes.filter(c=>c.id!==row.id)
+    byId('impact').innerHTML=other.length?'<h3>予定が動くほかの現場</h3><table><thead><tr><th>現場</th><th>変更前</th><th>変更案</th></tr></thead><tbody>'+
+      other.map(c=>'<tr><th scope="row">'+safe(c.place)+'</th><td>'+dateOf(c.before)+'</td><td>'+dateOf(c.after)+'</td></tr>').join('')+'</tbody></table>':''
+    byId('metrics').textContent='期限超過 '+result.oldLate+'件 → '+result.newLate+'件　／　補修費 '+costText(result.oldCost)+' → '+costText(result.newCost)
+    const trace=[
+      ['所見から起票',number(row.id)+'　'+dateOf(row.repairDue)+'までに補修'],
+      ['配班基準を試作','通学路・期限の重みを変えた '+t.tried+' 案'],
+      ['同じ5日間で再配班',t.input.rows.length+'現場 ・ '+t.input.resources.crews+'班 ・ 予算'+costText(t.input.resources.budget)],
+      ['採用条件を検査',t.eligible+'案が合格'+(t.protectedTrips?' ・ 過去の採用 '+t.protectedTrips+'件も再検査':'')],
+      [status==='採用'?'係長が承認・配班に反映':status==='承認待ち'?'係長の承認待ち':status,
+       status==='採用'?cities[city].name+' 第'+(t.version+1)+'版':ready?'承認すると次の案件にも適用':status==='条件未達'?'現在の基準を継続':'この試算からの変更はありません']
+    ]
+    byId('steps').innerHTML=trace.map(([step,detail])=>'<li><strong>'+safe(step)+'</strong><span>'+safe(detail)+'</span></li>').join('')
+    byId('weights').textContent='通学路　'+t.base.school+' → '+t.proposed.school+'　／　期限　'+t.base.deadline+' → '+t.proposed.deadline
+    byId('checks').textContent='対象が期限内に早まり、期限超過の総数を増やさず、班の工数・予算に収まること。'+
+      (t.protectedTrips?'過去に採用した '+t.protectedTrips+' 件を再生し、約束した補修日を守れるかも確認。今回の候補での後退は '+t.regressions+' 件。':'今回の案件と補修日は、採用後に次回の検査に使います。')
+    byId('releaseNote').hidden=t.status!=='条件未達'
+    if(t.status==='条件未達')byId('releaseNote').textContent='全'+t.tried+'案が条件未達。'+(result.newDay>row.repairDue?'この案では対象の補修期限に間に合いません。':t.regressions?'以前早めた現場が再び遅れます。':'期限超過の件数が増えます。')+'第'+t.version+'版を維持しました。'
+    byId('verdict').innerHTML=ready?button('approve','第'+(state.version+1)+'版を採用する',true)+button('decline','見送る'):
+      t.status==='採用'?button('inspectRelease','反映した作業予定を見る',true):''
+    on('approve',()=>form('配班基準を変更','<p>'+cities[city].name+'で「'+policyLabel(t.proposed)+'」を第'+(state.version+1)+'版として採用します。今の作業予定と、今後届く案件に適用します。</p>','この自治体で採用する',()=>{
+      if(!actionable(t))return
+      t.status='採用';state.weights={...t.proposed};state.version++
+      state.log.unshift('改善票 '+t.id+'　係長が第'+state.version+'版を採用')
+      evaluateWork();save();say(cities[city].name+'の作業予定に第'+state.version+'版を反映しました。')
+      go('review/'+t.id,cities[city].name+'の作業予定に第'+state.version+'版を反映しました。')
+    }))
+    on('decline',()=>{if(!actionable(t))return;t.status='見送り';state.log.unshift('改善票 '+t.id+'　係長が見送り');save();review();say('見送りを記録しました。')})
+    on('inspectRelease',()=>openSchedule(row.id))
+  }
+  byId('versions').innerHTML=state.trials.map(trial=>{
+    const row=trial.input.rows.find(r=>r.id===trial.input.target)!
+    return '<a href="#review/'+trial.id+'" '+(!receipt&&trial.id===t?.id?'aria-current="true"':'')+'><span>改善票 '+String(trial.id).padStart(3,'0')+'</span><strong>'+safe(row.place)+'</strong><span>'+trialStatus(trial)+'</span></a>'
+  }).join('')
+  if(last && last.day<=caseBy(last.caseId).repairDue){
+    const c=caseBy(last.caseId)
+    byId('versions').insertAdjacentHTML('afterbegin','<a href="#review/record" '+(receipt?'aria-current="true"':'')+'><span>第'+last.version+'版</span><strong>'+safe(c.place)+'</strong><span>配班結果</span></a>')
+  }
+  byId('versionsSection').hidden=!state.trials.length && !last
+  byId('history').innerHTML=state.log.map(line=>'<div class="historyline">'+safe(line)+'</div>').join('')||'<p class="empty">記録された判断はありません。</p>'
+}
+function render(){
+  const count=state.trials.filter(actionable).length
+  byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
+  if(page==='changes')renderChanges()
+  if(page==='intake')inbox()
+  if(page==='dispatch')schedule()
+  if(page==='review')review()
+}
+function initCity(){
+  select('municipality').value=city;arrivalNotice='';document.querySelectorAll('[data-city]').forEach(e=>e.textContent=cities[city].name)
+  input('pendingOnly').checked=false;input('search').value='';select('day').value='1'
+  selected=1;job=1;evaluateWork();save();say('');route()
+}
+select('day').innerHTML=[1,2,3,4,5].map(day=>'<option value="'+day+'">12月'+day+'日</option>').join('')
+document.querySelectorAll<HTMLElement>('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon!))
+on('menuButton',()=>{const isOpen=document.querySelector('.shell')!.classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen))})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&byId('menuButton').getAttribute('aria-expanded')==='true'){closeMenu();byId('menuButton').focus()}})
+byId('sidebar').addEventListener('click',e=>{if((e.target as HTMLElement).closest('[data-nav]')){closeMenu();byId('main').focus()}})
+byId('messages').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-case]');if(b)go('intake/'+b.dataset.case)}
+byId('queue').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-job]');if(b){job=Number(b.dataset.job);schedule();byId('queue').querySelector<HTMLElement>('[data-job="'+job+'"]')?.focus()}}
+input('search').oninput=()=>{if(mobileDetail&&!matchMedia('(max-width:800px)').matches){history.replaceState(null,'','#intake');mobileDetail=false;crumbs()}inbox()}
+input('pendingOnly').onchange=()=>{if(mobileDetail){history.replaceState(null,'','#intake');mobileDetail=false;byId('intake').classList.remove('detail-open');crumbs()}inbox()}
+select('day').onchange=schedule
+select('municipality').onchange=()=>{
+  const target=select('municipality').value==='yamabuki'?'yamabuki':'shiomino'
+  const url=new URL(location.href);url.searchParams.set('city',target);url.hash=page==='changes'?location.hash:page;history.pushState(null,'',url)
+  city=target;state=readWorkspace();initCity()
+}
+on('newReport',addReport)
+on('guide',()=>{form('使い方と仕組み','<ol><li>受付台帳で通報と巡回所見を記録します。デモでは届いた巡回記録も取り込めます。</li><li>補修が目安の日に間に合わないと、Software Factory が自治体の改善票を作り、優先度の重みを変えて同じ案件を再配班します。</li><li>係長が採用すると、作業予定と次に届く案件に新しい基準が適用されます。採用時の案件は、次回の検査にも使います。</li></ol><p class="guidecopy">このデモはブラウザー内の候補探索で試算します。記録は自治体別にこのブラウザーへ保存します。</p>','閉じる',()=>{});byId('cancel').hidden=true})
+on('restart',()=>form('デモを初期化','<p>'+cities[city].name+'の入力、改善票、承認履歴を初期状態に戻します。</p>','この自治体の記録を初期化',()=>{
+  state=openingWorkspace();save();history.replaceState(null,'','#review');initCity();say('初期状態に戻しました。')
+}))
+for(const id of ['close','cancel'])on(id,()=>byId<HTMLDialogElement>('dialog').close())
+window.addEventListener('hashchange',()=>{say(arrivalNotice);arrivalNotice='';route();if(mobileDetail)byId('caseHeading')?.focus({preventScroll:true});else byId('main').focus({preventScroll:true})})
+window.addEventListener('storage',event=>{
+  if(event.key!==namespace+city)return
+  state=readWorkspace()
+  if(byId<HTMLDialogElement>('dialog').open)byId<HTMLDialogElement>('dialog').close()
+  route();say('別の画面から更新された台帳を読み込みました。')
+})
+window.addEventListener('popstate',()=>{const next=readCity();if(next!==city){city=next;state=readWorkspace();initCity()}})
+initCity()
