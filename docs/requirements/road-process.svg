@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1030" viewBox="0 0 1480 1030" role="img" aria-labelledby="process-title process-desc"><title id="process-title">学校前の段差。通報から補修判断までの現状と改善案</title><desc id="process-desc">左は職員が記録を集め、確認後に手で配班を変更する現状仮説。中央は情報不足、記録の分散、順位の問題の診断。右は必要な現地確認、案件台帳と、改善チケットから検証・承認を経て次の配班へ戻る流れ。下段は検証指標。</desc>
+<g font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans JP, sans-serif">
+<rect x="0" y="0" width="1480" height="1030" rx="0" fill="#fbfaf6" stroke="none"/>
+<text x="38" y="40" font-size="17" font-weight="650" fill="#455d60" text-anchor="start">道路維持課の業務設計    /    潮見野市・架空の通学路案件</text>
+<text x="36" y="105" font-size="51" font-weight="750" fill="#18343b" text-anchor="start">学校前の段差。確認したあと、何が変わる？</text>
+<text x="39" y="150" font-size="23" font-weight="450" fill="#18343b" text-anchor="start">住民の電話「北門前で自転車が転びかけた」から、職員の判断を次の配班に生かすまで。</text>
+<rect x="36" y="179" width="479" height="638" rx="12" fill="#f0f5f8" stroke="#c7d0c9"/>
+<rect x="36" y="179" width="479" height="58" rx="10" fill="#173a58" stroke="none"/>
+<rect x="36" y="220" width="479" height="17" rx="0" fill="#173a58" stroke="none"/>
+<text x="53" y="215" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">AS-IS</text>
+<text x="497" y="216" font-size="23" font-weight="650" fill="#ffffff" text-anchor="end">現状の仮説</text>
+<rect x="532" y="179" width="338" height="638" rx="12" fill="#fcf4e7" stroke="#c7d0c9"/>
+<rect x="532" y="179" width="338" height="58" rx="10" fill="#9b5815" stroke="none"/>
+<rect x="532" y="220" width="338" height="17" rx="0" fill="#9b5815" stroke="none"/>
+<text x="549" y="215" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">GAP</text>
+<text x="852" y="216" font-size="23" font-weight="650" fill="#ffffff" text-anchor="end">どこで詰まった？</text>
+<rect x="887" y="179" width="557" height="638" rx="12" fill="#edf6f1" stroke="#c7d0c9"/>
+<rect x="887" y="179" width="557" height="58" rx="10" fill="#116050" stroke="none"/>
+<rect x="887" y="220" width="557" height="17" rx="0" fill="#116050" stroke="none"/>
+<text x="904" y="215" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">TO-BE</text>
+<text x="1426" y="216" font-size="23" font-weight="650" fill="#ffffff" text-anchor="end">改善後の業務案</text>
+<rect x="52" y="260" width="447" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(65 280) scale(1.15)" fill="none" stroke="#173a58" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l4 1 1 5-3 2c1 3 3 5 6 6l2-3 5 1 1 4c-1 3-4 3-7 2C7 18 2 11 2 6c0-1 1-3 3-3z"/></g>
+<text x="108" y="280" font-size="14" font-weight="650" fill="#173a58" text-anchor="start">① 住民 → 受付</text>
+<text x="108" y="307" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">電話で危険を知らせる</text>
+<text x="108" y="333" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">同じ場所に、以前の通報があるかを探す。</text>
+<path d="M81 356v13m-4-4 4 4 4-4" fill="none" stroke="#173a58" stroke-width="2"/>
+<rect x="52" y="379" width="447" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(65 399) scale(1.15)" fill="none" stroke="#173a58" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g>
+<text x="108" y="399" font-size="14" font-weight="650" fill="#173a58" text-anchor="start">② 受付 → 巡回班</text>
+<text x="108" y="426" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">現地で、段差と通行状況を確認</text>
+<text x="108" y="452" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">巡回班が所見を返す。ここは人の仕事。</text>
+<path d="M81 475v13m-4-4 4 4 4-4" fill="none" stroke="#173a58" stroke-width="2"/>
+<rect x="52" y="498" width="447" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(65 518) scale(1.15)" fill="none" stroke="#173a58" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v5 M17 2v5 M3 10h18 M7 14h3 M13 14h4 M7 18h3"/></g>
+<text x="108" y="518" font-size="14" font-weight="650" fill="#173a58" text-anchor="start">③ 配班担当</text>
+<text x="108" y="545" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">古い案件から予定が埋まる</text>
+<text x="108" y="571" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">職員が危険を読み取り、小学校を手で繰り上げる。</text>
+<path d="M81 594v13m-4-4 4 4 4-4" fill="none" stroke="#173a58" stroke-width="2"/>
+<rect x="52" y="617" width="447" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(65 637) scale(1.15)" fill="none" stroke="#173a58" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3z M16 4a4 4 0 0 1 0 7 M18 14c3 0 4 3 4 6"/></g>
+<text x="108" y="637" font-size="14" font-weight="650" fill="#173a58" text-anchor="start">④ 次の担当者</text>
+<text x="108" y="664" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">似た案件で、判断をやり直す</text>
+<text x="108" y="690" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">前回なぜ入れ替えたか、本人に聞き直す。</text>
+<text x="55" y="751" font-size="16" font-weight="700" fill="#173a58" text-anchor="start">確かめたいこと</text>
+<text x="55" y="781" font-size="21" font-weight="650" fill="#18343b" text-anchor="start">待った原因は本当に「順位」だったか。</text>
+<g transform="translate(551 268) scale(1.15)" fill="none" stroke="#9b5815" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L22 22"/></g>
+<text x="592" y="290" font-size="17" font-weight="700" fill="#9b5815" text-anchor="start">01</text>
+<text x="551" y="327" font-size="21" font-weight="650" fill="#18343b" text-anchor="start">現場の情報がない</text>
+<text x="551" y="357" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">場所や危険性が不明なら</text>
+<text x="551" y="384" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">巡回を手配する。</text>
+<path d="M551 404 L850 404" stroke="#e6d5bb" stroke-width="2" stroke-dasharray=""/>
+<g transform="translate(551 419) scale(1.15)" fill="none" stroke="#9b5815" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5z M14 2v5h5 M8 11h8 M8 15h8"/></g>
+<text x="592" y="441" font-size="17" font-weight="700" fill="#9b5815" text-anchor="start">02</text>
+<text x="551" y="478" font-size="21" font-weight="650" fill="#18343b" text-anchor="start">過去の所見が見つからない</text>
+<text x="551" y="508" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">同じ穴の日程照会なら</text>
+<text x="551" y="535" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">台帳を開いて回答する。</text>
+<path d="M551 555 L850 555" stroke="#e6d5bb" stroke-width="2" stroke-dasharray=""/>
+<g transform="translate(551 570) scale(1.15)" fill="none" stroke="#9b5815" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-4c0-6 13-3 13-10V3 M13 6l4-4 4 4 M4 15V3 M1 6l3-4 4 4"/></g>
+<text x="592" y="592" font-size="17" font-weight="700" fill="#9b5815" text-anchor="start">03</text>
+<text x="551" y="629" font-size="21" font-weight="650" fill="#18343b" text-anchor="start">所見はあるが順位が低い</text>
+<text x="551" y="659" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">同じ種類の上書きが続けば</text>
+<text x="551" y="686" font-size="18" font-weight="450" fill="#18343b" text-anchor="start">改善チケットの候補にする。</text>
+<text x="551" y="754" font-size="16" font-weight="700" fill="#9b5815" text-anchor="start">別の原因なら？</text>
+<text x="551" y="780" font-size="17" font-weight="450" fill="#18343b" text-anchor="start">発注待ちは、引継先を確認する。</text>
+<rect x="903" y="260" width="525" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(916 280) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5z M14 2v5h5 M8 11h8 M8 15h8"/></g>
+<text x="959" y="280" font-size="14" font-weight="650" fill="#116050" text-anchor="start">① 受付・巡回班</text>
+<text x="959" y="307" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">同じ案件に受付と所見をまとめる</text>
+<text x="959" y="333" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">初めての危険申告は現地へ。悪化の申告は再確認へ。</text>
+<path d="M932 354v13m-4-4 4 4 4-4" fill="none" stroke="#116050" stroke-width="2"/>
+<rect x="903" y="372" width="525" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(916 392) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v5 M17 2v5 M3 10h18 M7 14h3 M13 14h4 M7 18h3"/></g>
+<text x="959" y="392" font-size="14" font-weight="650" fill="#116050" text-anchor="start">② 配班担当</text>
+<text x="959" y="419" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">所見・班の空き・予算を並べて決める</text>
+<text x="959" y="445" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">上書きしたときは「通学路を優先」などの理由を残す。</text>
+<path d="M932 466v13m-4-4 4 4 4-4" fill="none" stroke="#116050" stroke-width="2"/>
+<rect x="903" y="484" width="525" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(916 504) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4z M15 6v2 M15 11v2 M15 16v2"/></g>
+<text x="959" y="504" font-size="14" font-weight="650" fill="#116050" text-anchor="start">③ 職員 → Software Factory</text>
+<text x="959" y="531" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">繰り返した判断を改善チケットにする</text>
+<text x="959" y="557" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">対象市・原因・合格条件を付け、変更案を試す。</text>
+<path d="M932 578v13m-4-4 4 4 4-4" fill="none" stroke="#116050" stroke-width="2"/>
+<rect x="903" y="596" width="525" height="91" rx="9" fill="#ffffff" stroke="#c7d4d2"/>
+<g transform="translate(916 616) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z M8 12l3 3 6-7"/></g>
+<text x="959" y="616" font-size="14" font-weight="650" fill="#116050" text-anchor="start">④ 工場 → 係長</text>
+<text x="959" y="643" font-size="22" font-weight="650" fill="#18343b" text-anchor="start">同じ30日間で新旧のルールを比較</text>
+<text x="959" y="669" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">早まる現場、遅れる現場、費用を見て採否を決める。</text>
+<rect x="903" y="708" width="525" height="89" rx="8" fill="#d8ebdd" stroke="none"/>
+<g transform="translate(917 733) scale(1.2)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 0 1 15-5l3 3 M21 3v5h-5 M21 14a9 9 0 0 1-15 5l-3-3 M3 21v-5h5"/></g>
+<text x="961" y="735" font-size="19" font-weight="700" fill="#116050" text-anchor="start">承認した市の次の配班へ</text>
+<text x="961" y="762" font-size="18" font-weight="650" fill="#18343b" text-anchor="start">青葉小は 12/2 → 12/1、港橋は 12/3 → 12/5。</text>
+<text x="961" y="785" font-size="15" font-weight="450" fill="#455d60" text-anchor="start">試作の例。見送れば現在の基準を使い続ける。</text>
+<text x="38" y="860" font-size="24" font-weight="700" fill="#18343b" text-anchor="start">現場で確かめる効果</text>
+<text x="305" y="860" font-size="18" font-weight="450" fill="#455d60" text-anchor="start">現場確認の要否と、確認後の待ち時間を別々に測る。</text>
+<rect x="36" y="884" width="1408" height="95" rx="10" fill="#ffffff" stroke="#c8d3cf"/>
+<g transform="translate(55 913) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></g>
+<text x="94" y="922" font-size="19" font-weight="650" fill="#18343b" text-anchor="start">初動の速さ</text>
+<text x="94" y="951" font-size="15" font-weight="450" fill="#455d60" text-anchor="start">受付から、最初の現地確認まで</text>
+<g transform="translate(397 913) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g>
+<text x="436" y="922" font-size="19" font-weight="650" fill="#18343b" text-anchor="start">重複確認</text>
+<text x="436" y="951" font-size="15" font-weight="450" fill="#455d60" text-anchor="start">新情報のない再訪が何回あったか</text>
+<g transform="translate(752 913) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v5 M17 2v5 M3 10h18 M7 14h3 M13 14h4 M7 18h3"/></g>
+<text x="791" y="922" font-size="19" font-weight="650" fill="#18343b" text-anchor="start">配班の待ち</text>
+<text x="791" y="951" font-size="15" font-weight="450" fill="#455d60" text-anchor="start">所見の登録から、措置の開始まで</text>
+<g transform="translate(1100 913) scale(1.15)" fill="none" stroke="#116050" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18 M7 17v-4 M12 17V8 M17 17V5"/></g>
+<text x="1139" y="922" font-size="19" font-weight="650" fill="#18343b" text-anchor="start">判断の質</text>
+<text x="1139" y="951" font-size="15" font-weight="450" fill="#455d60" text-anchor="start">危険案件の待ち・期限超過・費用</text>
+<text x="38" y="1009" font-size="16" font-weight="450" fill="#455d60" text-anchor="start">対象は市が配班を決められる場面。左は現場で検証する仮説、右は設計案。日付は架空の2班・月300万円の試算。</text>
+</g></svg>
