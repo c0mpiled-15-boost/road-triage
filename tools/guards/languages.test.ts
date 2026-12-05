@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
  * any other programming language (js, mjs, cjs, py, sh, ...) fails this test. CSS is allowed
  * only inside browser apps.
  */
-const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".json", ".yaml", ".md", ".jpg"]);
+const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".json", ".jsonl", ".yaml", ".md", ".jpg"]);
 const ALLOWED_FILES = new Set([".gitignore", ".env", ".env.example"]);
 /** Browser apps need stylesheets; nowhere else may hold them. */
 const BROWSER_APP_DIRS = ["apps/web/"];

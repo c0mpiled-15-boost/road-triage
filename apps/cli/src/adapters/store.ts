@@ -1,8 +1,16 @@
-import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import type { GateResult, ProposalOutcome } from "@road-triage/factory";
+import { release, rollback } from "@road-triage/factory";
+import type { GateResult, ProposalOutcome, Release, ReleaseApproval } from "@road-triage/factory";
 import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
 import type { LlmUsage } from "./llm.ts";
@@ -29,8 +37,62 @@ export function loadRules(): ReadonlyArray<Rule> {
   return z.array(RuleSchema).parse(JSON.parse(readFileSync(RULES_FILE, "utf8")));
 }
 
-export function saveRules(rules: ReadonlyArray<Rule>): void {
-  writeFileSync(RULES_FILE, `${JSON.stringify(rules, undefined, 2)}\n`);
+const RELEASES_FILE = join(DATA_DIR, "releases.jsonl");
+
+const ReleaseSchema = z.object({
+  version: z.number(),
+  releasedAt: z.string(),
+  effectiveFrom: z.string(),
+  approvedBy: z.enum(["human", "auto"]),
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+  rollbackTo: z.number().nullable(),
+  rules: z.array(RuleSchema),
+}) satisfies z.ZodType<Release>;
+
+/** data/releases.jsonl: every rule set ever put in force, oldest first. */
+export function loadReleases(): ReadonlyArray<Release> {
+  if (!existsSync(RELEASES_FILE)) {
+    return [];
+  }
+  return readFileSync(RELEASES_FILE, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => ReleaseSchema.parse(JSON.parse(line)));
+}
+
+const pad = (value: number): string => String(value).padStart(2, "0");
+
+/** A release approved now takes effect the next morning (local date), so today's crew plan stands. */
+function approvedNow(approvedBy: "human" | "auto"): ReleaseApproval {
+  const now = new Date();
+  const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return {
+    releasedAt: now.toISOString(),
+    effectiveFrom: `${morning.getFullYear()}-${pad(morning.getMonth() + 1)}-${pad(morning.getDate())}`,
+    approvedBy,
+  };
+}
+
+function publish(entry: Release | undefined): Release | undefined {
+  if (entry !== undefined) {
+    appendFileSync(RELEASES_FILE, `${JSON.stringify(entry)}\n`);
+    writeFileSync(RULES_FILE, `${JSON.stringify(entry.rules, undefined, 2)}\n`);
+  }
+  return entry;
+}
+
+/** Records `rules` as the next release and writes them to data/rules.json; undefined if unchanged. */
+export function releaseRules(
+  rules: ReadonlyArray<Rule>,
+  approvedBy: "human" | "auto",
+): Release | undefined {
+  return publish(release(loadReleases(), rules, approvedNow(approvedBy)));
+}
+
+/** Puts an earlier version's rules back in force as a new release; undefined if already in force. */
+export function rollbackRules(version: number): Release | undefined {
+  return publish(rollback(loadReleases(), version, approvedNow("human")));
 }
 
 const ReferenceImagesSchema = z.array(

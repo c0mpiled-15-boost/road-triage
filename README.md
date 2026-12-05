@@ -74,6 +74,7 @@ factory that improves them safely.
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
 | Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days      | `packages/`, `apps/cli`, `apps/agent` (Mastra) |
 | Run report and dashboard                                               | Generated for every run; a sample run is included                | `docs/sample-run/`                             |
+| Rule versions: number, approver, effective date, rollback              | Working in the CLI and the Mastra workflow                       | `data/releases.jsonl`                          |
 | Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine | `mock/`                                        |
 | Feedback and app tickets as factory input                              | Designed, not yet implemented                                    | `docs/requirements/factory-tickets.md`         |
 | Pitch video                                                            | Prototype (Remotion)                                             | `video/`                                       |
@@ -119,7 +120,12 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
 4. **Approval**: `y/N` in the terminal, or `--auto-approve`. The reviewer sees the risk change and
    who gets fixed sooner and who waits longer, e.g.
    `later  transverse crack (D10), near a school, traffic class 2, appeared day 16 (seed 1): repaired day 17 → day 30, a pothole (D40) by then`.
-5. **Report**: every figure is measured on five held-out seeds that never influence adoption.
+5. **Release**: the rules in force after an approval become the next version in
+   `data/releases.jsonl`, with the approver, the release time, the date it takes effect (the next
+   morning, so the day's crew plan stands) and the rule ids it adds and drops. `data/rules.json` is
+   written from the latest version. A rollback releases an earlier version's rules as a new
+   version; history is never rewritten.
+6. **Report**: every figure is measured on five held-out seeds that never influence adoption.
 
 ## Run it
 
@@ -128,6 +134,8 @@ pnpm install
 echo 'OPEN_AI_API_KEY=sk-...' > .env              # gitignored; OPEN_AI_SERVICE_ACCOUNT or OPENAI_API_KEY also work
 pnpm factory --rounds 4                           # asks y/N for each rule that passes the gate
 pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve automatically
+node apps/cli/src/cli.ts releases                 # v1 effective 2026-12-06, approved by auto: +R002 ... (6 rules)
+node apps/cli/src/cli.ts rollback 1               # put v1's rules back in force as the next version
 ```
 
 Each run writes `runs/<run-id>/`:
@@ -166,13 +174,15 @@ pnpm --filter @road-triage/agent dev              # Mastra Studio at http://loca
 ```
 
 The approve step suspends with the rules that passed the gate. Resume it in Studio with
-`{"adopt": ["R010"]}` (or `[]`) to write the chosen rules to `data/rules.json`; the adopt step then
-reports the change on the held-out seeds. Unlike the CLI, the workflow replays each proposal as if
-every earlier passing proposal were adopted, and it does not carry rejected proposals between runs.
+`{"adopt": ["R010"]}` (or `[]`) to release the chosen rules as the next version; the adopt step then
+reports the version, the date it takes effect and the change on the held-out seeds. Unlike the CLI,
+the workflow replays each proposal as if every earlier passing proposal were adopted, and it does
+not carry rejected proposals between runs.
 
-`data/rules.json` holds the rules in force. Every model call is logged to `runs/llm.jsonl` and
-cached under `runs/cache/`. Models, seeds, simulator load and the gate margin are in
-`data/config.json`; the skill and analyst prompts are `data/skill.md` and `data/analyst.md`.
+`data/rules.json` holds the rules in force, written from the latest version in
+`data/releases.jsonl`. Every model call is logged to `runs/llm.jsonl` and cached under
+`runs/cache/`. Models, seeds, simulator load and the gate margin are in `data/config.json`; the
+skill and analyst prompts are `data/skill.md` and `data/analyst.md`.
 
 ## Architecture
 

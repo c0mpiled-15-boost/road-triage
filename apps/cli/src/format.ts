@@ -1,6 +1,6 @@
 import type { Rule, RuleWhen } from "@road-triage/domain";
 import { isSooner } from "@road-triage/factory";
-import type { RepairPoint, RepairShift, RepairShifts } from "@road-triage/factory";
+import type { Release, RepairPoint, RepairShift, RepairShifts } from "@road-triage/factory";
 
 const CLASS_NAMES = {
   D00: "longitudinal crack (D00)",
@@ -61,6 +61,18 @@ export function describeShifts(shifts: RepairShifts): Array<string> {
       (shift) => `${isSooner(shift) ? "sooner" : "later "}  ${describeShift(shift)}`,
     ),
   ];
+}
+
+/** e.g. "v3 effective 2026-12-06, approved by human: +R010 -R004 (6 rules)". */
+export function describeRelease(entry: Release): string {
+  const changes = [...entry.added.map((id) => `+${id}`), ...entry.removed.map((id) => `-${id}`)];
+  return [
+    `v${entry.version}`,
+    entry.rollbackTo === null ? "" : ` rolls back to v${entry.rollbackTo},`,
+    ` effective ${entry.effectiveFrom}, approved by ${entry.approvedBy}`,
+    changes.length > 0 ? `: ${changes.join(" ")}` : "",
+    ` (${entry.rules.length} rules)`,
+  ].join("");
 }
 
 export const yen = (value: number): string => `¥${Math.round(value).toLocaleString("en-US")}`;

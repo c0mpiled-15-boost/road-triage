@@ -8,18 +8,27 @@ import { LlmAnalyst } from "./adapters/analyst.ts";
 import { TerminalApproval } from "./adapters/approval.ts";
 import { Llm } from "./adapters/llm.ts";
 import { LlmSkill } from "./adapters/skill.ts";
-import { RunStore, loadReferenceImages, loadRules, saveRules } from "./adapters/store.ts";
+import {
+  RunStore,
+  loadReferenceImages,
+  loadReleases,
+  loadRules,
+  releaseRules,
+  rollbackRules,
+} from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
 import { SNAPSHOT_FILE, snapshotOf } from "./snapshot.ts";
-import { describeRule, percent, yen } from "./format.ts";
+import { describeRelease, describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
 const USAGE = [
   "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
   "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html and snapshot.json",
+  "       node apps/cli/src/cli.ts releases             list the versions in data/releases.jsonl",
+  "       node apps/cli/src/cli.ts rollback <version>   put an earlier version back in force",
   "",
 ].join("\n");
 
@@ -95,7 +104,10 @@ async function run(options: {
       }
     }
     rules = report.rules;
-    saveRules(rules);
+    const released = releaseRules(rules, options.autoApprove ? "auto" : "human");
+    if (released !== undefined) {
+      process.stdout.write(`  released ${describeRelease(released)}\n`);
+    }
     record(report);
   }
   if (skill.fallbacks > 0) {
@@ -191,9 +203,24 @@ async function main(): Promise<void> {
       fresh: { type: "boolean", default: false },
     },
   });
-  const [command, runId] = positionals;
-  if (command === "dashboard" && runId !== undefined) {
-    await dashboardOf(runId);
+  const [command, argument] = positionals;
+  if (command === "dashboard" && argument !== undefined) {
+    await dashboardOf(argument);
+    return;
+  }
+  if (command === "releases") {
+    for (const entry of loadReleases()) {
+      process.stdout.write(`${describeRelease(entry)}\n`);
+    }
+    return;
+  }
+  if (command === "rollback" && argument !== undefined) {
+    const restored = rollbackRules(Number(argument));
+    process.stdout.write(
+      restored === undefined
+        ? `v${argument}'s rules are already in force\n`
+        : `released ${describeRelease(restored)}\n`,
+    );
     return;
   }
   if (command !== "run") {

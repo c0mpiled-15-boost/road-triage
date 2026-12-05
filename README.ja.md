@@ -51,6 +51,7 @@ Right of Way が届けるのは、固定された一つの優先順位ではあ�
 | ---------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
 | 毎日のトリアージとファクトリーの1周（提案 → 再現 → 承認 → 採用） | シミュレーター上で動作（200区間、2班、30日）                   | `packages/`、`apps/cli`、`apps/agent`（Mastra） |
 | 実行レポートとダッシュボード                                     | 実行ごとに生成。サンプル実行を同梱                             | `docs/sample-run/`                              |
+| ルールの版（版番号・承認者・適用日・ロールバック）               | CLI と Mastra のワークフローで動作                             | `data/releases.jsonl`                           |
 | 職員のフィードバック、自治体ごとのチケットとルールの版           | 操作できるモック（英語・日本語）。本体にはまだつながっていない | `mock/`                                         |
 | フィードバックとアプリのチケットをファクトリーの入力にする       | 設計済み、未実装                                               | `docs/requirements/factory-tickets.md`          |
 | ピッチ動画                                                       | 試作（Remotion）                                               | `video/`                                        |
@@ -81,7 +82,8 @@ detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LL
 3. **Gate**（モデルではなくコード）: 同じ10個の改善用シードを、ルールがある場合とない場合で再現します。期待リスクが0.5%以上下がり、緊急輸送道路の穴の安全基準（24時間）を一度も破らない場合だけ合格です。さらに2つの再現を損傷ごとに比べ（どの損傷が現れるかはシードで決まり、ルールに左右されない）、早く直った損傷と遅れた損傷を数え、リスクの動きが大きいものを例として示します。
 4. **Approval**: ターミナルで `y/N`、または `--auto-approve`。承認する人は、リスクの変化と、誰が早く直り誰が長く待つかを見ます。例:
    `later  transverse crack (D10), near a school, traffic class 2, appeared day 16 (seed 1): repaired day 17 → day 30, a pothole (D40) by then`
-5. **Report**: すべての数値は、採用の判断に一切使わない5個の検証用シードで測ります。
+5. **Release**: 承認後に有効なルールの組を、次の版として `data/releases.jsonl` に記録します。承認者、記録した時刻、適用日（翌朝。その日の配班は変えない）、追加・削除したルールの id を残し、`data/rules.json` は最新の版から書き出します。ロールバックは、以前の版のルールを新しい版として出し直します。履歴は書き換えません。
+6. **Report**: すべての数値は、採用の判断に一切使わない5個の検証用シードで測ります。
 
 ## 動かし方
 
@@ -90,6 +92,8 @@ pnpm install
 echo 'OPEN_AI_API_KEY=sk-...' > .env              # gitignore 済み。OPEN_AI_SERVICE_ACCOUNT または OPENAI_API_KEY でも可
 pnpm factory --rounds 4                           # 安全基準と再現を通ったルールごとに y/N を聞く
 pnpm factory --rounds 4 --auto-approve --fresh    # ルールなしから始め、自動で承認する
+node apps/cli/src/cli.ts releases                 # v1 effective 2026-12-06, approved by auto: +R002 ... (6 rules)
+node apps/cli/src/cli.ts rollback 1               # v1 のルールを、次の版として有効に戻す
 ```
 
 実行ごとに `runs/<run-id>/` に次を書き出します。
@@ -115,9 +119,9 @@ pnpm --filter @road-triage/web dev   # http://localhost:3000
 pnpm --filter @road-triage/agent dev              # Mastra Studio: http://localhost:4111
 ```
 
-approve のステップは、ゲートを通ったルールを持って一時停止します。Studio で `{"adopt": ["R010"]}`（または `[]`）を渡して再開すると、選んだルールが `data/rules.json` に書かれ、adopt のステップが検証用シードでの変化を報告します。CLI と違い、ワークフローは「それ以前に合格した提案がすべて採用された」前提で各提案を再現し、却下した提案を実行をまたいで引き継ぎません。
+approve のステップは、ゲートを通ったルールを持って一時停止します。Studio で `{"adopt": ["R010"]}`（または `[]`）を渡して再開すると、選んだルールが次の版として記録され、adopt のステップが版番号、適用日、検証用シードでの変化を報告します。CLI と違い、ワークフローは「それ以前に合格した提案がすべて採用された」前提で各提案を再現し、却下した提案を実行をまたいで引き継ぎません。
 
-`data/rules.json` が有効なルールです。モデルの呼び出しはすべて `runs/llm.jsonl` に記録し、`runs/cache/` にキャッシュします。モデル、シード、シミュレーターの負荷、ゲートの基準は `data/config.json` に、skill と analyst のプロンプトは `data/skill.md` と `data/analyst.md` にあります。
+`data/rules.json` が有効なルールで、`data/releases.jsonl` の最新の版から書き出します。モデルの呼び出しはすべて `runs/llm.jsonl` に記録し、`runs/cache/` にキャッシュします。モデル、シード、シミュレーターの負荷、ゲートの基準は `data/config.json` に、skill と analyst のプロンプトは `data/skill.md` と `data/analyst.md` にあります。
 
 ## 構成
 

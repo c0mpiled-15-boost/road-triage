@@ -3,3 +3,4 @@ export * from "./ports.ts";
 export * from "./gate.ts";
 export * from "./loop.ts";
 export * from "./analysis.ts";
+export * from "./release.ts";

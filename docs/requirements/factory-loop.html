@@ -267,7 +267,7 @@ li { margin: 4px 0; }
 <tr><td>⑥ ルール案</td><td>動いている。ただし作るのは when → then のルールの追加で、factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
 <tr><td>⑦ 再現</td><td>動いている。改善用の10シードで案の有無を比べ、損傷ごとに早まった・遅れた日数を数える</td><td><code>packages/factory/src/gate.ts</code></td></tr>
 <tr><td>承認待ち・⑧</td><td>動いている。CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態はメモリ上だけで、サーバーを止めると消える</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code></td></tr>
-<tr><td>⑨ 版</td><td><code>data/rules.json</code> を書き換える。版番号と適用日はまだ無い。実行ごとの写しは <code>runs/&lt;run-id&gt;/round-N/</code> に残る</td><td><code>data/rules.json</code></td></tr>
+<tr><td>⑨ 版</td><td>動いている。承認のたびに版番号・承認者・適用日（翌朝）・追加と削除したルールを記録し、<code>data/rules.json</code> を最新の版から書き出す。<code>rollback &lt;版&gt;</code> で以前の版を新しい版として出し直す。期間を区切った版はまだ無い</td><td><code>data/releases.jsonl</code>、<code>packages/factory/src/release.ts</code></td></tr>
 <tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。承認の翌朝に未補修の案件を判定し直す流れはモックで試せる</td><td><code>packages/factory/src/loop.ts</code>、<code>mock/</code></td></tr>
 <tr><td>キック</td><td>手で動かす（<code>pnpm factory</code> か Mastra Studio）</td><td><code>apps/cli</code>、<code>apps/agent</code></td></tr>
 </tbody>

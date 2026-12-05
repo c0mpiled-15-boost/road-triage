@@ -14,7 +14,7 @@ import {
   loadConfig,
   loadPrompt,
   loadRules,
-  saveRules,
+  releaseRules,
 } from "@road-triage/cli";
 import type { Config } from "@road-triage/cli";
 import { allSituations } from "@road-triage/domain";
@@ -158,10 +158,12 @@ const approve = createStep({
 const adopt = createStep({
   id: "adopt",
   description:
-    "Write the approved rules to data/rules.json and measure the change on held-out seeds.",
+    "Release the approved rules as the next version (data/releases.jsonl, data/rules.json) and measure the change on held-out seeds.",
   inputSchema: approve.outputSchema,
   outputSchema: z.object({
     adopted: z.array(z.string()),
+    version: z.number().nullable().describe("The new release, or null when nothing was adopted"),
+    effectiveFrom: z.string().nullable(),
     rulesInForce: z.number(),
     holdout: z.object({
       riskBefore: z.number(),
@@ -177,13 +179,13 @@ const adopt = createStep({
       ...inputData.rules,
       ...inputData.approved.map((proposal) => ({ ...proposal, approvedBy: "human" as const })),
     ];
-    if (inputData.approved.length > 0) {
-      saveRules(rules);
-    }
+    const released = inputData.approved.length > 0 ? releaseRules(rules, "human") : undefined;
     const before = await evaluate(holdout, inputData.rules, skill);
     const after = await evaluate(holdout, rules, skill);
     return {
       adopted: inputData.approved.map(({ id }) => id),
+      version: released?.version ?? null,
+      effectiveFrom: released?.effectiveFrom ?? null,
       rulesInForce: rules.length,
       holdout: {
         riskBefore: before.riskExpected,
@@ -200,7 +202,7 @@ const adopt = createStep({
 export const factoryRound = createWorkflow({
   id: "factory-round",
   description:
-    "Compile triage judgements into rules: the analyst proposes, the replay gate filters, a person approves, the rules file is updated.",
+    "Compile triage judgements into rules: the analyst proposes, the replay gate filters, a person approves, the approved rules are released as a new version.",
   inputSchema: z.object({}),
   outputSchema: adopt.outputSchema,
 })
