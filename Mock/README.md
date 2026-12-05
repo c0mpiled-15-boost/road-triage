@@ -1,5 +1,7 @@
 # 道路維持課の改善チケット
 
+The mock opens in English. Use **EN / JP** at the top of any screen or dialog. The language preference is saved in this browser.
+
 [操作モック](docs/index.html) はブラウザーで開ける単体HTMLです。GitHub ではファイルをダウンロードして開いてください。
 
 | 画面 | 試せること | データ |

@@ -168,7 +168,7 @@ function renderProduct(){
   if(!owner){
     home.innerHTML='<header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3><p>「工事日は決まりですか」という再照会を受け、予定日を伝えるときに、確定前であることを明記しました。</p>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
     '<form id="feedbackForm" class="feedback-box"><h3>窓口で使えそうですか？</h3><div class="votes">'+(['good','bad'] as const).map(v=>'<button type="button" data-vote="'+v+'" aria-pressed="'+(vote?.vote===v)+'">'+fbIcon(v)+(v==='good'?'役に立つ':'改善してほしい')+'</button>').join('')+'</div><label for="noteText">現場で気づいたこと <small>任意</small></label><textarea id="noteText" rows="2" maxlength="500" placeholder="例：予定なのか確定なのか、電話で説明しやすくなった">'+safe(vote?.comment??'')+'</textarea><button class="primary" type="submit">'+(vote?'評価を更新':'評価を送る')+'</button></form>'+
-    (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+safe(d.reason??'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
+    (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+(d.reason?'<span translate=no>'+safe(d.reason)+'</span>':'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
     let selectedVote=vote?.vote
     home.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach(b=>{b.onclick=()=>{
       selectedVote=b.dataset.vote as Reaction;home.querySelectorAll<HTMLElement>('[data-vote]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)))
@@ -186,11 +186,11 @@ function renderProduct(){
   const evidence=(Object.keys(cities) as City[]).map(c=>{
     const entry=d.feedback[c]
     const quote=entry?.comment||(!entry&&c==='yamabuki'?'委託先との調整前は、住民には日付自体を伝えていません。':'')
-    return '<div class="evidence-row"><strong>'+cities[c].name+'</strong><div><b>'+ (entry?(entry.vote==='good'?'役に立つ':'改善してほしい'):c==='yamabuki'?'試用時の聞き取り（架空）':'評価待ち')+'</b>'+(quote?'<p>'+safe(quote)+'</p>':'')+'</div></div>'
+    return '<div class="evidence-row"><strong>'+cities[c].name+'</strong><div><b>'+ (entry?(entry.vote==='good'?'役に立つ':'改善してほしい'):c==='yamabuki'?'試用時の聞き取り（架空）':'評価待ち')+'</b>'+(quote?'<p'+(entry?' translate=no':'')+'>'+safe(quote)+'</p>':'')+'</div></div>'
   }).join('')
   home.innerHTML=header+'<div class="feed-layout"><article class="release"><div class="slip"><span>'+fbIcon('bell')+' Factory からの提案</span><small>共通化票 001</small></div><h3>予定と確定の区別を、他の自治体にも届ける</h3><p>窓口の回答に共通する部分は「確定状況を伝えること」。いつ日付を開示するかは自治体が決めます。</p><h4>判断材料</h4>'+evidence+
    '<dl class="criteria"><dt>プロダクト方針</dt><dd>住民に確定前の工事を約束しない</dd><dt>再利用できる部分</dt><dd>回答文に日程の確定状況を添える</dd><dt>導入先への影響</dt><dd>日付を開示しない窓口では、別の回答文が必要</dd></dl>'+
-   (d.decision?'<div class="decision-notice"><h3>'+decisionNames[d.decision]+'</h3><p>'+safe(d.reason??'')+'</p><a href="#updates">自治体に届いた通知を見る →</a></div>':
+   (d.decision?'<div class="decision-notice"><h3>'+decisionNames[d.decision]+'</h3><p>'+'<span translate=no>'+safe(d.reason??'')+'</span>'+'</p><a href="#updates">自治体に届いた通知を見る →</a></div>':
     '<form id="ownerForm"><h4>適用範囲を決める</h4><div class="scope-options">'+(['standard','optional','local'] as const).map(key=>'<label><input required type="radio" name="scope" value="'+key+'"><span><b>'+decisionNames[key]+'</b><small>'+({standard:'全自治体の回答文を更新',optional:'各自治体が利用を選択',local:'潮見野市の個別版を維持'})[key]+'</small></span></label>').join('')+'</div><label for="reason">判断理由</label><textarea id="reason" required maxlength="500" rows="2" placeholder="自治体に伝える判断理由"></textarea><button type="submit" class="primary">判断を確定して通知</button></form>')+'</article>'+side+'</div>'
   if(!d.decision)byId<HTMLFormElement>('ownerForm').onsubmit=e=>{
     e.preventDefault();const scope=new FormData(byId<HTMLFormElement>('ownerForm')).get('scope') as ScopeDecision
@@ -410,7 +410,7 @@ function closeMenu(){
 function inbox(){
   const query=input('search').value.trim().normalize('NFKC').toLowerCase()
   const list=state.cases.filter(c=>(!input('pendingOnly').checked||c.stage==='未対応')&&
-    (c.place+c.subject+number(c.id)).normalize('NFKC').toLowerCase().includes(query))
+    (c.place+c.subject+number(c.id)+englishText(c.place+c.subject+number(c.id))).normalize('NFKC').toLowerCase().includes(query))
   byId('listCount').textContent=list.length+'件'
   if(list.length&&!mobileDetail&&!list.some(c=>c.id===selected))selected=list[0].id
   byId('messages').innerHTML=list.map(c=>{
@@ -445,7 +445,7 @@ function form(title:string,fields:string,submitLabel:string,fn:()=>void){
   byId('cancel').hidden=false
   byId<HTMLFormElement>('form').onsubmit=e=>{e.preventDefault()
     const blank=Array.from(byId('fields').querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input[required],textarea[required]')).find(el=>!el.value.trim())
-    if(blank){blank.setCustomValidity('内容を入力してください。');blank.reportValidity();blank.oninput=()=>blank.setCustomValidity('');return}
+    if(blank){blank.setCustomValidity(deskText('内容を入力してください。'));blank.reportValidity();blank.oninput=()=>blank.setCustomValidity('');return}
     fn();byId<HTMLDialogElement>('dialog').close();render()}
   byId<HTMLDialogElement>('dialog').showModal()
 }
