@@ -2,7 +2,7 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import type { GateResult, RuleProposal } from "@road-triage/factory";
+import type { ProposalOutcome } from "@road-triage/factory";
 import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
 import type { LlmUsage } from "./llm.ts";
@@ -15,6 +15,7 @@ const RuleSchema = z.object({
     nearSchool: z.boolean().optional(),
     minTrafficClass: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
     minConfidence: z.number().optional(),
+    maxConfidence: z.number().optional(),
   }),
   then: z.object({ priority: z.number(), deadlineHours: z.number() }),
   origin: z.literal("loop"),
@@ -37,11 +38,7 @@ export interface RoundRecord {
   readonly round: number;
   readonly rules: ReadonlyArray<Rule>;
   readonly holdout: PeriodMetrics;
-  readonly proposals: ReadonlyArray<{
-    readonly proposal: RuleProposal;
-    readonly gate: GateResult;
-    readonly adopted: boolean;
-  }>;
+  readonly proposals: ReadonlyArray<ProposalOutcome>;
   readonly llm: LlmUsage;
   readonly skillFallbacks: number;
 }

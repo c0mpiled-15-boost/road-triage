@@ -4,14 +4,14 @@ import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
 import { summarizeBySituation } from "./analysis.ts";
 import { gate } from "./gate.ts";
-import type { AnalystPort, ApprovalPort, GateResult, RuleProposal } from "./ports.ts";
+import type { AnalystPort, ApprovalPort, ProposalOutcome } from "./ports.ts";
 
 export interface RoundReport {
   readonly round: number;
   readonly rules: ReadonlyArray<Rule>;
   /** Reported on held-out seeds that never influence adoption. */
   readonly holdout: PeriodMetrics;
-  readonly proposals: ReadonlyArray<{ proposal: RuleProposal; gate: GateResult; adopted: boolean }>;
+  readonly proposals: ReadonlyArray<ProposalOutcome>;
 }
 
 export interface LoopDeps {
@@ -24,6 +24,7 @@ export interface LoopDeps {
 export async function runRound(
   round: number,
   rules: ReadonlyArray<Rule>,
+  history: ReadonlyArray<ProposalOutcome>,
   improvement: ReadonlyArray<EpisodeConfig>,
   holdout: ReadonlyArray<EpisodeConfig>,
   deps: LoopDeps,
@@ -37,10 +38,11 @@ export async function runRound(
     rules,
     metrics: result.metrics,
     situations: summarizeBySituation(result.records).slice(0, 25),
+    history,
   });
 
   const adoptedRules = [...rules];
-  const outcomes: Array<{ proposal: RuleProposal; gate: GateResult; adopted: boolean }> = [];
+  const outcomes: Array<ProposalOutcome> = [];
   for (const proposal of proposals) {
     const trial: Rule = { ...proposal, approvedBy: "auto" };
     const verdict = await gate(improvement, adoptedRules, [...adoptedRules, trial], deps.skill);
@@ -48,7 +50,7 @@ export async function runRound(
     if (approvedBy !== undefined) {
       adoptedRules.push({ ...proposal, approvedBy });
     }
-    outcomes.push({ proposal, gate: verdict, adopted: approvedBy !== undefined });
+    outcomes.push({ round, proposal, gate: verdict, adopted: approvedBy !== undefined });
   }
 
   return {

@@ -1,6 +1,11 @@
 import { damageClasses } from "@road-triage/domain";
 import type { PeriodMetrics, Rule, RuleWhen } from "@road-triage/domain";
-import type { AnalystPort, RuleProposal, SituationStats } from "@road-triage/factory";
+import type {
+  AnalystPort,
+  ProposalOutcome,
+  RuleProposal,
+  SituationStats,
+} from "@road-triage/factory";
 import { z } from "zod";
 import type { Llm } from "./llm.ts";
 
@@ -14,6 +19,7 @@ const ProposalsSchema = z.object({
         nearSchool: z.boolean().nullable(),
         minTrafficClass: z.number().nullable(),
         minConfidence: z.number().nullable(),
+        maxConfidence: z.number().nullable(),
       }),
       then: z.object({ priority: z.number(), deadlineHours: z.number() }),
       rationale: z.string(),
@@ -44,6 +50,9 @@ function toWhen(when: ProposedWhen): RuleWhen {
   if (when.minConfidence !== null) {
     result.minConfidence = Math.min(1, Math.max(0, round2(when.minConfidence)));
   }
+  if (when.maxConfidence !== null) {
+    result.maxConfidence = Math.min(1, Math.max(0, round2(when.maxConfidence)));
+  }
   return result;
 }
 
@@ -58,7 +67,6 @@ export class LlmAnalyst implements AnalystPort {
   private readonly model: string;
   private readonly instructions: string;
   private readonly maxProposals: number;
-  private readonly proposed: Array<RuleProposal> = [];
   private nextNumber: number;
 
   constructor(options: {
@@ -79,8 +87,8 @@ export class LlmAnalyst implements AnalystPort {
     readonly rules: ReadonlyArray<Rule>;
     readonly metrics: PeriodMetrics;
     readonly situations: ReadonlyArray<SituationStats>;
+    readonly history: ReadonlyArray<ProposalOutcome>;
   }): Promise<ReadonlyArray<RuleProposal>> {
-    const adoptedIds = new Set(input.rules.map((rule) => rule.id));
     const answer = await this.llm.structured({
       role: "analyst",
       model: this.model,
@@ -98,9 +106,15 @@ export class LlmAnalyst implements AnalystPort {
           meanAgeDays: round2(meanAgeDays),
           meanPriority: round2(meanPriority),
         })),
-        previousProposals: this.proposed
-          .filter((proposal) => !adoptedIds.has(proposal.id))
-          .map(({ when, then }) => ({ when, then })),
+        history: input.history.map(({ round, proposal, gate, adopted }) => ({
+          round,
+          id: proposal.id,
+          when: proposal.when,
+          then: proposal.then,
+          adopted,
+          replayRiskChangePercent: round2((gate.candidateRisk / gate.baselineRisk - 1) * 100),
+          rejectedBecause: gate.reasons,
+        })),
       }),
     });
     const proposals = (answer?.rules ?? [])
@@ -115,7 +129,6 @@ export class LlmAnalyst implements AnalystPort {
         origin: "loop",
         rationale: rule.rationale,
       }));
-    this.proposed.push(...proposals);
     return proposals;
   }
 }

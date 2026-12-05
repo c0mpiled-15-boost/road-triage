@@ -36,3 +36,9 @@ test("allSituations enumerates every situation key exactly once", () => {
   expect(keys.size).toBe(144);
   expect(keys.has(situationKey(situationOf(facts)))).toBe(true);
 });
+
+test("maxConfidence matches only detections below the bound", () => {
+  const demote = rule("R9", { maxConfidence: 0.5 }, 5);
+  expect(firstMatchingRule([demote], { ...facts, confidence: 0.3 })?.id).toBe("R9");
+  expect(firstMatchingRule([demote], { ...facts, confidence: 0.5 })).toBeUndefined();
+});

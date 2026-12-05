@@ -8,6 +8,8 @@ export interface RuleWhen {
   readonly nearSchool?: boolean;
   readonly minTrafficClass?: 1 | 2 | 3;
   readonly minConfidence?: number;
+  /** Matches only detections below this confidence (likely false positives). */
+  readonly maxConfidence?: number;
 }
 
 export interface RuleThen {
@@ -45,7 +47,8 @@ export function ruleMatches(rule: Rule, facts: CaseFacts): boolean {
     (when.emergencyRoute === undefined || when.emergencyRoute === facts.emergencyRoute) &&
     (when.nearSchool === undefined || when.nearSchool === facts.nearSchool) &&
     (when.minTrafficClass === undefined || facts.trafficClass >= when.minTrafficClass) &&
-    (when.minConfidence === undefined || facts.confidence >= when.minConfidence)
+    (when.minConfidence === undefined || facts.confidence >= when.minConfidence) &&
+    (when.maxConfidence === undefined || facts.confidence < when.maxConfidence)
   );
 }
 

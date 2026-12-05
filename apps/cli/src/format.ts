@@ -22,6 +22,7 @@ export function describeWhen(when: RuleWhen): string {
         : "not near a school",
     when.minTrafficClass === undefined ? undefined : `traffic class ≥ ${when.minTrafficClass}`,
     when.minConfidence === undefined ? undefined : `confidence ≥ ${when.minConfidence}`,
+    when.maxConfidence === undefined ? undefined : `confidence < ${when.maxConfidence}`,
   ];
   return parts.filter((part) => part !== undefined).join(", ");
 }

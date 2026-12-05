@@ -4,30 +4,33 @@
     "when": {
       "damageClass": "D10",
       "emergencyRoute": false,
-      "minTrafficClass": 2
-    },
-    "then": {
-      "priority": 65,
-      "deadlineHours": 168
-    },
-    "origin": "loop",
-    "rationale": "D10 on traffic class 2 had 37 of 38 high-confidence cases still open (mean age 17 days, mean priority 22.74; pain 1258) and all 24 low-confidence cases still open (mean age 15.58 days; pain 748). Traffic class 3 also had 18 of 23 cases still open across confidence bands. Raising these heavier-traffic transverse cracks may reduce risk as cracks can worsen into potholes.",
-    "approvedBy": "auto"
-  },
-  {
-    "id": "R004",
-    "when": {
-      "damageClass": "D00",
-      "emergencyRoute": false,
+      "nearSchool": false,
       "minTrafficClass": 2,
       "minConfidence": 0.5
     },
     "then": {
-      "priority": 60,
+      "priority": 65,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "High-confidence D10 cases on traffic classes 2–3 were all unrepaired: traffic-2 had 31 cases, mean age 20.26 days, pain 1256, and mean priority 24; traffic-3 had 15 cases, mean age 13.53 days, and pain 609. Neither group recorded false positives. A confidence floor limits promotion to credible detections.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R003",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5
+    },
+    "then": {
+      "priority": 55,
       "deadlineHours": 168
     },
     "origin": "loop",
-    "rationale": "Prioritize higher-confidence D00 cracks on heavier-traffic non-emergency roads. Traffic class 2 had 30 high-confidence cases all still open (mean age 18.17 days, pain 1090) and 29 of 30 mid-confidence cases still open (pain 535.53); neither group reported false positives. These prolonged queues on heavier traffic warrant earlier attention, while the confidence floor avoids raising low-confidence detections.",
+    "rationale": "High-confidence D00 cases on traffic classes 2–3 also waited without repairs: traffic-3 had 22 cases, all still open, pain 1035, and mean age 15.68 days; traffic-2 had 27 cases, all still open, pain 884, and mean age 16.37 days. Both groups had zero false positives, supporting a measured increase for credible cracks on heavier-traffic roads.",
     "approvedBy": "auto"
   }
 ]

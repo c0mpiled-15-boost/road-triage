@@ -85,7 +85,8 @@ async function run(options: {
   await skill.prepare(allSituations());
   record({ round: 0, rules, holdout: await evaluate(holdout, rules, skill), proposals: [] });
   for (let round = 1; round <= options.rounds; round++) {
-    const report = await runRound(round, rules, improvement, holdout, {
+    const history = records.flatMap((entry) => entry.proposals);
+    const report = await runRound(round, rules, history, improvement, holdout, {
       skill,
       analyst,
       approval,

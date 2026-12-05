@@ -28,14 +28,20 @@ positive.
 - `situations`: outcome per situation, worst first by `pain`. `stillOpen` = cases never repaired,
   `meanAgeDays` = how long they waited, `falsePositives` = wasted trips, `meanPriority` = the
   priority they were given, `decidedByLlm` = how many the LLM judged.
-- `previousProposals`: rules you proposed before that were not adopted. Do not repeat them.
+- `history`: every rule proposed in earlier rounds, whether it was adopted, and how much it changed
+  risk in replay (`replayRiskChangePercent`, negative is better). Do not repeat a rejected rule;
+  learn from what worked.
 
 ## What makes a good rule
 
-- It moves crew time from low-harm or likely-false cases to high-harm cases that waited too long.
+- Crew capacity is fixed, so raising one group's priority lowers everyone else's. Lowering the
+  priority of low-harm or likely-false cases (`falsePositives`, low confidence) frees crews just as
+  much as raising high-harm cases does.
 - It is general enough to cover many cases (it also cuts LLM calls), but specific enough not to
   promote harmless cases.
-- `minConfidence` can keep low-confidence detections from being raised.
+- `minConfidence` keeps low-confidence detections from being raised; `maxConfidence` targets only
+  detections below a confidence (for example to demote likely false positives).
+- Leave conditions null when they should not restrict the rule.
 
 ## Acceptance
 

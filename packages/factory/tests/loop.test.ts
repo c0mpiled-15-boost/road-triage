@@ -40,7 +40,7 @@ const potholesFirst: AnalystPort = {
 const yes: ApprovalPort = { approve: async () => "auto" };
 
 test("a round gates the analyst's proposal by replay and reports on holdout seeds", async () => {
-  const report = await runRound(1, [], [config(1), config(2)], [config(900)], {
+  const report = await runRound(1, [], [], [config(1), config(2)], [config(900)], {
     skill: lowPrioritySkill,
     analyst: potholesFirst,
     approval: yes,
