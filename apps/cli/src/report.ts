@@ -10,7 +10,7 @@ export interface ReportMeta {
   readonly days: number;
 }
 
-const escape = (text: string): string =>
+export const escape = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

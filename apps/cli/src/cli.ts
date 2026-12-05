@@ -2,19 +2,25 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { allSituations } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import { evaluate, runRound } from "@road-triage/factory";
+import { evaluate, runEpisode, runRound } from "@road-triage/factory";
+import type { DayTrace } from "@road-triage/factory";
 import { LlmAnalyst } from "./adapters/analyst.ts";
 import { TerminalApproval } from "./adapters/approval.ts";
 import { Llm } from "./adapters/llm.ts";
 import { LlmSkill } from "./adapters/skill.ts";
-import { RunStore, loadRules, saveRules } from "./adapters/store.ts";
+import { RunStore, loadReferenceImages, loadRules, saveRules } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
+import { renderDashboard } from "./dashboard.ts";
 import { describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
-const USAGE = "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]\n";
+const USAGE = [
+  "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
+  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard.html",
+  "",
+].join("\n");
 
 function summary(round: number, metrics: PeriodMetrics, rules: number, llm: Llm): string {
   return [
@@ -105,7 +111,65 @@ async function run(options: {
     }),
   );
   process.stdout.write(`report ${reportFile}\n`);
+  process.stdout.write(`dashboard ${await writeDashboard(store, records, skill)}\n`);
   approval.dispose();
+}
+
+/** The simulated day the dashboard walks through: mid-month, once a queue has built up. */
+const DASHBOARD_DAY = 14;
+
+async function writeDashboard(
+  store: RunStore,
+  records: ReadonlyArray<RoundRecord>,
+  skill: LlmSkill,
+): Promise<string> {
+  const config = loadConfig();
+  const [seed] = config.seeds.holdout;
+  const [episode] = episodesOf(config, config.seeds.holdout);
+  const first = records[0];
+  const last = records.at(-1);
+  if (seed === undefined || episode === undefined || first === undefined || last === undefined) {
+    throw new Error("the dashboard needs a holdout seed and at least one round");
+  }
+  const traceDay = async (rules: ReadonlyArray<Rule>): Promise<DayTrace> => {
+    const days: Array<DayTrace> = [];
+    await runEpisode(episode, rules, skill, (day) => days.push(day));
+    const trace = days[DASHBOARD_DAY];
+    if (trace === undefined) {
+      throw new Error(`episodes are shorter than ${DASHBOARD_DAY + 1} days`);
+    }
+    return trace;
+  };
+  return store.write(
+    "dashboard.html",
+    renderDashboard({
+      runId: store.runId,
+      models: config.models,
+      records,
+      images: loadReferenceImages(),
+      seed,
+      before: await traceDay(first.rules),
+      after: await traceDay(last.rules),
+    }),
+  );
+}
+
+/** Rebuilds dashboard.html for an earlier run from its rounds.jsonl (skill answers come from the cache). */
+async function dashboardOf(runId: string): Promise<void> {
+  const config = loadConfig();
+  const store = new RunStore(runId);
+  const skill = new LlmSkill({
+    llm: new Llm({
+      apiKey: loadApiKey(),
+      runsDir: RUNS_DIR,
+      prices: config.pricesUsdPerMillionTokens,
+    }),
+    model: config.models.skill,
+    instructions: loadPrompt("skill"),
+    cacheDir: join(RUNS_DIR, "cache"),
+  });
+  await skill.prepare(allSituations());
+  process.stdout.write(`dashboard ${await writeDashboard(store, store.readRounds(), skill)}\n`);
 }
 
 async function main(): Promise<void> {
@@ -117,7 +181,12 @@ async function main(): Promise<void> {
       fresh: { type: "boolean", default: false },
     },
   });
-  if (positionals[0] !== "run") {
+  const [command, runId] = positionals;
+  if (command === "dashboard" && runId !== undefined) {
+    await dashboardOf(runId);
+    return;
+  }
+  if (command !== "run") {
     process.stdout.write(USAGE);
     return;
   }

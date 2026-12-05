@@ -33,6 +33,41 @@ export function saveRules(rules: ReadonlyArray<Rule>): void {
   writeFileSync(RULES_FILE, `${JSON.stringify(rules, undefined, 2)}\n`);
 }
 
+const ReferenceImagesSchema = z.array(
+  z.object({
+    damageClass: z.enum(damageClasses),
+    file: z.string(),
+    source: z.string(),
+    width: z.number(),
+    height: z.number(),
+    boxes: z.array(
+      z.object({
+        damageClass: z.string(),
+        xmin: z.number(),
+        ymin: z.number(),
+        xmax: z.number(),
+        ymax: z.number(),
+      }),
+    ),
+  }),
+);
+
+/** A dataset photo of one damage class with its annotated boxes, inlined as a data URI. */
+export type ReferenceImage = z.infer<typeof ReferenceImagesSchema>[number] & {
+  readonly dataUri: string;
+};
+
+/** data/rdd2022: one RDD2022 photo per damage class (see the README there for the license). */
+export function loadReferenceImages(): ReadonlyArray<ReferenceImage> {
+  const dir = join(DATA_DIR, "rdd2022");
+  return ReferenceImagesSchema.parse(
+    JSON.parse(readFileSync(join(dir, "annotations.json"), "utf8")),
+  ).map((image) => ({
+    ...image,
+    dataUri: `data:image/jpeg;base64,${readFileSync(join(dir, image.file)).toString("base64")}`,
+  }));
+}
+
 /** One line of rounds.jsonl: everything the report needs, so it can be rebuilt from disk. */
 export interface RoundRecord {
   readonly round: number;
@@ -43,11 +78,51 @@ export interface RoundRecord {
   readonly skillFallbacks: number;
 }
 
+const RoundRecordSchema = z.object({
+  round: z.number(),
+  rules: z.array(RuleSchema),
+  holdout: z.object({
+    riskExpected: z.number(),
+    repairCostYen: z.number(),
+    deadlineViolations: z.number(),
+    ruleDecidedRatio: z.number(),
+    llmJudgedCases: z.number(),
+    wastedTrips: z.number(),
+    detectionsPerDay: z.number(),
+  }),
+  proposals: z.array(
+    z.object({
+      round: z.number(),
+      proposal: RuleSchema.omit({ approvedBy: true }),
+      gate: z.object({
+        passed: z.boolean(),
+        reasons: z.array(z.string()),
+        baselineRisk: z.number(),
+        candidateRisk: z.number(),
+        candidateViolations: z.number(),
+      }),
+      adopted: z.boolean(),
+    }),
+  ),
+  llm: z.object({
+    calls: z.number(),
+    decisionCalls: z.number(),
+    cacheHits: z.number(),
+    failures: z.number(),
+    inputTokens: z.number(),
+    outputTokens: z.number(),
+    costUsd: z.number(),
+  }),
+  skillFallbacks: z.number(),
+}) satisfies z.ZodType<RoundRecord>;
+
 /** runs/<runId>/round-N/ snapshots (rules, skill, metrics) plus an append-only rounds.jsonl. */
 export class RunStore {
+  readonly runId: string;
   readonly dir: string;
 
   constructor(runId: string) {
+    this.runId = runId;
     this.dir = join(RUNS_DIR, runId);
     mkdirSync(this.dir, { recursive: true });
   }
@@ -59,6 +134,14 @@ export class RunStore {
     writeFileSync(join(roundDir, "metrics.json"), JSON.stringify(record.holdout, undefined, 2));
     copyFileSync(join(DATA_DIR, "skill.md"), join(roundDir, "skill.md"));
     appendFileSync(join(this.dir, "rounds.jsonl"), `${JSON.stringify(record)}\n`);
+  }
+
+  /** rounds.jsonl as saveRound wrote it. */
+  readRounds(): ReadonlyArray<RoundRecord> {
+    return readFileSync(join(this.dir, "rounds.jsonl"), "utf8")
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => RoundRecordSchema.parse(JSON.parse(line)));
   }
 
   write(name: string, content: string): string {
