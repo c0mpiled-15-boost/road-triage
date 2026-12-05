@@ -1,7 +1,7 @@
 import type { Decision } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { expect, test } from "vite-plus/test";
-import { runRound } from "../src/index.ts";
+import { runEpisode, runRound } from "../src/index.ts";
 import type { AnalystPort, ApprovalPort, EpisodeConfig } from "../src/index.ts";
 
 const config = (seed: number): EpisodeConfig => ({
@@ -57,4 +57,21 @@ test("a round gates the analyst's proposal by replay and reports on holdout seed
   expect(only?.gate.candidateRisk).toBeLessThan(only?.gate.baselineRisk ?? 0);
   expect(only?.adopted).toBe(true);
   expect(report.holdout.ruleDecidedRatio).toBeGreaterThan(0);
+});
+
+test("records carry the facts each decision was made on", async () => {
+  const highConfidenceRule = {
+    id: "R1",
+    when: { minConfidence: 0.8 },
+    then: { priority: 60, deadlineHours: 72 },
+    origin: "loop",
+    approvedBy: "auto",
+    rationale: "test",
+  } as const;
+  const { records } = await runEpisode(config(3), [highConfidenceRule], lowPrioritySkill);
+  const contradicting = records.filter(
+    (record) => record.decision.origin === "llm" && record.facts.confidence >= 0.8,
+  );
+  expect(records.length).toBeGreaterThan(0);
+  expect(contradicting).toEqual([]);
 });

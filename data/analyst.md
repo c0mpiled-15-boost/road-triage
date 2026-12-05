@@ -25,26 +25,43 @@ positive.
 - `rules`: the rules already adopted.
 - `metrics`: last month's outcome. `riskExpected` (expected accidents + complaints) is the north
   star; lower is better.
-- `situations`: outcome per situation, worst first by `pain`. `stillOpen` = cases never repaired,
-  `meanAgeDays` = how long they waited, `falsePositives` = wasted trips, `meanPriority` = the
-  priority they were given, `decidedByLlm` = how many the LLM judged.
+- `situations`: the 25 situations with the highest `pain` (not all of them; `metrics.wastedTrips`
+  also counts trips in situations not listed). `stillOpen` = cases never repaired, `meanAgeDays` =
+  how long they waited, `falsePositives` = wasted trips, `meanPriority` = the priority they were
+  given, `decidedByLlm` = how many the LLM judged. `confidenceBand` is the detector confidence:
+  `low` < 0.5, `mid` 0.5 to < 0.8, `high` ≥ 0.8.
+- `pain` is the sum of two terms: stillOpen × meanAgeDays × class weight (D00, D10: 1; D20: 2;
+  D40: 4) × trafficClass, plus 5 × falsePositives. It ranks where to look, not what to do:
+  `falsePositives` only counts cases a crew actually visited, so `stillOpen` in a `low` band can be
+  mostly false positives nobody checked.
 - `priorityBands`: for each 10-point priority band, how many cases got it, what share crews
-  repaired, and how long they waited. This shows the cut-off: a rule only changes outcomes if its
-  priority moves cases across the band where repair rates drop.
+  repaired, and how long they waited.
 - `history`: every rule proposed in earlier rounds, whether it was adopted, and how much it changed
   risk in replay (`replayRiskChangePercent`, negative is better). Do not repeat a rejected rule;
   learn from what worked.
 
-## What makes a good rule
+## Choosing a priority that changes outcomes
 
-- Crew capacity is fixed, so raising one group's priority lowers everyone else's. Lowering the
-  priority of low-harm or likely-false cases (`falsePositives`, low confidence) frees crews just as
-  much as raising high-harm cases does.
-- It is general enough to cover many cases (it also cuts LLM calls), but specific enough not to
-  promote harmless cases.
-- `minConfidence` keeps low-confidence detections from being raised; `maxConfidence` targets only
-  detections below a confidence (for example to demote likely false positives).
-- Leave conditions null when they should not restrict the rule.
+The **cut-off** is the lowest band in `priorityBands` whose `repairedShare` is at least 0.5. Crews
+reach cases at or above it and rarely reach cases below it. A rule changes outcomes only by moving
+cases across it:
+
+- **Promote**: the groups it matches have `meanPriority` below the cut-off and are real, harmful
+  and waiting (`stillOpen`, long `meanAgeDays`, few `falsePositives`). Set the priority at or above
+  the cut-off band; a band above it is safer, since cases just at the cut-off still compete.
+- **Demote**: the groups it matches are low-harm or likely false (`low` confidence,
+  `falsePositives` > 0). Set the priority at or below the lowest `meanPriority` of every group it
+  matches, so it never raises any of them. A demotion helps even when a group's mean is already
+  below the cut-off: `falsePositives` > 0 means crews still reached some of its cases.
+- Crew capacity is fixed, so every promotion pushes other cases below the cut-off. Promote groups
+  that are clearly worse than what sits just above the cut-off, and prefer demotions to free crews.
+
+Rule conditions:
+
+- `minConfidence` is inclusive (confidence ≥ value), `maxConfidence` exclusive (confidence < value).
+  Never raise a group restricted to `low` confidence.
+- Leave conditions null when they should not restrict the rule. A broader rule covers more cases
+  (and cuts LLM calls), but must not promote harmless ones.
 
 ## Acceptance
 

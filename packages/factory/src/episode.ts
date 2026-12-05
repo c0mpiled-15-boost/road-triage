@@ -67,8 +67,9 @@ export async function runEpisode(
         confidence: item.confidence,
         detectionCount: item.detectionIds.length,
       };
-      factsOf.set(item.id, facts);
-      if (!decisions.has(item.id)) {
+      // A case is triaged once, when first seen; records keep the facts that decision was made on.
+      if (!factsOf.has(item.id)) {
+        factsOf.set(item.id, facts);
         fresh.push(facts);
       }
     }
