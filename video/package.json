@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Prototype out/prototype.mp4"
+    "render": "remotion render Prototype ../runs/video/prototype.mp4"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.548",
