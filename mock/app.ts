@@ -457,7 +457,7 @@ function renderChanges(){
 
 /** An offline interaction model for the municipal desk. All events and costs are fictional. */
 type City = 'shiomino' | 'yamabuki'
-type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner' | 'day' | 'objections'
+type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner' | 'day' | 'objections' | 'workflow'
 type Stage = '未対応' | '確認を依頼済み' | '現地確認済み'
 type IntakeReport = { channel: string; time: string; text: string }
 type RoadCase = {
@@ -474,7 +474,7 @@ const cities = {
   shiomino: { name:'潮見野市', unit:'市道', crews:2, budget:300000, places:['青葉小学校 北門前','桜町駅 東口通り','港橋 西詰','若松一丁目 交差点','中央市場 南通り'] },
   yamabuki: { name:'山吹町', unit:'町道', crews:1, budget:260000, places:['山吹小学校 正門前','役場前通り','山吹橋 東詰','松原地区 入口','中央商店街'] }
 }
-const pageNames: Record<Page,string> = {objections:'判断の見直し',day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
+const pageNames: Record<Page,string> = {workflow:'道路対応',objections:'判断の見直し',day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
 const icons: Record<string,string> = {
  inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
@@ -595,13 +595,13 @@ function crumbs(){
 }
 function route(){
   const parts=location.hash.slice(1).split('/')
-  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':'day'
+  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':parts[0]==='day'?'day':'workflow'
   document.body.classList.toggle('owner-mode',page==='owner')
   byId<HTMLDetailsElement>('resourcesMore').open=['review','changes','objections'].includes(page)&&!location.hash.startsWith('#objections/')
 
   byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
   byId<HTMLAnchorElement>('switchRole').href=page==='owner'?'#updates':'#owner'
-  byId('restart').hidden=['owner','updates','day'].includes(page)
+  byId('restart').hidden=['owner','updates','day','workflow'].includes(page)
   const record=state.cases.find(c=>c.id===Number(parts[1]))
   mobileDetail=page==='intake'&&!!record
   if(record){if(page==='intake') selected=record.id; if(page==='dispatch')job=record.id}
@@ -880,6 +880,7 @@ function render(){
   if(page==='objections')renderObjections()
   if(page==='day')renderDay()
   if(page==='changes')renderChanges()
+  if(page==='workflow')renderWorkflow()
   if(page==='intake')inbox()
   if(page==='dispatch')schedule()
   if(page==='review')review()

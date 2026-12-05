@@ -6,7 +6,7 @@ const read = (file:string) => readFileSync(new URL(file,here),'utf8');
 const samples = read('../docs/sample-run/rounds.jsonl').trim().split('\n').map(line => {
   const r=JSON.parse(line);
   return {round:r.round, risk:r.holdout.riskExpected, rules:r.rules.length, violations:r.holdout.deadlineViolations,
-    proposals:r.proposals.map(({proposal,gate,adopted}:{proposal:{id:string};gate:unknown;adopted:boolean})=>({id:proposal.id,gate,adopted}))};
+    proposals:r.proposals.map(({proposal,gate,adopted}:{proposal:{id:string};gate:unknown;adopted:boolean})=>({id:proposal.id,rule:proposal,gate,adopted}))};
 });
 // The dashboard is the persisted day trace. Read the same snapshot used for the report.
 const report=read('../docs/sample-run/dashboard.html');
@@ -29,6 +29,6 @@ const photos=JSON.parse(read('../data/rdd2022/annotations.json')).map((p:{file:s
   src:'data:image/jpeg;base64,'+readFileSync(new URL('../data/rdd2022/'+p.file,here)).toString('base64')}));
 const snapshot={day,seed,detections,dayCases,comparison,photos,config:JSON.parse(read('../data/config.json'))};
 
-const scripts=['language.ts','app.ts'].map(name=>stripTypeScriptTypes(read(name)).replace(/[ \t]+$/gm,''));
+const scripts=['language.ts','workflow.ts','app.ts'].map(name=>stripTypeScriptTypes(read(name)).replace(/[ \t]+$/gm,''));
 const html=read('docs/index.html').replace(/<!-- built:start -->[\s\S]*?<!-- built:end -->/,()=> '<!-- built:start -->\n<script>const runSamples='+JSON.stringify(samples)+';const recordedDay='+JSON.stringify(snapshot)+';const englishCopy='+read('en.json')+'</script>\n'+scripts.map(s=>'<script>\n'+s+'\n</script>').join('\n')+'\n<!-- built:end -->');
 writeFileSync(new URL('docs/index.html',here),html);
