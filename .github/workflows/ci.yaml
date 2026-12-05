@@ -1,0 +1,32 @@
+# Runs the same checks as `pnpm run ready` on every push to main and every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Format, lint (with the layer-import rule), and type checks.
+      - run: pnpm exec vp check
+      # Unit tests, lint-rule tests, and the TypeScript-only language guard.
+      - run: pnpm exec vp test
