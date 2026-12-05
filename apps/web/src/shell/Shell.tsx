@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { CityEmblem } from "./CityEmblem.tsx";
-import type { Inquiry } from "../inbox/store.ts";
+import type { Inquiry } from "../inbox/inquiry.ts";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./Icon.tsx";
 

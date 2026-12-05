@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { loadDesk } from "../desk/load.ts";
+import { getReleases } from "../desk/load.ts";
 import { ReleasesView } from "../triage/TriageView.tsx";
 
 export const Route = createFileRoute("/releases")({
-  loader: () => loadDesk(),
+  loader: () => getReleases(),
   staleTime: Number.POSITIVE_INFINITY,
   component: Releases,
 });
@@ -17,7 +17,7 @@ function Releases() {
           <span>公開されたルールの版と、適用日</span>
         </div>
       </header>
-      <ReleasesView view={Route.useLoaderData()} />
+      <ReleasesView releases={Route.useLoaderData()} />
     </section>
   );
 }

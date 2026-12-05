@@ -12,7 +12,7 @@ export interface ReleaseSummary {
   readonly added: ReadonlyArray<string>;
   readonly removed: ReadonlyArray<string>;
   readonly rollbackTo: number | null;
-  readonly rules: number;
+  readonly ruleCount: number;
   /** The rules this release adds, as the feed describes them. */
   readonly addedRules: ReadonlyArray<AddedRule>;
 }
@@ -40,8 +40,6 @@ export interface DeskView {
   readonly today: DeskDay;
   /** The same day under the previous release (null version: no rules at all). */
   readonly baseline: { readonly version: number | null; readonly day: DeskDay };
-  /** Newest first. */
-  readonly releases: ReadonlyArray<ReleaseSummary>;
   readonly references: ReadonlyArray<ReferencePhoto>;
   readonly judgement: Judgement;
 }
@@ -53,10 +51,10 @@ export interface DeskInput {
   readonly judgement: Judgement;
 }
 
-function summary({ rules, ...release }: Release): ReleaseSummary {
+export function summarizeRelease({ rules, ...release }: Release): ReleaseSummary {
   return {
     ...release,
-    rules: rules.length,
+    ruleCount: rules.length,
     addedRules: rules
       .filter(({ id }) => release.added.includes(id))
       .map(({ id, when, code, then }) => ({ id, when, computed: code !== undefined, ...then })),
@@ -79,13 +77,12 @@ export async function buildDesk(input: DeskInput): Promise<DeskView> {
     deskDay(await traceDay(input.episode, rules, skill, DESK_DAY));
   return {
     seed: input.episode.world.seed,
-    release: latest === undefined ? null : summary(latest),
+    release: latest === undefined ? null : summarizeRelease(latest),
     today: await dayUnder(latest?.rules ?? []),
     baseline: {
-      version: latest === undefined ? null : (previous?.version ?? null),
+      version: previous?.version ?? null,
       day: await dayUnder(previous?.rules ?? []),
     },
-    releases: input.releases.map(summary).reverse(),
     references: input.references,
     judgement: input.judgement,
   };

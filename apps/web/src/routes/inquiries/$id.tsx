@@ -4,7 +4,10 @@ import { AnnotatedPhoto } from "../../triage/AnnotatedPhoto.tsx";
 import { damageName } from "../../triage/wording.ts";
 
 export const Route = createFileRoute("/inquiries/$id")({
-  loader: ({ params }) => getInquiry({ data: { id: Number(params.id) } }),
+  loader: ({ params }) => {
+    const id = Number(params.id);
+    return Number.isSafeInteger(id) ? getInquiry({ data: { id } }) : { inquiry: null, photo: null };
+  },
   component: InquiryPage,
 });
 

@@ -47,9 +47,8 @@ test("judges the day with the newest release and compares it with the one before
     references: [],
     judgement,
   });
-  expect(view.release).toMatchObject({ version: 2, rules: 1 });
+  expect(view.release).toMatchObject({ version: 2, ruleCount: 1 });
   expect(view.baseline.version).toBe(1);
-  expect(view.releases.map((r) => r.version)).toEqual([2, 1]);
   const ruled = view.today.cases.filter((c) => c.decision.origin === "rule");
   expect(ruled.length).toBeGreaterThan(0);
   expect(ruled.every((c) => c.facts.damageClass === "D40" && c.decision.ruleId === "R001")).toBe(

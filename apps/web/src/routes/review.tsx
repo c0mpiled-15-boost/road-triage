@@ -1,14 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLoaderData } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/review")({ component: Review });
 
 function Review() {
+  const { review } = useLoaderData({ from: "__root__" });
   return (
     <section>
       <header className="desk-head">
         <div>
           <h2>改善案レビュー</h2>
-          <span>採否待ち 0</span>
+          <span>採否待ち {review}</span>
         </div>
       </header>
       <div className="desk-list">

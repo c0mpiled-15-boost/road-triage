@@ -1,27 +1,18 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import type { FormEvent } from "react";
+import type { Inquiry } from "../inbox/inquiry.ts";
 import { addCall, getInbox } from "../inbox/server.ts";
-import type { Inquiry } from "../inbox/store.ts";
 import { Icon } from "../shell/Icon.tsx";
 import type { IconName } from "../shell/Icon.tsx";
 
-/** ?record=true opens the call form, as the sidebar's 電話を記録 does; anything else is ignored. */
-const SearchSchema = z.object({
-  record: z
-    .unknown()
-    .optional()
-    .transform((value): true | undefined => (value === true ? true : undefined)),
-});
-
 export const Route = createFileRoute("/")({
-  validateSearch: SearchSchema,
+  validateSearch: (search): { record?: true } => (search.record === true ? { record: true } : {}),
   loader: () => getInbox(),
   component: Inbox,
 });
 
-export const channelIcon = {
+const channelIcon = {
   電話: "phone",
   通報アプリ: "inbox",
   巡回: "location",
@@ -49,14 +40,27 @@ function Row({ inquiry }: { inquiry: Inquiry }) {
 function CallForm({ onDone }: { onDone: () => void }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const place = String(form.get("place") ?? "").trim();
+    const text = String(form.get("text") ?? "").trim();
+    if (place === "" || text === "") {
+      setError("場所・目印と受け取った内容を入力してください。");
+      return;
+    }
+    setError(null);
     setSaving(true);
-    await addCall({ data: { place: String(form.get("place")), text: String(form.get("text")) } });
-    await router.invalidate();
-    setSaving(false);
-    onDone();
+    try {
+      await addCall({ data: { place, text } });
+      await router.invalidate();
+      onDone();
+    } catch {
+      setError("電話を記録できませんでした。もう一度お試しください。");
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <form className="call-form" onSubmit={(event) => void submit(event)}>
@@ -68,6 +72,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
         受け取った内容
         <textarea name="text" required rows={3} maxLength={500} />
       </label>
+      {error === null ? null : <p role="alert">{error}</p>}
       <div className="form-actions">
         <button type="button" onClick={onDone}>
           やめる

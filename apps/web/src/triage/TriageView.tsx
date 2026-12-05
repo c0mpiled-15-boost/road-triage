@@ -1,6 +1,6 @@
 import type { DeskCase, DeskDay } from "@road-triage/domain";
 import { Fragment, useState } from "react";
-import type { DeskView } from "../desk/build.ts";
+import type { DeskView, ReleaseSummary } from "../desk/build.ts";
 import { AnnotatedPhoto } from "./AnnotatedPhoto.tsx";
 import { approver, damageName, origin, outcome, roadOf, ruleLabel, sourceOf } from "./wording.ts";
 
@@ -159,14 +159,14 @@ export function DailyView({ view }: { view: DeskView }) {
   );
 }
 
-export function ReleasesView({ view }: { view: DeskView }) {
+export function ReleasesView({ releases }: { releases: ReadonlyArray<ReleaseSummary> }) {
   return (
     <>
       <h3 className="release-section">ファクトリーのリリース記録</h3>
-      {view.releases.length === 0 ? (
+      {releases.length === 0 ? (
         <p className="trace-detail">採用された更新はまだありません。</p>
       ) : null}
-      {view.releases.map((r) => {
+      {releases.map((r) => {
         const changes = [
           r.added.length > 0 ? `追加 ${r.added.join(" · ")}` : "",
           r.removed.length > 0 ? `削除 ${r.removed.join(" · ")}` : "",

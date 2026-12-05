@@ -8,7 +8,25 @@ import {
   loadReferenceImages,
   loadReleases,
 } from "@road-triage/cli";
-import type { DeskInput } from "./build.ts";
+import type { ReferencePhoto } from "@road-triage/domain";
+import { summarizeRelease } from "./build.ts";
+import type { DeskInput, ReleaseSummary } from "./build.ts";
+
+export function loadReferencePhotos(): ReadonlyArray<ReferencePhoto> {
+  return loadReferenceImages().map(({ damageClass, file, width, height, boxes, dataUri }) => ({
+    damageClass,
+    file,
+    width,
+    height,
+    boxes: boxes.map(({ xmin, ymin, xmax, ymax }) => ({ xmin, ymin, xmax, ymax })),
+    dataUri,
+  }));
+}
+
+/** The release feed, newest first. */
+export function loadReleaseSummaries(): ReadonlyArray<ReleaseSummary> {
+  return loadReleases().map(summarizeRelease).reverse();
+}
 
 /** Changes when the config or a release does, so a computed desk can be reused until then. */
 export function deskVersion(): string {
@@ -31,16 +49,7 @@ export function deskInput(): DeskInput {
   return {
     episode,
     releases: loadReleases(),
-    references: loadReferenceImages().map(
-      ({ damageClass, file, width, height, boxes, dataUri }) => ({
-        damageClass,
-        file,
-        width,
-        height,
-        boxes: boxes.map(({ xmin, ymin, xmax, ymax }) => ({ xmin, ymin, xmax, ymax })),
-        dataUri,
-      }),
-    ),
+    references: loadReferencePhotos(),
     judgement: { priority: FALLBACK.priority, deadlineHours: FALLBACK.deadlineHours },
   };
 }

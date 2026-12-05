@@ -1,29 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RUNS_DIR } from "@road-triage/cli";
-import { damageClasses } from "@road-triage/domain";
 import { z } from "zod";
-
-export const channels = ["電話", "通報アプリ", "巡回"] as const;
-
-const InquirySchema = z.object({
-  id: z.number().int(),
-  /** HH:MM, local time of the desk. */
-  receivedAt: z.string(),
-  channel: z.enum(channels),
-  sender: z.string(),
-  place: z.string(),
-  text: z.string(),
-  damage: z.enum(damageClasses),
-  kind: z.enum(["new", "worse", "followup"]),
-  /** The repair case it was filed under, or null while it waits for intake. */
-  caseId: z.number().int().nullable(),
-  /** Fictional examples the desk starts with. */
-  sample: z.boolean(),
-  /** The RDD2022 photo (data/rdd2022) a patrol example points at, if any. */
-  referenceFile: z.string().nullable().default(null),
-});
-export type Inquiry = z.infer<typeof InquirySchema>;
+import { InquirySchema } from "./inquiry.ts";
+import type { Inquiry } from "./inquiry.ts";
 
 const InboxSchema = z.object({ inquiries: z.array(InquirySchema) });
 export type Inbox = z.infer<typeof InboxSchema>;
@@ -127,8 +107,8 @@ export function recordCall(call: z.infer<typeof CallSchema>, now: Date): Inquiry
     sender: "住民",
     place: call.place,
     text: call.text,
-    damage: "D00",
-    kind: "new",
+    damage: null,
+    kind: null,
     caseId: null,
     sample: false,
     referenceFile: null,
