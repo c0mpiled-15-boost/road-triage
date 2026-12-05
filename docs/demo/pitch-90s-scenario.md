@@ -48,12 +48,12 @@
 | 時間 | 長さ | 画面 | Narration |
 |---|---|---|---|
 | 0:36 | 6秒 | 問い合わせが損傷ごとにまとまり、今日の対応表になる | "Right of Way is a Software Factory for road triage. It turns reports into today's work list." |
-| 0:42 | 6秒 | 係長が案件を1位に入れ替え、理由を入力する | "When the section chief overrides the order, that judgment becomes a ticket." |
-| 0:48 | 7秒 | エージェントがルール案を作り、1か月分の道路で再生検証する | "AI agents propose a new rule and replay a month of roads to test it." |
-| 0:55 | 13秒 | 新旧比較。早まる案件（緑）と待つ案件（赤）を1件ずつ示し、赤い行で2秒止める | "With the same crews and budget, the chief sees who gets fixed sooner — and who waits longer." |
-| 1:08 | 10秒 | 承認すると翌朝の対応表が変わる。不合格のルール案には ✕ が付く | "Only after approval does tomorrow's list change. Rules that fail the test never reach the street." |
+| 0:42 | 6秒 | 職員のフィードバック（「交通量の多い道路のひび割れが待たされ、穴になる」）が、対象・期待・原因のチケットになる | "When staff push back on the order, their feedback becomes a ticket." |
+| 0:48 | 7秒 | エージェントがルール案 R004 を作り、10シナリオ×30日で再生検証する（リスク −4.1%、安全基準の違反0） | "An AI agent proposes a new rule, and replays a month of roads to test it." |
+| 0:55 | 13秒 | 新旧比較。早まる案件（緑: 横ひび割れが穴になる前に8日目に補修）と待つ案件（赤: 学校近くの縦ひび割れが10日目→22日目）を示し、赤い行で止めて「The chief decides.」 | "With the same crews and budget, the chief sees who gets fixed sooner — and who waits longer." |
+| 1:08 | 10秒 | 承認すると翌日の対応表で該当案件が3位に上がる。再生検証で不合格だった R007 には ✕ が付く | "Only after approval does tomorrow's list change. Rules that fail the test never reach the street." |
 
-0:48 と 0:55 の画面には、`apps/cli` を実際に回した結果を使う案がある（例: ルール案 R003 が再生検証でリスク 46.10 → 44.36、−3.8%）。
+R004・R007、比較の2例、件数（早まる228件・遅れる562件）は `docs/sample-run/rounds.jsonl` の実データ。職員のフィードバックからチケットを起こす部分（0:42）は設計段階の流れで、本体には未実装（`docs/requirements/factory-tickets.md`）。
 
 ### G/H 1:18–1:30 締め
 
