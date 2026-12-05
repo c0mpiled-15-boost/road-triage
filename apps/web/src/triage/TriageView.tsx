@@ -1,7 +1,8 @@
-import type { RunSnapshot, SnapshotCase, SnapshotDay } from "@road-triage/domain";
+import type { DeskCase, DeskDay } from "@road-triage/domain";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
-import { damageName, origin, outcome, roadOf, sourceOf } from "./wording.ts";
+import type { DeskView } from "../desk/build.ts";
+import { approver, damageName, origin, outcome, roadOf, sourceOf } from "./wording.ts";
 
 export type TriageTab = "daily" | "factory";
 
@@ -24,7 +25,7 @@ function Metrics({ values }: { values: ReadonlyArray<readonly [string, number]> 
 function Tabs({ tab }: { tab: TriageTab }) {
   const tabs = [
     ["daily", "毎日の判定"],
-    ["factory", "改善ラウンド"],
+    ["factory", "ルールの版"],
   ] as const;
   return (
     <nav className="trace-tabs" aria-label="記録の種類">
@@ -37,24 +38,21 @@ function Tabs({ tab }: { tab: TriageTab }) {
   );
 }
 
-function decidedBy(snapshot: RunSnapshot, c: SnapshotCase): string {
+function decidedBy(view: DeskView, c: DeskCase): string {
   const { decision } = c;
   if (decision.origin === "llm") {
-    return snapshot.models.skill;
+    const { priority, deadlineHours } = view.judgement;
+    return `LLM 未接続のため既定値（優先度${priority}・${deadlineHours} h）`;
   }
-  const proposal = snapshot.rounds
-    .flatMap((round) => round.proposals)
-    .find((p) => p.adopted && p.id === decision.ruleId);
-  if (proposal === undefined) {
-    return sourceOf(decision);
+  if (decision.origin === "rule" && view.release !== null) {
+    return `${sourceOf(decision)} · 第${view.release.version}版`;
   }
-  const drop = (1 - proposal.candidateRisk / proposal.baselineRisk) * 100;
-  return `${proposal.id} · ${drop.toFixed(1)}% リスク低下`;
+  return sourceOf(decision);
 }
 
-function CaseRow({ snapshot, c }: { snapshot: RunSnapshot; c: SnapshotCase }) {
+function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
   const { facts, decision } = c;
-  const photo = snapshot.references.find((r) => r.damageClass === facts.damageClass);
+  const photo = view.references.find((r) => r.damageClass === facts.damageClass);
   const name = damageName[facts.damageClass];
   return (
     // One case open at a time, as in the Mock desk.
@@ -103,7 +101,7 @@ function CaseRow({ snapshot, c }: { snapshot: RunSnapshot; c: SnapshotCase }) {
             <dt>判定期限</dt>
             <dd>{decision.deadlineHours} h</dd>
             <dt>判定元</dt>
-            <dd>{decidedBy(snapshot, c)}</dd>
+            <dd>{decidedBy(view, c)}</dd>
           </dl>
         </div>
       </div>
@@ -111,7 +109,7 @@ function CaseRow({ snapshot, c }: { snapshot: RunSnapshot; c: SnapshotCase }) {
   );
 }
 
-function Comparison({ before, after }: { before: SnapshotDay; after: SnapshotDay }) {
+function Comparison({ label, before, after }: { label: string; before: DeskDay; after: DeskDay }) {
   const rows = [
     ["出動", before.visits, after.visits],
     ["修理完了", before.repaired, after.repaired],
@@ -119,7 +117,7 @@ function Comparison({ before, after }: { before: SnapshotDay; after: SnapshotDay
   ] as const;
   return (
     <details className="brief-pop">
-      <summary>変更前と比較</summary>
+      <summary>{label}</summary>
       <dl className="trace-facts">
         {rows.map(([label, from, to]) => (
           <Fragment key={label}>
@@ -134,10 +132,13 @@ function Comparison({ before, after }: { before: SnapshotDay; after: SnapshotDay
   );
 }
 
-function DailyView({ snapshot }: { snapshot: RunSnapshot }) {
-  const { before, after } = snapshot;
+function DailyView({ view }: { view: DeskView }) {
+  const before = view.baseline.day;
+  const after = view.today;
+  const label =
+    view.baseline.version === null ? "ルールなしと比較" : `第${view.baseline.version}版と比較`;
   const [showAll, setShowAll] = useState(false);
-  const count = (o: SnapshotCase["decision"]["origin"]) =>
+  const count = (o: DeskCase["decision"]["origin"]) =>
     after.cases.filter((c) => c.decision.origin === o).length;
   const visible = showAll ? after.cases : after.cases.slice(0, FIRST_ROWS);
   return (
@@ -151,7 +152,7 @@ function DailyView({ snapshot }: { snapshot: RunSnapshot }) {
       />
       <div className="trace-section">
         <h3>判定の内訳</h3>
-        <Comparison before={before} after={after} />
+        <Comparison label={label} before={before} after={after} />
       </div>
       <div className="trace-band" aria-hidden="true">
         <i style={{ flex: count("rule") }} />
@@ -174,7 +175,7 @@ function DailyView({ snapshot }: { snapshot: RunSnapshot }) {
           <span>対応</span>
         </div>
         {visible.map((c) => (
-          <CaseRow key={c.facts.caseId} snapshot={snapshot} c={c} />
+          <CaseRow key={c.facts.caseId} view={view} c={c} />
         ))}
       </div>
       {showAll || after.cases.length <= FIRST_ROWS ? null : (
@@ -184,7 +185,7 @@ function DailyView({ snapshot }: { snapshot: RunSnapshot }) {
       )}
       <details className="source-note">
         <summary>データの出典</summary>
-        <p>検出と配班は保存済みの合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p>
+        <p>検出と配班は合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p>
         <p>
           RDD2022 · Arya, Maeda, Sekimoto et al. (2022) ·{" "}
           <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> ·{" "}
@@ -195,47 +196,63 @@ function DailyView({ snapshot }: { snapshot: RunSnapshot }) {
   );
 }
 
-function FactoryView({ snapshot }: { snapshot: RunSnapshot }) {
-  const proposals = snapshot.rounds.flatMap((round) => round.proposals);
-  const firstRisk = snapshot.rounds[0]?.riskExpected ?? 1;
+function ReleasesView({ view }: { view: DeskView }) {
+  const latest = view.releases[0];
   return (
     <>
       <Metrics
         values={[
-          ["ルール候補", proposals.length],
-          ["検査合格", proposals.filter((p) => p.passed).length],
-          ["採用済み", proposals.filter((p) => p.adopted).length],
+          ["公開済みの版", view.releases.length],
+          ["最新版のルール", latest?.rules ?? 0],
+          ["係長の承認", view.releases.filter((r) => r.approvedBy === "human").length],
         ]}
       />
       <div className="trace-section">
-        <h3>採用後の期待リスク</h3>
-        <span>独立した検証条件</span>
+        <h3>ファクトリーが公開した版</h3>
+        <span>新しい順</span>
       </div>
-      <div className="round-plot">
-        {snapshot.rounds.map((round) => (
-          <div key={round.round}>
-            <span>R{round.round}</span>
-            <i style={{ width: `${(100 * round.riskExpected) / firstRisk}%` }} />
-            <b>{round.riskExpected.toFixed(2)}</b>
-          </div>
-        ))}
-      </div>
-      <p className="trace-detail">分析モデルの提案 → 同じ条件で再検証 → 承認 → 採用ルール</p>
+      {view.releases.length === 0 ? (
+        <p className="trace-detail">
+          まだ版はありません。ファクトリーが承認されたルールを公開すると、ここに並びます。
+        </p>
+      ) : (
+        <div className="release-list">
+          {view.releases.map((r) => (
+            <div key={r.version}>
+              <strong>第{r.version}版</strong>
+              <span>{r.effectiveFrom} から適用</span>
+              <span>{approver[r.approvedBy]}</span>
+              <span>
+                {r.rollbackTo === null
+                  ? `追加 ${r.added.join("・") || "なし"} / 削除 ${r.removed.join("・") || "なし"}`
+                  : `第${r.rollbackTo}版に戻す`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="trace-detail">
+        分析モデルの提案 → 同じ条件で再検証 → 承認 → 版として公開 → 翌朝の対応表に反映
+      </p>
     </>
   );
 }
 
-export function TriageView({ snapshot, tab }: { snapshot: RunSnapshot; tab: TriageTab }) {
+export function TriageView({ view, tab }: { view: DeskView; tab: TriageTab }) {
+  const { release } = view;
   return (
     <section className="day">
       <header className="trace-head">
         <h2>道路トリアージ</h2>
         <span>
-          シミュレーション · Day {snapshot.after.day + 1} / Seed {snapshot.seed}
+          {release === null
+            ? "ルールの版なし"
+            : `第${release.version}版（${release.effectiveFrom} から適用）`}{" "}
+          · シミュレーション · Day {view.today.day + 1} / Seed {view.seed}
         </span>
       </header>
       <Tabs tab={tab} />
-      {tab === "factory" ? <FactoryView snapshot={snapshot} /> : <DailyView snapshot={snapshot} />}
+      {tab === "factory" ? <ReleasesView view={view} /> : <DailyView view={view} />}
     </section>
   );
 }

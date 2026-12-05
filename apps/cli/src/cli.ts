@@ -2,8 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { allSituations } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import { evaluate, runEpisode, runRound } from "@road-triage/factory";
-import type { DayTrace } from "@road-triage/factory";
+import { DESK_DAY, evaluate, runRound, traceDay } from "@road-triage/factory";
 import { LlmAnalyst } from "./adapters/analyst.ts";
 import { TerminalApproval } from "./adapters/approval.ts";
 import { Llm } from "./adapters/llm.ts";
@@ -19,14 +18,13 @@ import {
 import type { RoundRecord } from "./adapters/store.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
-import { SNAPSHOT_FILE, snapshotOf } from "./snapshot.ts";
 import { describeRelease, describeRule, percent, yen } from "./format.ts";
 import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
 
 const USAGE = [
   "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]",
-  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html and snapshot.json",
+  "       node apps/cli/src/cli.ts dashboard <run-id>   rebuild runs/<run-id>/dashboard{,.en}.html",
   "       node apps/cli/src/cli.ts releases             list the versions in data/releases.jsonl",
   "       node apps/cli/src/cli.ts rollback <version>   put an earlier version back in force",
   "",
@@ -131,10 +129,7 @@ async function run(options: {
   approval.dispose();
 }
 
-/** The simulated day the dashboard walks through: mid-month, once a queue has built up. */
-const DASHBOARD_DAY = 14;
-
-/** Writes the Japanese and the English dashboard and the snapshot apps/web reads; returns their paths. */
+/** Writes the Japanese and the English dashboard; returns their paths. */
 async function writeDashboard(
   store: RunStore,
   records: ReadonlyArray<RoundRecord>,
@@ -148,31 +143,19 @@ async function writeDashboard(
   if (seed === undefined || episode === undefined || first === undefined || last === undefined) {
     throw new Error("the dashboard needs a holdout seed and at least one round");
   }
-  const traceDay = async (rules: ReadonlyArray<Rule>): Promise<DayTrace> => {
-    const days: Array<DayTrace> = [];
-    await runEpisode(episode, rules, skill, (day) => days.push(day));
-    const trace = days[DASHBOARD_DAY];
-    if (trace === undefined) {
-      throw new Error(`episodes are shorter than ${DASHBOARD_DAY + 1} days`);
-    }
-    return trace;
-  };
   const input = {
     runId: store.runId,
     models: config.models,
     records,
     images: loadReferenceImages(),
     seed,
-    before: await traceDay(first.rules),
-    after: await traceDay(last.rules),
+    before: await traceDay(episode, first.rules, skill, DESK_DAY),
+    after: await traceDay(episode, last.rules, skill, DESK_DAY),
     days: config.episode.days,
   };
-  return [
-    ...(["ja", "en"] as const).map((lang) =>
-      store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),
-    ),
-    store.write(SNAPSHOT_FILE, `${JSON.stringify(snapshotOf(input))}\n`),
-  ];
+  return (["ja", "en"] as const).map((lang) =>
+    store.write(DASHBOARD_FILES[lang], renderDashboard(input, lang)),
+  );
 }
 
 /** Rebuilds dashboard.html for an earlier run from its rounds.jsonl (skill answers come from the cache). */

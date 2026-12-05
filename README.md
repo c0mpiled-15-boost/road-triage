@@ -156,10 +156,9 @@ Each run writes `runs/<run-id>/`:
   decision, through the rule that fixed it, to the re-test on the same seed; what a road-damage
   detector reports for each damage class (with dataset photos), one simulated day under no rules and under the final
   rules with the reason for every decision, and each round's proposals with their replay results
-- `snapshot.json`: the dashboard's traced day and rounds as data (`RunSnapshot` in `packages/domain`), read by `apps/web`
 - `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
 
-`node apps/cli/src/cli.ts dashboard <run-id>` rebuilds both dashboards and `snapshot.json` for an earlier run from its
+`node apps/cli/src/cli.ts dashboard <run-id>` rebuilds both dashboards for an earlier run from its
 `rounds.jsonl`; skill answers come from `runs/cache/`. The photos are four images from RDD2022
 (Japan), CC BY-SA 4.0; see `data/rdd2022/README.md`. road-triage does not process them: the detector
 is simulated.
@@ -171,8 +170,10 @@ were first made; the sample was regenerated from the cache, so its report shows 
 improvement seeds, each adopted rule moved 166–610 repairs earlier, by 8.6–11.4 days on average,
 and 450–1,006 later, by 3.0–5.9 days. One run on the simulator, not a measured result.
 
-The staff desk in `apps/web` shows the road triage screen from the mock, reading the newest
-`runs/<run-id>/snapshot.json` (or the run directory in `ROAD_TRIAGE_RUN_DIR`):
+The staff desk in `apps/web` shows the road triage screen from the mock. Its server judges the
+simulated day (day 15, the dashboard's seed) with the newest release in `data/releases.jsonl` and
+compares it with the release before; no factory run is needed. Until the desk calls an LLM, cases
+no rule covers get the CLI's fallback judgement (priority 50, 168 h).
 
 ```sh
 pnpm --filter @road-triage/web dev   # http://localhost:3000
@@ -206,7 +207,7 @@ packages/triage   dedupe → guardrail → compiled rules → LLM skill port →
 packages/factory  episode runner, replay gate, improvement loop, analyst/approval ports (pure)
 apps/cli          adapters: OpenAI skill and analyst, terminal approval, file store, HTML report
 apps/agent        Mastra workflow for one factory round, reusing the CLI's adapters
-apps/web          staff desk (TanStack Start): shows a run's snapshot.json; imports only domain
+apps/web          staff desk (TanStack Start): the day's crew plan under the newest release
 ```
 
 - Pure layers import only inner workspace layers: no npm packages, no `node:` built-ins.

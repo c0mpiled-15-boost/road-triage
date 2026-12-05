@@ -14,6 +14,10 @@ new RuleTester().run("architecture/layer-imports", rule, {
   valid: [
     { filename: "/repo/packages/factory/src/loop.ts", code: 'import { gate } from "./gate.ts";' },
     {
+      filename: "/repo/apps/web/src/desk/build.ts",
+      code: 'import { traceDay } from "@road-triage/factory";',
+    },
+    {
       filename: "/repo/packages/factory/src/loop.ts",
       code: 'import type { Rule } from "@road-triage/domain";',
     },
@@ -67,8 +71,8 @@ new RuleTester().run("architecture/layer-imports", rule, {
       errors: [{ messageId: "violation" }],
     },
     {
-      filename: "/repo/apps/web/src/main.ts",
-      code: 'import { runRound } from "@road-triage/factory";',
+      filename: "/repo/apps/web/src/desk/load.ts",
+      code: 'import { Mastra } from "@mastra/core/mastra";',
       errors: [{ messageId: "violation" }],
     },
   ],

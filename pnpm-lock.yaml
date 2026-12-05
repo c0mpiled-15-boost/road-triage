@@ -304,9 +304,21 @@ importers:
 
   apps/web:
     dependencies:
+      '@road-triage/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@road-triage/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@road-triage/factory':
+        specifier: workspace:*
+        version: link:../../packages/factory
+      '@road-triage/sim':
+        specifier: workspace:*
+        version: link:../../packages/sim
+      '@road-triage/triage':
+        specifier: workspace:*
+        version: link:../../packages/triage
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

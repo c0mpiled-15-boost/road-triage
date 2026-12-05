@@ -36,3 +36,8 @@ export function roadOf(facts: CaseFacts): string {
     .filter((part) => part !== undefined)
     .join("・");
 }
+
+export const approver = {
+  human: "係長が承認",
+  auto: "自動承認",
+} as const satisfies Record<"human" | "auto", string>;

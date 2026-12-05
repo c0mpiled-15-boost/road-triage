@@ -24,7 +24,11 @@ export const layers: Readonly<Record<LayerName, Layer>> = {
     mayImport: ["domain", "sim", "triage", "factory", "cli"],
     pure: false,
   },
-  web: { dir: "apps/web", mayImport: ["domain"], pure: false },
+  web: {
+    dir: "apps/web",
+    mayImport: ["domain", "sim", "triage", "factory", "cli"],
+    pure: false,
+  },
 };
 
 export const WORKSPACE_SCOPE = "@road-triage/";

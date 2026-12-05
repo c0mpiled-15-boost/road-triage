@@ -41,8 +41,8 @@ const JudgementSchema = z.object({
 });
 type Judgement = z.output<typeof JudgementSchema>;
 
-/** Used only when the model refuses twice; counted so the report can show it. */
-const FALLBACK: Judgement = { priority: 50, deadlineHours: 168, confidence: 0 };
+/** Used only when the model refuses twice; counted so the report can show it. apps/web uses it too. */
+export const FALLBACK: Judgement = { priority: 50, deadlineHours: 168, confidence: 0 };
 const MAX_QUESTIONS = 400;
 const VERSION = "decisions-v1";
 
