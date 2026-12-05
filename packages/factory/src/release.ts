@@ -22,6 +22,14 @@ export interface ReleaseApproval {
   readonly approvedBy: "human" | "auto";
 }
 
+/** JSON with object keys sorted, so a rule read back from disk equals the same rule in memory. */
+const canonical = (rules: ReadonlyArray<Rule>): string =>
+  JSON.stringify(rules, (_key, value: unknown) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b)))
+      : value,
+  );
+
 const idsOf = (rules: ReadonlyArray<Rule>): Set<string> => new Set(rules.map(({ id }) => id));
 
 function next(
@@ -32,7 +40,7 @@ function next(
 ): Release | undefined {
   const latest = history.at(-1);
   const before = latest?.rules ?? [];
-  if (JSON.stringify(before) === JSON.stringify(rules)) {
+  if (canonical(before) === canonical(rules)) {
     return undefined;
   }
   const had = idsOf(before);

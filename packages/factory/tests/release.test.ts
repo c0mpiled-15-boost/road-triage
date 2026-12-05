@@ -45,6 +45,12 @@ test("rules already in force make no new release", () => {
   expect(release(history, [rule("R2", 60)], approval(4))).toBeUndefined();
 });
 
+test("the same rules with keys in another order, as read back from disk, are already in force", () => {
+  const history = threeReleases();
+  const { approvedBy, rationale, ...rest } = rule("R2", 60);
+  expect(release(history, [{ approvedBy, ...rest, rationale }], approval(4))).toBeUndefined();
+});
+
 test("a changed rule under the same id is a new release", () => {
   const history = threeReleases();
   expect(release(history, [rule("R2", 70)], approval(4))).toMatchObject({
