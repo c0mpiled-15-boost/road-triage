@@ -70,9 +70,18 @@ function proposalLabel(t:WTicket){
   const road=when.emergencyRoute?'緊急路線':(when.minTrafficClass??0)>=3?'交通量の多い道路':'一般の道路'
   return road+' · '+(damageNames[when.damageClass??'']??'対応順の見直し')
 }
-function showNotices(s:WDesk){
-  const labels={draft:'係長へ · 発行待ち',issued:'係長へ · 採否を確認',approved:'翌朝から適用',applied:'職員へ · 適用済み',declined:'見送り',failed:'条件未達'}
-  const items=s.tickets.filter(t=>t.phase!=='failed')
-  byId('wfBody').innerHTML=items.length?'<div class="desk-list">'+items.map(t=>'<a class="inquiry-row" href="#workflow/chief/'+t.id+'"><span class="channel-icon">'+icon('rules')+'</span><span><small>'+labels[t.phase]+'</small><strong>'+(t.phase==='draft'?'現場からの改善依頼':t.phase==='applied'?'今日の対応順が更新されました':proposalLabel(t))+'</strong><span>'+(t.phase==='applied'?proposalLabel(t):t.phase==='draft'?safe(t.reason):'Software Factory · '+t.trigger)+'</span></span><span></span><b aria-hidden="true">›</b></a>').join('')+'</div>':'<p>新しい通知はありません。</p>'
-  if(s.tickets.some(t=>t.phase==='approved'))byId('wfBody').insertAdjacentHTML('beforeend','<a class="desk-back" href="#workflow/chief/'+s.tickets.find(t=>t.phase==='approved')!.id+'">翌朝の適用予定 →</a>')
+function factoryRow(t:WTicket,label:string,detail:string){
+  return '<a class="inquiry-row" href="#workflow/chief/'+t.id+'"><span class="channel-icon">'+icon('rules')+'</span><span><small>'+label+'</small><strong>'+proposalLabel(t)+'</strong><span>'+detail+'</span></span><span></span><b aria-hidden="true">›</b></a>'
+}
+function showFactoryReviews(s:WDesk){
+  const ready=s.tickets.filter(t=>t.phase==='issued')
+  const drafts=s.tickets.filter(t=>t.phase==='draft')
+  const decisions=s.tickets.filter(t=>['approved','applied','declined'].includes(t.phase))
+  byId('wfBody').innerHTML='<div class="desk-list">'+(ready.map(t=>factoryRow(t,'Software Factory · 検証合格',t.trigger+' · '+safe(t.rule??''))).join('')||'<p>レビュー待ちの改善案はありません。</p>')+'</div>'+
+    (drafts.length?'<details open><summary>発行前の下書き '+drafts.length+'</summary>'+drafts.map(t=>factoryRow(t,'係長へ · 発行待ち',safe(t.reason))).join('')+'</details>':'')+
+    (decisions.length?'<details><summary>判断履歴 '+decisions.length+'</summary>'+decisions.map(t=>factoryRow(t,t.phase==='declined'?'見送り':t.phase==='approved'?'翌朝から適用':'適用済み',safe(t.rule??''))).join('')+'</details>':'')
+}
+function showReleaseUpdates(s:WDesk){
+  const releases=s.tickets.filter(t=>t.phase==='approved'||t.phase==='applied').sort((a,b)=>(b.effective??0)-(a.effective??0))
+  byId('wfBody').innerHTML='<div class="desk-list">'+(releases.map(t=>factoryRow(t,(t.phase==='approved'?'適用予定':'適用済み')+' · Day '+t.effective,'Software Factory · '+safe(t.rule??''))).join('')||'<p>採用された更新はまだありません。</p>')+'</div>'
 }

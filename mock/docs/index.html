@@ -165,7 +165,8 @@ dialog li+li{margin-top:6px}
     <nav aria-label="業務メニュー" class="menu">
       <a href="#workflow/intake" data-desk="intake"><span data-icon="inbox"></span>届いた連絡 <small id="inboxCount"></small></a>
       <a href="#workflow/board" data-desk="board"><span data-icon="calendar"></span>今日の対応</a>
-      <a href="#workflow/chief" data-desk="chief"><span data-icon="rules"></span>通知 <small id="factoryCount"></small></a>
+      <a href="#workflow/chief" data-desk="chief"><span data-icon="rules"></span>改善案レビュー <small id="factoryCount"></small></a>
+      <a href="#workflow/releases" data-desk="releases"><span data-icon="bell"></span>更新通知</a>
     </nav>
     <div class="sidefoot"><button id="guide"><span data-icon="book"></span>使い方と仕組み</button><div class="sandbox">デモ用の自治体 <select id="municipality" aria-label="デモ用の自治体"><option value="shiomino">潮見野市</option><option value="yamabuki">山吹町</option></select></div></div>
   </aside>
@@ -897,7 +898,18 @@ dialog li+li{margin-top:6px}
   "職員": "Staff",
   "検証記録": "Replay",
   "係長": "Supervisor",
-  "緊急路線のひび割れを早く確認する案です。": "This proposal brings inspections of cracks on emergency routes forward."
+  "緊急路線のひび割れを早く確認する案です。": "This proposal brings inspections of cracks on emergency routes forward.",
+  "改善案レビュー": "Factory review",
+  "更新通知": "Release updates",
+  "係長として「改善案レビュー」から月次の改善案を開いてください。": "As supervisor, open the monthly proposal in Factory review.",
+  "改善案レビューに下書きを送りました。": "Draft sent to Factory review.",
+  "レビュー待ちの改善案はありません。": "No proposals are awaiting review.",
+  "発行前の下書き": "Drafts to issue",
+  "採用された更新はまだありません。": "No updates have been approved yet.",
+  "検証合格": "Replay passed",
+  "対応期限": "Response deadline",
+  "適用予定": "Scheduled",
+  "判断履歴": "Decision history"
 }
 </script>
 <script>
@@ -1142,7 +1154,7 @@ function renderPractice(){
       const link=document.querySelector             ('[data-desk="'+key+'"]')
       target=link.offsetWidth?link:byId('menuButton')
     }
-    hint=step.n===1?'届いた電話を開いてください。':step.n===5?'配班後は受付を続けられます。係長として月次の改善通知を開いてみましょう。':'ここを選ぶとガイドの続きに戻ります。'
+    hint=step.n===1?'届いた電話を開いてください。':step.n===5?'係長として「改善案レビュー」から月次の改善案を開いてください。':'ここを選ぶとガイドの続きに戻ります。'
 
   }
   const note=byId('instructions')
@@ -1241,11 +1253,20 @@ function proposalLabel(t        ){
   const road=when.emergencyRoute?'緊急路線':(when.minTrafficClass??0)>=3?'交通量の多い道路':'一般の道路'
   return road+' · '+(damageNames[when.damageClass??'']??'対応順の見直し')
 }
-function showNotices(s      ){
-  const labels={draft:'係長へ · 発行待ち',issued:'係長へ · 採否を確認',approved:'翌朝から適用',applied:'職員へ · 適用済み',declined:'見送り',failed:'条件未達'}
-  const items=s.tickets.filter(t=>t.phase!=='failed')
-  byId('wfBody').innerHTML=items.length?'<div class="desk-list">'+items.map(t=>'<a class="inquiry-row" href="#workflow/chief/'+t.id+'"><span class="channel-icon">'+icon('rules')+'</span><span><small>'+labels[t.phase]+'</small><strong>'+(t.phase==='draft'?'現場からの改善依頼':t.phase==='applied'?'今日の対応順が更新されました':proposalLabel(t))+'</strong><span>'+(t.phase==='applied'?proposalLabel(t):t.phase==='draft'?safe(t.reason):'Software Factory · '+t.trigger)+'</span></span><span></span><b aria-hidden="true">›</b></a>').join('')+'</div>':'<p>新しい通知はありません。</p>'
-  if(s.tickets.some(t=>t.phase==='approved'))byId('wfBody').insertAdjacentHTML('beforeend','<a class="desk-back" href="#workflow/chief/'+s.tickets.find(t=>t.phase==='approved') .id+'">翌朝の適用予定 →</a>')
+function factoryRow(t        ,label       ,detail       ){
+  return '<a class="inquiry-row" href="#workflow/chief/'+t.id+'"><span class="channel-icon">'+icon('rules')+'</span><span><small>'+label+'</small><strong>'+proposalLabel(t)+'</strong><span>'+detail+'</span></span><span></span><b aria-hidden="true">›</b></a>'
+}
+function showFactoryReviews(s      ){
+  const ready=s.tickets.filter(t=>t.phase==='issued')
+  const drafts=s.tickets.filter(t=>t.phase==='draft')
+  const decisions=s.tickets.filter(t=>['approved','applied','declined'].includes(t.phase))
+  byId('wfBody').innerHTML='<div class="desk-list">'+(ready.map(t=>factoryRow(t,'Software Factory · 検証合格',t.trigger+' · '+safe(t.rule??''))).join('')||'<p>レビュー待ちの改善案はありません。</p>')+'</div>'+
+    (drafts.length?'<details open><summary>発行前の下書き '+drafts.length+'</summary>'+drafts.map(t=>factoryRow(t,'係長へ · 発行待ち',safe(t.reason))).join('')+'</details>':'')+
+    (decisions.length?'<details><summary>判断履歴 '+decisions.length+'</summary>'+decisions.map(t=>factoryRow(t,t.phase==='declined'?'見送り':t.phase==='approved'?'翌朝から適用':'適用済み',safe(t.rule??''))).join('')+'</details>':'')
+}
+function showReleaseUpdates(s      ){
+  const releases=s.tickets.filter(t=>t.phase==='approved'||t.phase==='applied').sort((a,b)=>(b.effective??0)-(a.effective??0))
+  byId('wfBody').innerHTML='<div class="desk-list">'+(releases.map(t=>factoryRow(t,(t.phase==='approved'?'適用予定':'適用済み')+' · Day '+t.effective,'Software Factory · '+safe(t.rule??''))).join('')||'<p>採用された更新はまだありません。</p>')+'</div>'
 }
 
 </script>
@@ -1316,18 +1337,19 @@ function renderWorkflow(){
   const desk=byId('workflow')
   if(!s.tickets.length && !s.inquiries)wIssue(s,'月次実行','交通量の多い道路で、ひび割れが長く未対応になる傾向がありました。')
   const list=inquiriesFor(s)
-  const unread=s.tickets.filter(t=>t.phase==='issued'||t.phase==='draft').length
+  const pendingReview=s.tickets.filter(t=>t.phase==='issued').length
   const pending=list.filter(r=>!r.caseId).length
   byId('inboxCount').textContent=String(pending)
-  byId('factoryCount').textContent=String(unread)
-  const section=tab==='board'?'board':tab==='chief'?'chief':'intake'
+  byId('factoryCount').textContent=String(pendingReview)
+  byId('factoryCount').hidden=!pendingReview
+  const section=tab==='board'?'board':tab==='chief'?'chief':tab==='releases'?'releases':'intake'
   document.querySelectorAll             ('[data-desk]').forEach(a=>{
     if(a.dataset.desk===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   })
-  const heading=section==='intake'?'届いた連絡':section==='board'?'今日の対応':'通知'
+  const heading=section==='intake'?'届いた連絡':section==='board'?'今日の対応':section==='chief'?'改善案レビュー':'更新通知'
   byId('crumb').innerHTML='<a href="#workflow/intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+'<span>'+heading+'</span>'
   byId('pageTitle').textContent=heading
-  const meta=section==='intake'?'未受付 '+pending:section==='board'?'稼働班 '+cities[city].crews:'要確認 '+unread
+  const meta=section==='intake'?'未受付 '+pending:section==='board'?'稼働班 '+cities[city].crews:section==='chief'?'承認待ち '+pendingReview:''
   desk.innerHTML='<header class="desk-head"><div><h2>'+heading+'</h2><span>'+meta+'</span></div>'+
     (section==='intake'?button('addCall','電話を記録'):'<small>Day '+s.day+' · v'+s.version+'</small>')+'</header><div id="wfBody" class="wf-body"></div>'
   const body=byId('wfBody')
@@ -1353,22 +1375,21 @@ function renderWorkflow(){
       on('wfOverride',()=>form('対応順を上書き','<label class="field">変更理由<textarea required id="wfWhy"></textarea></label>','この日だけ変更',()=>{
         s.order=[c.id,...open.filter(r=>r.id!==c.id).map(r=>r.id)];s.overrides++;const why=byId                     ('wfWhy').value.trim();s.notes.push(c.place+' · '+why)
         if(s.overrides>=2)wDraft(s,'上書きの累積',s.notes.slice(-2).join(' / '));wSave(s)}))
-      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId                     ('wfWhy').value.trim());wSave(s);say('係長の通知に下書きを届けました。')})
+      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId                     ('wfWhy').value.trim());wSave(s);say('改善案レビューに下書きを送りました。')})
         if(practice)byId                     ('wfWhy').value=deskText('交通量の多い道のひび割れが、何日も後回しになっています。')
       })
     }
     next(2,'今日の対応','届いた連絡に戻る',()=>move('intake'));return
   }
-  if(!parts[2]){
-    showNotices(s);return
-  }
+  if(section==='releases'){showReleaseUpdates(s);return}
+  if(!parts[2]){showFactoryReviews(s);return}
   const t=s.tickets.find(x=>x.id===Number(parts[2]))
-  if(!t){showNotices(s);return}
+  if(!t){showFactoryReviews(s);return}
   const p=candidates().find(p=>p.id===t?.rule)
   const status={draft:'下書き',issued:'承認待ち',approved:'翌朝から適用',declined:'見送り',failed:'条件未達',applied:'適用済み'}
-  body.innerHTML='<a class="desk-back" href="#workflow/chief">← 通知一覧</a>'+
+  body.innerHTML='<a class="desk-back" href="#workflow/chief">← 改善案レビュー</a>'+
     '<article class="paper"><div class="casetop"><h3>'+proposalLabel(t)+'</h3>'+chip(status[t.phase])+'</div><p>'+(t.trigger==='月次実行'&&t.rule&&candidates().find(q=>q.id===t.rule)?.rule.when.emergencyRoute?'緊急路線のひび割れを早く確認する案です。':safe(t.reason))+'</p>'+
-    (p?'<p class="meta">検証記録 · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later']         ).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
+    (p?'<p>変更案 · 優先度 '+p.rule.then.priority+' · 対応期限 '+p.rule.then.deadlineHours+' h</p><p class="meta">Software Factory · 検証記録 · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later']         ).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
     (t.phase==='issued'?button('wfDecline','見送る'):'')+'</article>'
   function morning(){wMorning(s);move('board')}
 
@@ -1859,6 +1880,7 @@ const cities = {
 }
 const pageNames                      = {workflow:'道路対応',objections:'判断の見直し',day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
 const icons                        = {
+ bell:'<path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4"/>',
  inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
  rules:'<path d="M8 4H5v17h14V4h-3"/><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="m8 13 3 3 5-6"/>',

@@ -656,5 +656,16 @@
   "職員": "Staff",
   "検証記録": "Replay",
   "係長": "Supervisor",
-  "緊急路線のひび割れを早く確認する案です。": "This proposal brings inspections of cracks on emergency routes forward."
+  "緊急路線のひび割れを早く確認する案です。": "This proposal brings inspections of cracks on emergency routes forward.",
+  "改善案レビュー": "Factory review",
+  "更新通知": "Release updates",
+  "係長として「改善案レビュー」から月次の改善案を開いてください。": "As supervisor, open the monthly proposal in Factory review.",
+  "改善案レビューに下書きを送りました。": "Draft sent to Factory review.",
+  "レビュー待ちの改善案はありません。": "No proposals are awaiting review.",
+  "発行前の下書き": "Drafts to issue",
+  "採用された更新はまだありません。": "No updates have been approved yet.",
+  "検証合格": "Replay passed",
+  "対応期限": "Response deadline",
+  "適用予定": "Scheduled",
+  "判断履歴": "Decision history"
 }

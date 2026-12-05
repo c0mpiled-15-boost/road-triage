@@ -71,7 +71,7 @@ function renderPractice(){
       const link=document.querySelector<HTMLElement>('[data-desk="'+key+'"]')!
       target=link.offsetWidth?link:byId('menuButton')
     }
-    hint=step.n===1?'届いた電話を開いてください。':step.n===5?'配班後は受付を続けられます。係長として月次の改善通知を開いてみましょう。':'ここを選ぶとガイドの続きに戻ります。'
+    hint=step.n===1?'届いた電話を開いてください。':step.n===5?'係長として「改善案レビュー」から月次の改善案を開いてください。':'ここを選ぶとガイドの続きに戻ります。'
 
   }
   const note=byId('instructions')

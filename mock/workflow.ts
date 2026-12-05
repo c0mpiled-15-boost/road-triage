@@ -64,18 +64,19 @@ function renderWorkflow(){
   const desk=byId('workflow')
   if(!s.tickets.length && !s.inquiries)wIssue(s,'月次実行','交通量の多い道路で、ひび割れが長く未対応になる傾向がありました。')
   const list=inquiriesFor(s)
-  const unread=s.tickets.filter(t=>t.phase==='issued'||t.phase==='draft').length
+  const pendingReview=s.tickets.filter(t=>t.phase==='issued').length
   const pending=list.filter(r=>!r.caseId).length
   byId('inboxCount').textContent=String(pending)
-  byId('factoryCount').textContent=String(unread)
-  const section=tab==='board'?'board':tab==='chief'?'chief':'intake'
+  byId('factoryCount').textContent=String(pendingReview)
+  byId('factoryCount').hidden=!pendingReview
+  const section=tab==='board'?'board':tab==='chief'?'chief':tab==='releases'?'releases':'intake'
   document.querySelectorAll<HTMLElement>('[data-desk]').forEach(a=>{
     if(a.dataset.desk===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   })
-  const heading=section==='intake'?'届いた連絡':section==='board'?'今日の対応':'通知'
+  const heading=section==='intake'?'届いた連絡':section==='board'?'今日の対応':section==='chief'?'改善案レビュー':'更新通知'
   byId('crumb').innerHTML='<a href="#workflow/intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+'<span>'+heading+'</span>'
   byId('pageTitle').textContent=heading
-  const meta=section==='intake'?'未受付 '+pending:section==='board'?'稼働班 '+cities[city].crews:'要確認 '+unread
+  const meta=section==='intake'?'未受付 '+pending:section==='board'?'稼働班 '+cities[city].crews:section==='chief'?'承認待ち '+pendingReview:''
   desk.innerHTML='<header class="desk-head"><div><h2>'+heading+'</h2><span>'+meta+'</span></div>'+
     (section==='intake'?button('addCall','電話を記録'):'<small>Day '+s.day+' · v'+s.version+'</small>')+'</header><div id="wfBody" class="wf-body"></div>'
   const body=byId('wfBody')
@@ -101,22 +102,21 @@ function renderWorkflow(){
       on('wfOverride',()=>form('対応順を上書き','<label class="field">変更理由<textarea required id="wfWhy"></textarea></label>','この日だけ変更',()=>{
         s.order=[c.id,...open.filter(r=>r.id!==c.id).map(r=>r.id)];s.overrides++;const why=byId<HTMLTextAreaElement>('wfWhy').value.trim();s.notes.push(c.place+' · '+why)
         if(s.overrides>=2)wDraft(s,'上書きの累積',s.notes.slice(-2).join(' / '));wSave(s)}))
-      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId<HTMLTextAreaElement>('wfWhy').value.trim());wSave(s);say('係長の通知に下書きを届けました。')})
+      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId<HTMLTextAreaElement>('wfWhy').value.trim());wSave(s);say('改善案レビューに下書きを送りました。')})
         if(practice)byId<HTMLTextAreaElement>('wfWhy').value=deskText('交通量の多い道のひび割れが、何日も後回しになっています。')
       })
     }
     next(2,'今日の対応','届いた連絡に戻る',()=>move('intake'));return
   }
-  if(!parts[2]){
-    showNotices(s);return
-  }
+  if(section==='releases'){showReleaseUpdates(s);return}
+  if(!parts[2]){showFactoryReviews(s);return}
   const t=s.tickets.find(x=>x.id===Number(parts[2]))
-  if(!t){showNotices(s);return}
+  if(!t){showFactoryReviews(s);return}
   const p=candidates().find(p=>p.id===t?.rule)
   const status={draft:'下書き',issued:'承認待ち',approved:'翌朝から適用',declined:'見送り',failed:'条件未達',applied:'適用済み'}
-  body.innerHTML='<a class="desk-back" href="#workflow/chief">← 通知一覧</a>'+
+  body.innerHTML='<a class="desk-back" href="#workflow/chief">← 改善案レビュー</a>'+
     '<article class="paper"><div class="casetop"><h3>'+proposalLabel(t)+'</h3>'+chip(status[t.phase])+'</div><p>'+(t.trigger==='月次実行'&&t.rule&&candidates().find(q=>q.id===t.rule)?.rule.when.emergencyRoute?'緊急路線のひび割れを早く確認する案です。':safe(t.reason))+'</p>'+
-    (p?'<p class="meta">検証記録 · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later'] as const).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
+    (p?'<p>変更案 · 優先度 '+p.rule.then.priority+' · 対応期限 '+p.rule.then.deadlineHours+' h</p><p class="meta">Software Factory · 検証記録 · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later'] as const).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
     (t.phase==='issued'?button('wfDecline','見送る'):'')+'</article>'
   function morning(){wMorning(s);move('board')}
 
