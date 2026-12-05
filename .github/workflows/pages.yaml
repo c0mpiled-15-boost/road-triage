@@ -1,0 +1,73 @@
+# Publishes the interactive mock and the sample runs to GitHub Pages on every push to main.
+# The site mirrors the repository paths (docs/, mock/docs/, data/) so relative links keep working.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/mock
+          cp -R docs _site/docs
+          cp -R mock/docs _site/mock/docs
+          cp -R data _site/data
+          touch _site/.nojekyll
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Right of Way (road-triage)</title>
+          <style>
+            body { font: 16px/1.6 system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; color: #1d2520; }
+            h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+            h2 { font-size: 1.05rem; margin-top: 2rem; }
+            li { margin: .35rem 0; }
+            a { color: #0b5d3b; }
+            .muted { color: #56635b; }
+          </style>
+          <h1>Right of Way (road-triage)</h1>
+          <p class="muted">A software factory that helps municipal road crews in Japan decide which repair comes first. Built for the c0mpiled-15 Software Factory challenge, answering the RFS <strong>AI for Local Governments</strong>.</p>
+          <h2>Try it in the browser</h2>
+          <ul>
+            <li><a href="mock/docs/index.html">Interactive staff and supervisor mock</a> — switch EN / JP at the top right. Practice data stays in your browser.</li>
+          </ul>
+          <h2>Sample factory runs</h2>
+          <ul>
+            <li>First run, four rounds: <a href="docs/sample-run/dashboard.en.html">dashboard (English)</a> · <a href="docs/sample-run/dashboard.html">日本語</a> · <a href="docs/sample-run/report.html">report</a></li>
+            <li>Second run, the analyst writes a scoring rule in TypeScript: <a href="docs/sample-run-code/dashboard.en.html">dashboard (English)</a> · <a href="docs/sample-run-code/dashboard.html">日本語</a> · <a href="docs/sample-run-code/report.html">report with the generated code</a></li>
+            <li><a href="https://github.com/c0mpiled-15-boost/road-triage/tree/main/docs/sample-tickets">Eight tickets from live rounds</a> and how the factory sorted them</li>
+          </ul>
+          <h2>Design</h2>
+          <ul>
+            <li><a href="docs/requirements/factory-loop.html">How the app and the factory hand off tickets, proposals, and releases</a> (Japanese)</li>
+            <li><a href="docs/demo/90-second-storyboard.html">90-second pitch storyboard</a></li>
+          </ul>
+          <p class="muted">All results come from a simulator with synthetic data. Source: <a href="https://github.com/c0mpiled-15-boost/road-triage">github.com/c0mpiled-15-boost/road-triage</a></p>
+          </html>
+          HTML
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5
