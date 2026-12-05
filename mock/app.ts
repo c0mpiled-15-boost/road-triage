@@ -597,10 +597,6 @@ function route(){
   const parts=location.hash.slice(1).split('/')
   page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':parts[0]==='day'?'day':'workflow'
   document.body.classList.toggle('owner-mode',page==='owner')
-  byId<HTMLDetailsElement>('resourcesMore').open=['review','changes','objections'].includes(page)&&!location.hash.startsWith('#objections/')
-
-  byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
-  byId<HTMLAnchorElement>('switchRole').href=page==='owner'?'#updates':'#owner'
   byId('restart').hidden=['owner','updates','day','workflow'].includes(page)
   const record=state.cases.find(c=>c.id===Number(parts[1]))
   mobileDetail=page==='intake'&&!!record
@@ -875,8 +871,7 @@ function review(){
 }
 function render(){
   clearWorkStep()
-  const count=state.trials.filter(actionable).length
-  byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
+
   if(page==='updates'||page==='owner')renderProduct()
   if(page==='objections')renderObjections()
   if(page==='day')renderDay()
@@ -894,9 +889,9 @@ function initCity(){
 }
 select('workDate').innerHTML=[1,2,3,4,5].map(day=>'<option value="'+day+'">12月'+day+'日</option>').join('')
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon!))
-on('menuButton',()=>{const isOpen=document.querySelector('.shell')!.classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen))})
+on('menuButton',()=>{const isOpen=document.querySelector('.shell')!.classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen));renderPractice()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&byId('menuButton').getAttribute('aria-expanded')==='true'){closeMenu();byId('menuButton').focus()}})
-byId('sidebar').addEventListener('click',e=>{if((e.target as HTMLElement).closest('[data-nav]')){closeMenu();byId('main').focus()}})
+byId('sidebar').addEventListener('click',e=>{if((e.target as HTMLElement).closest('[data-nav],[data-desk]')){closeMenu();byId('main').focus()}})
 byId('messages').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-case]');if(b)go('intake/'+b.dataset.case)}
 byId('queue').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-job]');if(b){job=Number(b.dataset.job);schedule();byId('queue').querySelector<HTMLElement>('[data-job="'+job+'"]')?.focus()}}
 input('search').oninput=()=>{if(mobileDetail&&!matchMedia('(max-width:800px)').matches){history.replaceState(null,'','#intake');mobileDetail=false;crumbs()}inbox()}

@@ -150,6 +150,10 @@ dialog li+li{margin-top:6px}
 
 .practising dialog::backdrop{background:rgb(17 24 32 / 18%)}
 @media(prefers-reduced-motion:reduce){.guide-shade{transition:none}}
+.menu [data-desk] small{margin-left:auto;font-size:.73rem;font-weight:600}
+.desk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px;max-width:760px}.desk-head>div{display:flex;align-items:baseline;gap:12px}.desk-head h2{font-size:1rem}.desk-head span,.desk-head small,.inquiry-row small,.inquiry-row time,.desk-letter small{color:var(--muted);font-size:.77rem}
+.desk-list,.desk-letter{background:var(--white);border-radius:6px}.inquiry-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto 10px;gap:12px;align-items:center;color:var(--ink);padding:15px 12px;text-decoration:none}.inquiry-row+.inquiry-row{border-top:1px solid var(--soft)}.inquiry-row:hover,.inquiry-row:focus-visible{background:var(--soft)}.inquiry-row strong,.inquiry-row span>span{display:block}.inquiry-row strong{margin:1px 0;font-size:.94rem}.inquiry-row span>span{font-size:.82rem;overflow-wrap:anywhere}.channel-icon{width:32px;height:32px;display:grid;place-items:center;background:var(--soft);border-radius:6px}.channel-icon .icon{width:16px;height:16px}.desk-back{display:inline-block;margin:0 0 14px;font-size:.81rem}.desk-letter{padding:15px 16px;margin-bottom:16px}.desk-letter blockquote{margin:8px 0 0}.desk-letter h3{margin-top:4px}.wf-body>details,.case-log{margin:10px 0}.desk-list>p{padding:14px}
+@media(max-width:550px){.inquiry-row{grid-template-columns:25px minmax(0,1fr) auto 8px;gap:7px;padding:12px 3px}.channel-icon{width:24px;height:28px}.desk-head{margin-top:0}.desk-head>div{gap:7px}}
 </style>
 </head>
 <body>
@@ -159,17 +163,11 @@ dialog li+li{margin-top:6px}
   <aside id="sidebar">
     <div class="owner-id">提供会社<small>プロダクト管理</small></div><div class="identity"><span class="seal" aria-hidden="true"><i></i><i></i><i></i></span><div><b data-city></b><span>道路維持課</span></div></div>
     <nav aria-label="業務メニュー" class="menu">
-      <a href="#workflow" data-nav="workflow"><span data-icon="calendar"></span>道路対応</a>
-      <a href="#owner" data-nav="owner"><span data-icon="rules"></span>共通化の提案</a>
-      <a href="#updates" data-nav="updates"><span data-icon="inbox"></span>更新のお知らせ</a>
-      <details id="resourcesMore"><summary>履歴・試算</summary>
-        <a href="#day" data-nav="day">毎日の判定</a><a href="#intake" data-nav="intake">受付台帳</a>
-        <a href="#dispatch" data-nav="dispatch">作業予定</a><a href="#objections" data-nav="objections">判断の見直し</a>
-        <a href="#changes" data-nav="changes">改善チケット</a><a href="#review" data-nav="review">配班試算（デモ）<span id="reviewCount" hidden></span></a>
-        <a href="#day/factory">改善ラウンド</a>
-      </details>
+      <a href="#workflow/intake" data-desk="intake"><span data-icon="inbox"></span>届いた連絡 <small id="inboxCount"></small></a>
+      <a href="#workflow/board" data-desk="board"><span data-icon="calendar"></span>今日の対応</a>
+      <a href="#workflow/chief" data-desk="chief"><span data-icon="rules"></span>通知 <small id="factoryCount"></small></a>
     </nav>
-    <div class="sidefoot"><a href="#owner" id="switchRole"></a><button id="guide"><span data-icon="book"></span>使い方と仕組み</button><div class="sandbox">デモ用の自治体 <select id="municipality" aria-label="デモ用の自治体"><option value="shiomino">潮見野市</option><option value="yamabuki">山吹町</option></select></div></div>
+    <div class="sidefoot"><button id="guide"><span data-icon="book"></span>使い方と仕組み</button><div class="sandbox">デモ用の自治体 <select id="municipality" aria-label="デモ用の自治体"><option value="shiomino">潮見野市</option><option value="yamabuki">山吹町</option></select></div></div>
   </aside>
   <div class="workspace">
     <div class="topbar"><nav id="crumb" aria-label="パンくずリスト"></nav><div class="lang-pair" role="group" aria-label="Language / 言語" translate="no"><button type="button" data-lang="en" aria-label="English">EN</button><button type="button" data-lang="ja" aria-label="日本語">JP</button></div><span class="workdate"><span data-icon="calendar"></span>2026年12月1日（火）</span></div>
@@ -775,7 +773,7 @@ dialog li+li{margin-top:6px}
   "すべて": "All",
   "自治体の更新": "Local releases",
   "提供会社が、複数の自治体で使える回答文を審査します。": "The product team is reviewing the reply template for reuse across municipalities.",
-  "新しい通知はありません。": "No notifications in this category.",
+  "新しい通知はありません。": "No notifications yet.",
   "追加の連絡を記録": "Log follow-up",
   "当日の対応順を変更": "Change dispatch order",
   "変更理由": "Reason for the change",
@@ -857,7 +855,49 @@ dialog li+li{margin-top:6px}
   "理由を確認して下書きを保存します。": "Review the reason, then save the draft here.",
   "入力を確認して、この操作を完了してください。": "Check the details, then finish this action.",
   "ここを選ぶとガイドの続きに戻ります。": "Select here to return to the current step.",
-  "補修済みの記録をここで確認できます。": "Open this section to see the completed repair."
+  "補修済みの記録をここで確認できます。": "Open this section to see the completed repair.",
+  "届いた連絡": "Incoming reports",
+  "今日の対応": "Today’s dispatch",
+  "通知": "Notifications",
+  "未受付": "Awaiting intake",
+  "稼働班": "Available crews",
+  "電話を記録": "Log a call",
+  "路線バスの運転手": "Bus driver",
+  "昨日のひびが広がっています。バスの左車輪が通る位置です。": "The crack from yesterday has spread. It’s directly under the bus’s left wheels.",
+  "通報アプリ": "Resident app",
+  "近隣の住民": "Local resident",
+  "同じ場所を昨日通報しました。確認の予定はありますか。": "I reported this spot yesterday. Is anyone scheduled to inspect it?",
+  "道路巡回班": "Road patrol",
+  "交差点を曲がった先で、路面に新しい穴を確認しました。": "We found a new pothole just past the intersection.",
+  "届いた連絡はすべて受付済みです。": "All incoming reports have been logged.",
+  "受付済み": "Logged",
+  "受付を続ける": "Continue intake",
+  "対応案件を開く": "Open linked case",
+  "対応する場所": "Link to a location",
+  "連絡の内容": "What has changed?",
+  "損傷が変わった": "Damage has changed",
+  "進捗照会・同じ状況": "Status enquiry or duplicate",
+  "確認した損傷": "Reported damage",
+  "この場所への連絡": "Reports for this location",
+  "交通量の多い道路": "Busy road",
+  "一般の道路": "Local road",
+  "届いた連絡に戻る": "Back to incoming reports",
+  "係長へ · 発行待ち": "Supervisor · Draft to issue",
+  "係長へ · 採否を確認": "Supervisor · Decision needed",
+  "職員へ · 適用済み": "Staff · Now in effect",
+  "現場からの改善依頼": "A change requested by staff",
+  "今日の対応順が更新されました": "Today’s dispatch order has been updated",
+  "対応順の見直し": "Review dispatch priorities",
+  "翌朝の適用予定": "Scheduled for tomorrow",
+  "交通量の多い道路で、ひび割れが長く未対応になる傾向がありました。": "Cracks on busy roads have stayed in the queue for longer.",
+  "係長の通知に下書きを届けました。": "Draft sent to the supervisor’s notifications.",
+  "届いた電話を開いてください。": "Open the incoming call.",
+  "配班後は受付を続けられます。係長として月次の改善通知を開いてみましょう。": "Intake can continue. Open the monthly review notification as supervisor.",
+  "次の連絡を受付できます。": "You can now handle the next report.",
+  "職員": "Staff",
+  "検証記録": "Replay",
+  "係長": "Supervisor",
+  "緊急路線のひび割れを早く確認する案です。": "This proposal brings inspections of cracks on emergency routes forward."
 }
 </script>
 <script>
@@ -1047,7 +1087,7 @@ function startPractice(){
     practice={city,desk:wInitial(),returnTo:location.hash.slice(1)||'workflow'}
     savePractice()
   }
-  go(practiceStep(practice.desk).path)
+  go(practice.desk.cases.some(c=>c.contacts.length)?practiceStep(practice.desk).path:'workflow/intake')
 }
 
 function endPractice(){
@@ -1059,21 +1099,19 @@ function endPractice(){
 }
 
 function practiceStep(s      )            {
-  const reported=s.cases.find(c=>c.contacts.length)
-  const ticket=s.tickets.find(t=>t.trigger==='職員の提案')
-  if(!reported)return {n:1,path:'workflow/intake',target:'stepAction',hint:'通報内容を確認し、このボタンで対応表へ。'}
+  const first=inquiriesFor(s).find(r=>r.id===1)
+  const reported=s.cases.find(c=>c.id===first.caseId)
+  const ticket=s.tickets.find(t=>t.trigger==='月次実行'&&t.phase!=='failed')
+  if(!reported)return {n:1,path:'workflow/contact/'+first.id,target:'stepAction',hint:'通報内容を確認し、このボタンで対応表へ。'}
   const board='workflow/board/'+reported.id
   if(s.day>1){
     const row='.notice-list a[href="#'+board+'"]'
     return reported.done?{n:7,path:'workflow/board',target:'.wf-body details summary',hint:'補修済みの記録をここで確認できます。'}:
       {n:7,path:'workflow/board',target:row,hint:'翌朝の優先度をこの行で確認できます。'}
   }
-  if(!ticket){
-    if(!reported.crew)return {n:2,path:board,target:'wfCrew',hint:'現地を確認する班を選んでください。'}
-    return {n:3,path:board,target:'wfSuggest',hint:'ここから、対応順を変えたい理由を伝えます。'}
-  }
+  if(!reported.crew)return {n:2,path:board,target:'wfCrew',hint:'現地を確認する班を選んでください。'}
+  if(!ticket)return {n:3,path:board,target:'stepAction',hint:'次の連絡を受付できます。'}
   const chief='workflow/chief/'+ticket.id
-  if(ticket.phase==='draft')return {n:4,path:chief,target:'stepAction',hint:'改善票を発行し、過去の案件で検証します。'}
   if(ticket.phase==='issued')return {n:5,path:chief,target:'stepAction',hint:'早まる案件と遅れる案件を確認し、承認するか「見送る」を選んでください。'}
   return {n:6,path:chief,target:'stepAction',hint:'翌朝に進み、未補修案件の判定を確認します。'}
 }
@@ -1090,24 +1128,30 @@ function renderPractice(){
   if(dialog.open){
     target=byId('submit')
     hint=byId('wfWhy')&&step.n===3?'理由を確認して下書きを保存します。':'入力を確認して、この操作を完了してください。'
-  }else if(path===step.path||(path==='workflow'&&step.n===1)||(step.n===7&&path.startsWith('workflow/board'))){
+  }else if(path===step.path||(step.n===7&&path.startsWith('workflow/board'))){
     target=step.target.startsWith('.')?document.querySelector             (step.target):byId(step.target)
     if(step.n===7&&target){
       const reported=s.cases.find(c=>c.contacts.length)
       hint+=' '+deskText('優先度')+' '+reported.priority+' · v'+reported.version
     }
   }else{
-    const section=step.path.split('/').slice(0,2).join('/')
-    target=byId('workflow').querySelector             ('a[href="#'+step.path+'"]')??
-           byId('workflow').querySelector             ('a[href="#'+section+'"]')
-    hint='ここを選ぶとガイドの続きに戻ります。'
+    const section=step.path.split('/')[1]
+    target=byId('workflow').querySelector             ('a[href="#'+step.path+'"]')
+    if(!target){
+      const key=section==='contact'?'intake':section
+      const link=document.querySelector             ('[data-desk="'+key+'"]')
+      target=link.offsetWidth?link:byId('menuButton')
+    }
+    hint=step.n===1?'届いた電話を開いてください。':step.n===5?'配班後は受付を続けられます。係長として月次の改善通知を開いてみましょう。':'ここを選ぶとガイドの続きに戻ります。'
+
   }
   const note=byId('instructions')
   if(!target){note.hidden=true;spotlight(null);return}
   document.body.classList.add('practising')
   const host=dialog.open?dialog:document.body
   if(note.parentElement!==host)host.append(note)
-  byId('guideCount').textContent=Math.min(step.n,6)+' / 6'
+  const current=step.n===1&&path!==step.path?1:step.n===1?2:step.n===2?3:step.n===5&&!path.startsWith('workflow/chief')?4:step.n
+  byId('guideCount').textContent=current+' / 7'
   byId('guideHint').textContent=hint
   note.hidden=false
   on('guideEnd',()=>{
@@ -1125,7 +1169,89 @@ function renderPractice(){
 
 </script>
 <script>
+// Sample calls are fictional. Factory comparisons come from the recorded run.
+function inquiriesFor(s      )          {
+  if(s.inquiries)return s.inquiries
+  const places=cities[city].places
+  s.inquiries=[
+    {id:1,time:'08:42',channel:'電話',sender:'路線バスの運転手',place:places[1],text:'昨日のひびが広がっています。バスの左車輪が通る位置です。',damage:'D00',kind:'worse',sample:true},
+    {id:2,time:'08:38',channel:'通報アプリ',sender:'近隣の住民',place:places[1],text:'同じ場所を昨日通報しました。確認の予定はありますか。',damage:'D00',kind:'followup',sample:true},
+    {id:3,time:'08:25',channel:'巡回',sender:'道路巡回班',place:places[3],text:'交差点を曲がった先で、路面に新しい穴を確認しました。',damage:'D40',kind:'new',sample:true}
+  ]
+  return s.inquiries
+}
+function showInquiries(s      ){
+  const items=inquiriesFor(s)
+  const row=(r        )=>'<a class="inquiry-row" href="#workflow/contact/'+r.id+'"><span class="channel-icon">'+icon(r.channel==='電話'?'phone':r.channel==='巡回'?'location':'inbox')+'</span><span><small>'+safe(r.channel)+' · '+safe(r.sender)+'</small><strong>'+safe(r.place)+'</strong><span '+(r.sample?'':'translate="no"')+'>'+safe(r.text)+'</span></span><time>'+safe(r.time)+'</time><b aria-hidden="true">›</b></a>'
+  const pending=items.filter(r=>!r.caseId),done=items.filter(r=>r.caseId)
+  byId('wfBody').innerHTML='<div class="desk-list">'+(pending.map(row).join('')||'<p>届いた連絡はすべて受付済みです。</p>')+'</div>'+
+    (done.length?'<details><summary>受付済み '+done.length+'</summary>'+done.map(row).join('')+'</details>':'')
+}
+function recordCall(s      ){
+  form('電話を記録','<label class="field">場所・目印<input id="callPlace" required maxlength="80"></label><label class="field">受け取った内容<textarea required id="callText" rows="3" maxlength="500"></textarea></label>','受付を続ける',()=>{
+    const items=inquiriesFor(s)
+    const item        ={id:Math.max(0,...items.map(r=>r.id))+1,place:input('callPlace').value.trim(),text:byId                     ('callText').value.trim(),channel:'電話',sender:'住民',time:new Date().toTimeString().slice(0,5),kind:'new',damage:'D00'}
+    items.unshift(item);wSave(s);go('workflow/contact/'+item.id)
+  })
+}
+function openInquiry(s      ,id       ){
+  const r=inquiriesFor(s).find(r=>r.id===id)
+  if(!r){showInquiries(s);return}
+  const open=s.cases.filter(c=>!c.done)
+  const match=open.find(c=>c.place===r.place)
+  const back='<a class="desk-back" href="#workflow/intake">← 届いた連絡</a>'
+  byId('wfBody').innerHTML=back+'<article class="desk-letter"><small>'+safe(r.time)+' · '+safe(r.channel)+' · '+safe(r.sender)+'</small><h3>'+safe(r.place)+'</h3><blockquote '+(r.sample?'':'translate="no"')+'>'+safe(r.text)+'</blockquote></article>'+
+    (r.caseId?'<a class="desk-back" href="#workflow/board/'+r.caseId+'">対応案件を開く →</a>':
+    '<form id="contactForm"><label class="field">対応する場所<select id="wfCase"><option value="new">新しい場所</option>'+open.map(c=>'<option value="'+c.id+'" '+(match===c?'selected':'')+'>'+safe(c.place)+'</option>').join('')+'</select></label>'+
+    '<label class="field" id="kindField">連絡の内容<select id="wfKind"><option value="worse">損傷が変わった</option><option value="followup">進捗照会・同じ状況</option></select></label>'+
+    '<label class="field" id="damageField">確認した損傷<select id="wfDamage">'+Object.entries(damageNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
+    '<label id="urgentField"><input id="wfEmergency" type="checkbox"> 緊急路線</label></form>')
+  if(r.caseId)return
+  select('wfKind').value=r.kind==='followup'?'followup':'worse'
+  const sync=()=>{
+    const c=open.find(c=>c.id===Number(select('wfCase').value))
+    const assess=!c||select('wfKind').value==='worse'
+    byId('kindField').hidden=!c;byId('damageField').hidden=!assess;byId('urgentField').hidden=!assess
+    select('wfDamage').value=r.sample?r.damage:c?.damage??r.damage
+    input('wfEmergency').checked=c?.emergency??false
+  }
+  sync();select('wfCase').onchange=sync;select('wfKind').onchange=sync
+  byId                 ('contactForm').onsubmit=e=>{
+    e.preventDefault()
+    if(r.caseId)return
+    let c=open.find(c=>c.id===Number(select('wfCase').value))
+    const fresh=!c
+    if(!c){
+      c={id:Math.max(0,...s.cases.map(x=>x.id))+1,place:r.place,damage:r.damage,traffic:2,school:false,emergency:false,confidence:.65,skill:40,priority:0,source:'',version:s.version,due:s.day+2,contacts:[]}
+      s.cases.push(c)
+    }
+    if(fresh||select('wfKind').value==='worse'){
+      c.damage=select('wfDamage').value;c.emergency=input('wfEmergency').checked;wJudge(s,c)
+    }
+    c.contacts.push(r.channel+' · '+r.text);r.caseId=c.id
+    wSave(s);go('workflow/board/'+c.id)
+  }
+  setWorkStep(1,'連絡受付','登録して対応表へ',()=>byId                 ('contactForm').requestSubmit())
+  byId('stepIndex').textContent='職員'
+}
+function proposalLabel(t        ){
+  const proposal=candidates().find(p=>p.id===t.rule)
+  if(!proposal)return '現場からの改善依頼'
+  const when=proposal.rule.when
+  const road=when.emergencyRoute?'緊急路線':(when.minTrafficClass??0)>=3?'交通量の多い道路':'一般の道路'
+  return road+' · '+(damageNames[when.damageClass??'']??'対応順の見直し')
+}
+function showNotices(s      ){
+  const labels={draft:'係長へ · 発行待ち',issued:'係長へ · 採否を確認',approved:'翌朝から適用',applied:'職員へ · 適用済み',declined:'見送り',failed:'条件未達'}
+  const items=s.tickets.filter(t=>t.phase!=='failed')
+  byId('wfBody').innerHTML=items.length?'<div class="desk-list">'+items.map(t=>'<a class="inquiry-row" href="#workflow/chief/'+t.id+'"><span class="channel-icon">'+icon('rules')+'</span><span><small>'+labels[t.phase]+'</small><strong>'+(t.phase==='draft'?'現場からの改善依頼':t.phase==='applied'?'今日の対応順が更新されました':proposalLabel(t))+'</strong><span>'+(t.phase==='applied'?proposalLabel(t):t.phase==='draft'?safe(t.reason):'Software Factory · '+t.trigger)+'</span></span><span></span><b aria-hidden="true">›</b></a>').join('')+'</div>':'<p>新しい通知はありません。</p>'
+  if(s.tickets.some(t=>t.phase==='approved'))byId('wfBody').insertAdjacentHTML('beforeend','<a class="desk-back" href="#workflow/chief/'+s.tickets.find(t=>t.phase==='approved') .id+'">翌朝の適用予定 →</a>')
+}
+
+</script>
+<script>
 // Offline presentation of the municipal workflow. Factory evidence comes from the recorded run.
+
 
 
 
@@ -1143,7 +1269,9 @@ function wLoad()      {
 function wInitial()      {
   const keyRule=candidates().find(p=>p.gate.passed)
   const cases=cities[city].places.slice(0,3).map((place,i)      =>({id:i+1,place,damage:i===0?'D40':i===1?keyRule.rule.when.damageClass??'D00':'D10',traffic:i===1?3:2,school:false,emergency:i===0,confidence:.65,skill:i===1?28:40,priority:i===0?100:i===1?28:40,source:i===0?'ガードレール':'LLM スキル',version:1,due:i===1?0:2,contacts:[]}))
-  return {day:1,version:1,cases,tickets:[],rules:[],overrides:0,order:[],notes:[]}
+  const desk      ={day:1,version:1,cases,tickets:[],rules:[],overrides:0,order:[],notes:[]}
+  wIssue(desk,'月次実行','交通量の多い道路で、ひび割れが長く未対応になる傾向がありました。')
+  return desk
 }
 function wSave(s      ){
   if(practice?.city===city){practice.desk=s;savePractice();return}
@@ -1156,7 +1284,9 @@ function wJudge(s      ,c      ){
   c.source=guarded?'ガードレール':matching?.id??'LLM スキル';c.version=s.version
 }
 function wDraft(s      ,trigger       ,reason       ){
-  if(!s.tickets.some(t=>t.phase==='draft'&&t.trigger===trigger))s.tickets.unshift({id:(s.tickets[0]?.id??0)+1,trigger,reason,phase:'draft'})
+  const existing=s.tickets.find(t=>t.phase==='draft'&&t.trigger===trigger)
+  if(existing){existing.reason=reason;return}
+  s.tickets.unshift({id:Math.max(0,...s.tickets.map(t=>t.id))+1,trigger,reason,phase:'draft'})
 }
 function wMorning(s      ){
   s.day++;s.order=[];s.overrides=0
@@ -1167,7 +1297,7 @@ function wMorning(s      ){
   if(s.day%30===0&&s.lastMonthly!==s.day){s.lastMonthly=s.day;wIssue(s,'月次実行','月次の配班結果を確認')}
 }
 function wIssue(s      ,trigger       ,reason       ,t         ){
-  const ticket=t??{id:(s.tickets[0]?.id??0)+1,phase:'draft',trigger,reason}
+  const ticket=t??{id:Math.max(0,...s.tickets.map(t=>t.id))+1,phase:'draft',trigger,reason}
   if(!t)s.tickets.unshift(ticket)
   const used=new Set(s.tickets.filter(x=>x!==ticket).flatMap(x=>x.rule?[x.rule]:[]))
   const round=runSamples.find(r=>r.proposals.some(p=>!used.has(p.id)))
@@ -1184,57 +1314,64 @@ function wIssue(s      ,trigger       ,reason       ,t         ){
 function renderWorkflow(){
   const s=wLoad(),parts=location.hash.split('/'),tab=parts[1]??'intake'
   const desk=byId('workflow')
-  const sections=[['intake','連絡受付'],['board','対応表'],['chief','係長の確認']]
-  desk.innerHTML='<div class="wf-toolbar"><nav class="wf-nav" aria-label="道路対応">'+sections.map(([key,label])=>'<a href="#workflow/'+key+'" '+(key===tab?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav><small>'+cities[city].name+' · Day '+s.day+' · v'+s.version+'</small></div><div id="wfBody" class="wf-body"></div>'
+  if(!s.tickets.length && !s.inquiries)wIssue(s,'月次実行','交通量の多い道路で、ひび割れが長く未対応になる傾向がありました。')
+  const list=inquiriesFor(s)
+  const unread=s.tickets.filter(t=>t.phase==='issued'||t.phase==='draft').length
+  const pending=list.filter(r=>!r.caseId).length
+  byId('inboxCount').textContent=String(pending)
+  byId('factoryCount').textContent=String(unread)
+  const section=tab==='board'?'board':tab==='chief'?'chief':'intake'
+  document.querySelectorAll             ('[data-desk]').forEach(a=>{
+    if(a.dataset.desk===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+  })
+  const heading=section==='intake'?'届いた連絡':section==='board'?'今日の対応':'通知'
+  byId('crumb').innerHTML='<a href="#workflow/intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+'<span>'+heading+'</span>'
+  byId('pageTitle').textContent=heading
+  const meta=section==='intake'?'未受付 '+pending:section==='board'?'稼働班 '+cities[city].crews:'要確認 '+unread
+  desk.innerHTML='<header class="desk-head"><div><h2>'+heading+'</h2><span>'+meta+'</span></div>'+
+    (section==='intake'?button('addCall','電話を記録'):'<small>Day '+s.day+' · v'+s.version+'</small>')+'</header><div id="wfBody" class="wf-body"></div>'
   const body=byId('wfBody')
-  const move=(path       )=>{wSave(s);go('workflow/'+path)}
-  const next=(step       ,label       ,action       ,fn         )=>{setWorkStep(step,label,action,fn);byId('stepIndex').textContent=step+' / 3'}
-  if(tab!=='board'&&tab!=='chief'){
-    body.innerHTML='<form id="contactForm"><label class="field">補修案件<select id="wfCase">'+s.cases.filter(c=>!c.done).map(c=>'<option value="'+c.id+'">'+safe(c.place)+'</option>').join('')+'<option value="new">新しい場所</option></select></label><div id="wfNew" hidden><label class="field">場所・目印<input id="wfPlace" maxlength="80"></label><label class="field">損傷<select id="wfDamage">'+Object.keys(damageNames).map(k=>'<option value="'+k+'">'+k+' · '+damageNames[k]+'</option>').join('')+'</select></label><label><input id="wfEmergency" type="checkbox"> 緊急路線</label></div><label class="field">受け取った内容<textarea id="contactText" required maxlength="500" rows="3"></textarea></label></form>'
-    const fields=()=>{const fresh=select('wfCase').value==='new';byId('wfNew').hidden=!fresh;input('wfPlace').required=fresh}
-    if(practice?.city===city){
-      select('wfCase').value=String(s.cases[1].id)
-      byId                     ('contactText').value=deskText('交通量の多い通りに、縦に伸びたひび割れがあります。')
-    }
-    fields();select('wfCase').onchange=fields
-    byId                 ('contactForm').onsubmit=e=>{e.preventDefault();const text=byId                     ('contactText').value.trim();if(!text)return
-      let c=s.cases.find(c=>c.id===Number(select('wfCase').value))
-      if(!c){const place=input('wfPlace').value.trim();if(!place)return;c={id:Math.max(...s.cases.map(r=>r.id))+1,place,damage:select('wfDamage').value,emergency:input('wfEmergency').checked,school:false,traffic:2,confidence:.65,skill:40,priority:0,version:s.version,source:'',due:s.day+2,contacts:[]};s.cases.push(c)}
-      c.contacts.push(text);wJudge(s,c);move('board/'+c.id)}
-    next(1,'連絡受付','登録して対応表へ',()=>byId                 ('contactForm').requestSubmit());return
+  if(section==='intake'){
+    if(tab==='contact')openInquiry(s,Number(parts[2]))
+    else showInquiries(s)
+    on('addCall',()=>recordCall(s))
+    return
   }
+  const move=(path       )=>{wSave(s);go('workflow/'+path)}
+  const next=(step       ,label       ,action       ,fn         )=>{setWorkStep(step,label,action,fn);byId('stepIndex').textContent=label==='係長の確認'?'係長':'職員'}
   if(tab==='board'){
     const open=s.cases.filter(c=>!c.done).sort((a,b)=>Number(b.source==='ガードレール')-Number(a.source==='ガードレール')||(s.order.indexOf(a.id)<0?999:s.order.indexOf(a.id))-(s.order.indexOf(b.id)<0?999:s.order.indexOf(b.id))||b.priority-a.priority)
     const c=open.find(c=>c.id===Number(parts[2]))??open[0]
     const promoted=c&&open.some(r=>r.source!=='ガードレール' && open.indexOf(r)<open.indexOf(c))
-    body.innerHTML=(s.day>1?'<p class="meta">未補修案件を再判定 · v'+s.version+' · '+open.length+'件</p>':'')+'<div class="notice-list">'+open.map((r,i)=>'<a href="#workflow/board/'+r.id+'" '+(r===c?'aria-current="true"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+safe(r.place)+'</strong><span>'+r.priority+'</span></a>').join('')+'</div>'+
-    (c?'<article class="paper"><h3>'+safe(c.place)+'</h3><p class="meta">'+c.damage+' · '+c.source+' · v'+c.version+'</p><p translate="no">'+safe(c.contacts.at(-1)??'')+'</p><label class="field">担当班<select id="wfCrew"><option value="">未配班</option>'+Array.from({length:cities[city].crews},(_,i)=>'<option value="'+(i+1)+'" '+(c.crew===String(i+1)?'selected':'')+'>第'+(i+1)+'班</option>').join('')+'</select></label>'+button('wfRepair','補修結果を記録')+(promoted&&c.source!=='ガードレール'?button('wfOverride','対応順を上書き'):'')+button('wfSuggest','改善を提案')+'</article>':'<p>未補修の案件はありません。</p>')+
+    body.innerHTML=(s.day>1?'<p class="meta">未補修案件を再判定 · v'+s.version+' · '+open.length+'件</p>':'')+'<div class="notice-list">'+open.map((r,i)=>'<a href="#workflow/board/'+r.id+'" '+(r===c?'aria-current="true"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+safe(r.place)+'</strong><span>'+(r.crew?'第'+r.crew+'班':'未配班')+' · '+r.priority+'</span></a>').join('')+'</div>'+
+    (c?'<article class="paper"><h3>'+safe(c.place)+'</h3><p class="meta">'+damageNames[c.damage]+' · '+(c.emergency?'緊急路線':c.traffic>=3?'交通量の多い道路':'一般の道路')+' · 優先度 '+c.priority+'</p><details class="case-log"><summary>この場所への連絡 '+c.contacts.length+'</summary>'+c.contacts.map(x=>'<p>'+safe(x)+'</p>').join('')+'</details><label class="field">担当班<select id="wfCrew"><option value="">未配班</option>'+Array.from({length:cities[city].crews},(_,i)=>'<option value="'+(i+1)+'" '+(c.crew===String(i+1)?'selected':'')+'>第'+(i+1)+'班</option>').join('')+'</select></label>'+button('wfRepair','補修結果を記録')+(promoted&&c.source!=='ガードレール'?button('wfOverride','対応順を上書き'):'')+button('wfSuggest','改善を提案')+'</article>':'<p>未補修の案件はありません。</p>')+
     '<details><summary>補修済み '+s.cases.filter(c=>c.done).length+'</summary>'+s.cases.filter(c=>c.done).map(c=>'<p>'+safe(c.place)+' · v'+c.version+' · <span translate="no">'+safe(c.done )+'</span></p>').join('')+'</details>'
     if(c){
-      select('wfCrew').onchange=()=>{c.crew=select('wfCrew').value;wSave(s);renderPractice()}
+      select('wfCrew').onchange=()=>{c.crew=select('wfCrew').value;wSave(s);render()}
       byId                   ('wfRepair').disabled=!c.crew
-      select('wfCrew').addEventListener('change',()=>{byId                   ('wfRepair').disabled=!c.crew})
       on('wfRepair',()=>form('補修結果を記録','<label class="field">完了した作業<textarea required id="wfResult" rows="2"></textarea></label>','補修完了',()=>{c.done=byId                     ('wfResult').value.trim();wSave(s)}))
       on('wfOverride',()=>form('対応順を上書き','<label class="field">変更理由<textarea required id="wfWhy"></textarea></label>','この日だけ変更',()=>{
         s.order=[c.id,...open.filter(r=>r.id!==c.id).map(r=>r.id)];s.overrides++;const why=byId                     ('wfWhy').value.trim();s.notes.push(c.place+' · '+why)
         if(s.overrides>=2)wDraft(s,'上書きの累積',s.notes.slice(-2).join(' / '));wSave(s)}))
-      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId                     ('wfWhy').value.trim());wSave(s);const draft=s.tickets.find(t=>t.trigger==='職員の提案'&&t.phase==='draft') ;go('workflow/chief/'+draft.id)})
+      on('wfSuggest',()=>{form('改善を提案','<label class="field">理由の要約<textarea required id="wfWhy"></textarea></label>','下書きを保存',()=>{wDraft(s,'職員の提案',c.place+' · '+byId                     ('wfWhy').value.trim());wSave(s);say('係長の通知に下書きを届けました。')})
         if(practice)byId                     ('wfWhy').value=deskText('交通量の多い道のひび割れが、何日も後回しになっています。')
       })
     }
-    next(2,'対応表','係長の確認へ',()=>{if(open.some(c=>c.due<s.day))wDraft(s,'期限超過','補修期限を過ぎた未完了案件があります。');move('chief')});return
+    next(2,'今日の対応','届いた連絡に戻る',()=>move('intake'));return
   }
-  if(s.cases.some(c=>!c.done&&c.due<s.day)&&!s.tickets.some(t=>t.trigger==='期限超過')){wDraft(s,'期限超過','補修期限を過ぎた未完了案件があります。');wSave(s)}
-  const t=s.tickets.find(x=>x.id===Number(parts[2]))??s.tickets[0]
+  if(!parts[2]){
+    showNotices(s);return
+  }
+  const t=s.tickets.find(x=>x.id===Number(parts[2]))
+  if(!t){showNotices(s);return}
   const p=candidates().find(p=>p.id===t?.rule)
   const status={draft:'下書き',issued:'承認待ち',approved:'翌朝から適用',declined:'見送り',failed:'条件未達',applied:'適用済み'}
-  body.innerHTML=(s.tickets.length?'<nav class="wf-nav">'+s.tickets.map(x=>'<a href="#workflow/chief/'+x.id+'" '+(t===x?'aria-current="page"':'')+'>#'+x.id+' · '+status[x.phase]+'</a>').join('')+'</nav>':'')+
-    (t?'<article class="paper"><div class="casetop"><h3>'+t.trigger+'</h3>'+chip(status[t.phase])+'</div><p translate="no">'+safe(t.reason)+'</p>'+
-    (p?'<p class="meta">Mastra · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later']         ).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
-    (t.phase==='issued'?button('wfDecline','見送る'):'')+'</article>':'<p>発行待ちの下書きはありません。</p>')+
-    '<details><summary>デモの時計</summary>'+button('wfMonth','月次実行日へ進む')+'</details>'
+  body.innerHTML='<a class="desk-back" href="#workflow/chief">← 通知一覧</a>'+
+    '<article class="paper"><div class="casetop"><h3>'+proposalLabel(t)+'</h3>'+chip(status[t.phase])+'</div><p>'+(t.trigger==='月次実行'&&t.rule&&candidates().find(q=>q.id===t.rule)?.rule.when.emergencyRoute?'緊急路線のひび割れを早く確認する案です。':safe(t.reason))+'</p>'+
+    (p?'<p class="meta">検証記録 · '+p.id+' · 保存済みreplay</p><div class="wf-changes">'+(['sooner','later']         ).map(k=>'<section><h3>'+(k==='sooner'?'早まる案件':'遅れる案件')+' '+p.gate.shifts[k]+'</h3>'+p.gate.shifts.examples.filter(x=>k==='sooner'?(x.after.day??Infinity)<(x.before.day??Infinity):(x.after.day??Infinity)>(x.before.day??Infinity)).slice(0,2).map(x=>'<p>'+x.damageId+' · '+(x.before.day===null?'期間外':'Day '+x.before.day)+' → '+(x.after.day===null?'期間外':'Day '+x.after.day)+'</p>').join('')+'</section>').join('')+'</div><p class="meta">期待リスク '+p.gate.baselineRisk.toFixed(2)+' → '+p.gate.candidateRisk.toFixed(2)+' · 期限違反 '+p.gate.candidateViolations+'</p>':'')+
+    (t.phase==='issued'?button('wfDecline','見送る'):'')+'</article>'
   function morning(){wMorning(s);move('board')}
-  on('wfMonth',()=>{while((s.day+1)%30!==0)wMorning(s);wMorning(s);move('chief')})
+
   if(t?.phase==='draft')next(3,'係長の確認','発行して検証へ',()=>{wIssue(s,t.trigger,t.reason,t);move('chief/'+t.id)})
   else if(t?.phase==='issued'&&p?.gate.passed){
     on('wfDecline',()=>{t.phase='declined';move('chief/'+t.id)})
@@ -1843,10 +1980,6 @@ function route(){
   const parts=location.hash.slice(1).split('/')
   page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':parts[0]==='day'?'day':'workflow'
   document.body.classList.toggle('owner-mode',page==='owner')
-  byId                    ('resourcesMore').open=['review','changes','objections'].includes(page)&&!location.hash.startsWith('#objections/')
-
-  byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
-  byId                   ('switchRole').href=page==='owner'?'#updates':'#owner'
   byId('restart').hidden=['owner','updates','day','workflow'].includes(page)
   const record=state.cases.find(c=>c.id===Number(parts[1]))
   mobileDetail=page==='intake'&&!!record
@@ -2121,8 +2254,7 @@ function review(){
 }
 function render(){
   clearWorkStep()
-  const count=state.trials.filter(actionable).length
-  byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
+
   if(page==='updates'||page==='owner')renderProduct()
   if(page==='objections')renderObjections()
   if(page==='day')renderDay()
@@ -2140,9 +2272,9 @@ function initCity(){
 }
 select('workDate').innerHTML=[1,2,3,4,5].map(day=>'<option value="'+day+'">12月'+day+'日</option>').join('')
 document.querySelectorAll             ('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon ))
-on('menuButton',()=>{const isOpen=document.querySelector('.shell') .classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen))})
+on('menuButton',()=>{const isOpen=document.querySelector('.shell') .classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen));renderPractice()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&byId('menuButton').getAttribute('aria-expanded')==='true'){closeMenu();byId('menuButton').focus()}})
-byId('sidebar').addEventListener('click',e=>{if((e.target               ).closest('[data-nav]')){closeMenu();byId('main').focus()}})
+byId('sidebar').addEventListener('click',e=>{if((e.target               ).closest('[data-nav],[data-desk]')){closeMenu();byId('main').focus()}})
 byId('messages').onclick=e=>{const b=(e.target               ).closest             ('[data-case]');if(b)go('intake/'+b.dataset.case)}
 byId('queue').onclick=e=>{const b=(e.target               ).closest             ('[data-job]');if(b){job=Number(b.dataset.job);schedule();byId('queue').querySelector             ('[data-job="'+job+'"]')?.focus()}}
 input('search').oninput=()=>{if(mobileDetail&&!matchMedia('(max-width:800px)').matches){history.replaceState(null,'','#intake');mobileDetail=false;crumbs()}inbox()}
