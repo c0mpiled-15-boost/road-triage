@@ -1,0 +1,9 @@
+# video/ はルートのワークスペースから独立させる（Remotion 専用）
+packages: []
+
+# 公開から3日未満のパッケージは入れない（分単位）
+minimumReleaseAge: 4320
+
+# esbuild のバイナリは optional dependency で入るため、postinstall は不要
+allowBuilds:
+  esbuild: false
