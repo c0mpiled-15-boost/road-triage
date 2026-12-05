@@ -25,7 +25,7 @@ const result = (
   riskAfter: 10,
   cutPercent,
 });
-const bytes = { A: 8000, B: 3600, C: 300 };
+const bytes = { A: 8000, B: 3600, C: 300, D: 6000 };
 const runs = (condition: Condition, v1: ReadonlyArray<number>, scratch: ReadonlyArray<number>) => [
   ...v1.map((cut) => result(condition, "v1", cut)),
   ...scratch.map((cut) => result(condition, "scratch", cut)),

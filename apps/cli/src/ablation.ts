@@ -20,9 +20,11 @@ export const CONDITIONS = {
   A: join(DATA_DIR, "analyst.md"),
   B: join(ROOT, "tools", "ablation", "analyst.domain.md"),
   C: join(ROOT, "tools", "ablation", "analyst.minimal.md"),
+  /** A without the fixed-priority heuristics (promote, demote, size, condition rules). */
+  D: join(ROOT, "tools", "ablation", "analyst.scoring-only.md"),
 } as const;
 export type Condition = keyof typeof CONDITIONS;
-const conditionNames = ["A", "B", "C"] as const satisfies ReadonlyArray<Condition>;
+const conditionNames = ["A", "B", "C", "D"] as const satisfies ReadonlyArray<Condition>;
 
 /** One factory round from the first release (rules plus the LLM skill), and from no rules. */
 const tasks = ["v1", "scratch"] as const;
@@ -97,7 +99,10 @@ export function verdict(
   results: ReadonlyArray<Replicate>,
   bytes: Readonly<Record<Condition, number>>,
 ): Verdict {
-  const scores = conditionNames.map((condition): ConditionScore => {
+  const ran = conditionNames.filter((condition) =>
+    results.some((result) => result.condition === condition),
+  );
+  const scores = ran.map((condition): ConditionScore => {
     const mine = results.filter((result) => result.condition === condition);
     const cutsIn = (wanted: Task): Array<number> =>
       mine.flatMap(({ task, cutPercent }) => (task === wanted ? [cutPercent] : []));
@@ -221,6 +226,7 @@ function scorecard(outFile: string): string {
     A: statSync(CONDITIONS.A).size,
     B: statSync(CONDITIONS.B).size,
     C: statSync(CONDITIONS.C).size,
+    D: statSync(CONDITIONS.D).size,
   };
   const { scores, keep } = verdict(results, bytes);
   const lines = scores.map(
@@ -238,12 +244,12 @@ function scorecard(outFile: string): string {
 }
 
 /** Runs every replicate in its own process, PARALLEL at a time, then prints the scorecard. */
-async function runAll(): Promise<void> {
+async function runAll(conditions: ReadonlyArray<Condition>): Promise<void> {
   const dir = join(RUNS_DIR, `ablation-${new Date().toISOString().replaceAll(/[:.]/g, "-")}`);
   mkdirSync(dir, { recursive: true });
   const outFile = join(dir, "results.jsonl");
   const jobs = Array.from({ length: REPLICATES }, (_, index) => index + 1).flatMap((replicate) =>
-    tasks.flatMap((task) => conditionNames.map((condition) => ({ condition, task, replicate }))),
+    tasks.flatMap((task) => conditions.map((condition) => ({ condition, task, replicate }))),
   );
   process.stdout.write(`ablation ${dir}: ${jobs.length} replicates\n`);
   const worker = async (): Promise<void> => {
@@ -263,7 +269,7 @@ async function runAll(): Promise<void> {
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   if (command === "all") {
-    await runAll();
+    await runAll(args.length === 0 ? ["A", "B", "C"] : z.array(z.enum(conditionNames)).parse(args));
   } else if (command === "one") {
     const [condition, task, replicate, outFile] = args;
     await runReplicate(
@@ -276,7 +282,7 @@ if (import.meta.main) {
     process.stdout.write(`${scorecard(z.string().parse(args[0]))}\n`);
   } else {
     process.stdout.write(
-      "usage: node apps/cli/src/ablation.ts all | score <runs/ablation-*/results.jsonl>\n",
+      "usage: node apps/cli/src/ablation.ts all [A B C D] | score <runs/ablation-*/results.jsonl>\n",
     );
   }
 }
