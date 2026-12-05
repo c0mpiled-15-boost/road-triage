@@ -1,3 +1,4 @@
+import { situationKey, situationOf } from "@road-triage/domain";
 import type { Rule } from "@road-triage/domain";
 import type { EpisodeConfig, Release } from "@road-triage/factory";
 import { expect, test } from "vite-plus/test";
@@ -46,6 +47,7 @@ test("judges the day with the newest release and compares it with the one before
     releases: [releaseOf(1, []), releaseOf(2, [potholesFirst])],
     references: [],
     judgement,
+    judged: new Map(),
   });
   expect(view.release).toMatchObject({ version: 2, ruleCount: 1 });
   expect(view.baseline.version).toBe(1);
@@ -58,12 +60,47 @@ test("judges the day with the newest release and compares it with the one before
 });
 
 test("before any release, every case the guardrail skips gets the fixed judgement", async () => {
-  const view = await buildDesk({ episode, releases: [], references: [], judgement });
+  const view = await buildDesk({
+    episode,
+    releases: [],
+    references: [],
+    judgement,
+    judged: new Map(),
+  });
   expect(view.release).toBeNull();
+  expect(view.skillCached).toBe(false);
   expect(view.baseline.version).toBeNull();
   const others = view.today.cases.filter((c) => c.decision.origin !== "guardrail");
   expect(others.length).toBeGreaterThan(0);
   expect(others.every((c) => c.decision.priority === 50 && c.decision.deadlineHours === 168)).toBe(
+    true,
+  );
+});
+
+test("cases no rule covers get the factory's cached LLM answer for their situation", async () => {
+  const empty = await buildDesk({
+    episode,
+    releases: [],
+    references: [],
+    judgement,
+    judged: new Map(),
+  });
+  const first = empty.today.cases.find((c) => c.decision.origin === "llm");
+  expect(first).toBeDefined();
+  const key = situationKey(situationOf(first!.facts));
+  const view = await buildDesk({
+    episode,
+    releases: [],
+    references: [],
+    judgement,
+    judged: new Map([[key, { priority: 77, deadlineHours: 36 }]]),
+  });
+  expect(view.skillCached).toBe(true);
+  const same = view.today.cases.filter(
+    (c) => c.decision.origin === "llm" && situationKey(situationOf(c.facts)) === key,
+  );
+  expect(same.length).toBeGreaterThan(0);
+  expect(same.every((c) => c.decision.priority === 77 && c.decision.deadlineHours === 36)).toBe(
     true,
   );
 });

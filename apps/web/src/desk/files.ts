@@ -3,8 +3,11 @@ import { join } from "node:path";
 import {
   DATA_DIR,
   FALLBACK,
+  RUNS_DIR,
+  cachedJudgements,
   episodesOf,
   loadConfig,
+  loadPrompt,
   loadReferenceImages,
   loadReleases,
 } from "@road-triage/cli";
@@ -51,5 +54,10 @@ export function deskInput(): DeskInput {
     releases: loadReleases(),
     references: loadReferencePhotos(),
     judgement: { priority: FALLBACK.priority, deadlineHours: FALLBACK.deadlineHours },
+    judged: cachedJudgements({
+      model: config.models.skill,
+      instructions: loadPrompt("skill"),
+      cacheDir: join(RUNS_DIR, "cache"),
+    }),
   };
 }

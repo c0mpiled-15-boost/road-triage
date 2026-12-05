@@ -1,3 +1,4 @@
+import { situationKey, situationOf } from "@road-triage/domain";
 import type { DeskDay, ReferencePhoto, Rule, RuleWhen } from "@road-triage/domain";
 import { DESK_DAY, deskDay, traceDay } from "@road-triage/factory";
 import type { EpisodeConfig, Release } from "@road-triage/factory";
@@ -26,7 +27,7 @@ export interface AddedRule {
   readonly deadlineHours: number;
 }
 
-/** What the LLM skill is replaced with while the desk has no LLM connection. */
+/** What the LLM skill answers for a situation the factory's skill cache has not judged. */
 export interface Judgement {
   readonly priority: number;
   readonly deadlineHours: number;
@@ -42,6 +43,8 @@ export interface DeskView {
   readonly baseline: { readonly version: number | null; readonly day: DeskDay };
   readonly references: ReadonlyArray<ReferencePhoto>;
   readonly judgement: Judgement;
+  /** True when cases no rule covers get the factory's cached LLM judgements, not the fixed one. */
+  readonly skillCached: boolean;
 }
 
 export interface DeskInput {
@@ -49,6 +52,8 @@ export interface DeskInput {
   readonly releases: ReadonlyArray<Release>;
   readonly references: ReadonlyArray<ReferencePhoto>;
   readonly judgement: Judgement;
+  /** The factory's LLM skill answers by situation key (empty before any factory run). */
+  readonly judged: ReadonlyMap<string, Judgement>;
 }
 
 export function summarizeRelease({ rules, ...release }: Release): ReleaseSummary {
@@ -61,16 +66,23 @@ export function summarizeRelease({ rules, ...release }: Release): ReleaseSummary
   };
 }
 
-/** Cases no rule covers get the same fixed judgement, the CLI's fallback when the LLM fails. */
-function fixedSkill(judgement: Judgement): SkillPort {
+/**
+ * Cases no rule covers get what the factory's LLM skill answered for their situation, so the desk
+ * shows the judgements the factory measured; the fixed judgement covers situations not yet asked.
+ */
+function cachedSkill(judged: ReadonlyMap<string, Judgement>, judgement: Judgement): SkillPort {
   return {
     judge: async (cases) =>
-      cases.map(({ caseId }) => ({ caseId, ...judgement, origin: "llm", ruleId: undefined })),
+      cases.map((facts) => {
+        const { priority, deadlineHours } =
+          judged.get(situationKey(situationOf(facts))) ?? judgement;
+        return { caseId: facts.caseId, priority, deadlineHours, origin: "llm", ruleId: undefined };
+      }),
   };
 }
 
 export async function buildDesk(input: DeskInput): Promise<DeskView> {
-  const skill = fixedSkill(input.judgement);
+  const skill = cachedSkill(input.judged, input.judgement);
   const latest = input.releases.at(-1);
   const previous = input.releases.at(-2);
   const dayUnder = async (rules: ReadonlyArray<Rule>) =>
@@ -85,5 +97,6 @@ export async function buildDesk(input: DeskInput): Promise<DeskView> {
     },
     references: input.references,
     judgement: input.judgement,
+    skillCached: input.judged.size > 0,
   };
 }

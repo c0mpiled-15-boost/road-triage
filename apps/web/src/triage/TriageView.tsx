@@ -24,7 +24,9 @@ function decidedBy(view: DeskView, c: DeskCase): string {
   const { decision } = c;
   if (decision.origin === "llm") {
     const { priority, deadlineHours } = view.judgement;
-    return `LLM 未接続のため既定値（優先度${priority}・${deadlineHours} h）`;
+    return view.skillCached
+      ? "LLM の判定（ファクトリーの再現と同じ答え）"
+      : `LLM 未接続のため既定値（優先度${priority}・${deadlineHours} h）`;
   }
   if (decision.origin === "rule" && view.release !== null) {
     return `${sourceOf(decision)} · 第${view.release.version}版`;
@@ -220,11 +222,17 @@ export function ReleasesView({
 }
 
 /** Which rules judged the day, shown beside a page title. */
+/** Today's date at the desk (Asia/Tokyo), as YYYY-MM-DD like a release's effectiveFrom. */
+const deskDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
+
 export function releaseLine(view: DeskView): string {
   const { release } = view;
+  // The desk previews a release the day it is approved; crews switch the next morning.
+  const preview =
+    release !== null && release.effectiveFrom > deskDate.format(new Date()) ? "・先に表示中" : "";
   const rules =
     release === null
       ? "ルールの版なし"
-      : `第${release.version}版（${release.effectiveFrom} から適用）`;
+      : `第${release.version}版（${release.effectiveFrom} から適用${preview}）`;
   return `${rules} · シミュレーション · Day ${view.today.day + 1} / Seed ${view.seed}`;
 }

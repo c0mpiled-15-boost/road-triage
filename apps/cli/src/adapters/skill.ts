@@ -94,6 +94,33 @@ function toJudgement(
   };
 }
 
+interface SkillSettings {
+  readonly model: string;
+  readonly instructions: string;
+  readonly cacheDir: string;
+}
+
+/** One cache file per model and instructions, so a changed skill never reuses stale answers. */
+function cacheFileOf({ model, instructions, cacheDir }: SkillSettings): string {
+  const version = createHash("sha256")
+    .update(VERSION + model + instructions)
+    .digest("hex")
+    .slice(0, 16);
+  return join(cacheDir, `skill-${version}.json`);
+}
+
+/**
+ * What a skill with these settings has already answered, by situation key, without asking the
+ * model: the desk judges with the same answers the factory replayed. Empty before any run.
+ */
+export function cachedJudgements(settings: SkillSettings): ReadonlyMap<string, Judgement> {
+  const file = cacheFileOf(settings);
+  const stored = existsSync(file)
+    ? z.record(z.string(), JudgementSchema).parse(JSON.parse(readFileSync(file, "utf8")))
+    : {};
+  return new Map(Object.entries(stored));
+}
+
 /**
  * The LLM skill judges a situation (class × route × school × traffic × confidence band), not a case,
  * through the Decisions API: one score question per situation, all in a single request.
@@ -113,17 +140,8 @@ export class LlmSkill implements SkillPort {
     this.llm = options.llm;
     this.model = options.model;
     this.instructions = options.instructions;
-    const version = createHash("sha256")
-      .update(VERSION + options.model + options.instructions)
-      .digest("hex")
-      .slice(0, 16);
-    this.cacheFile = join(options.cacheDir, `skill-${version}.json`);
-    const stored = existsSync(this.cacheFile)
-      ? z
-          .record(z.string(), JudgementSchema)
-          .parse(JSON.parse(readFileSync(this.cacheFile, "utf8")))
-      : {};
-    this.judged = new Map(Object.entries(stored));
+    this.cacheFile = cacheFileOf(options);
+    this.judged = new Map(cachedJudgements(options));
   }
 
   /** Judges every situation up front instead of one call per newly seen situation. */

@@ -1,7 +1,7 @@
 /** What apps/agent and apps/web reuse: the OpenAI adapters, the rule and release store, config. */
 export { LlmAnalyst } from "./adapters/analyst.ts";
 export { Llm } from "./adapters/llm.ts";
-export { FALLBACK, LlmSkill } from "./adapters/skill.ts";
+export { FALLBACK, LlmSkill, cachedJudgements } from "./adapters/skill.ts";
 export {
   GateResultSchema,
   RuleSchema,
