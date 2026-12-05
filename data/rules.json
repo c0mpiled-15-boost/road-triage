@@ -1,55 +1,161 @@
 [
   {
-    "id": "R004",
+    "id": "R001",
+    "when": {
+      "damageClass": "D20",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "maxConfidence": 0.5
+    },
+    "then": {
+      "priority": 5,
+      "deadlineHours": 720
+    },
+    "origin": "loop",
+    "rationale": "The traffic-2 and traffic-3 groups recorded 4 wasted trips and no repairs across 35 low-confidence cases. Priority 5 is below both group means (8 and 27) and well below the 30–39 crew cutoff. Replay this demotion first to see whether crews can avoid those trips without increasing risk.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R003",
     "when": {
       "damageClass": "D10",
       "emergencyRoute": false,
       "nearSchool": false,
-      "minTrafficClass": 2,
-      "minConfidence": 0.8
+      "minTrafficClass": 3,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
     },
     "then": {
-      "priority": 35,
-      "deadlineHours": 120
+      "priority": 42,
+      "deadlineHours": 96
     },
     "origin": "loop",
-    "rationale": "All 46 high-confidence transverse-crack cases on traffic classes 2–3 remained open, with 1,865 combined pain and mean priorities of 24 and 26. Priority 35 moves qualifying cases above the 20–29 band, where only 13% were repaired, but leaves heavier-traffic potholes ahead. The 0.80 threshold is a proposed test threshold, not a reported confidence-band boundary.",
+    "rationale": "Of 28 mid-confidence transverse-crack cases on the heaviest-traffic roads, 23 stayed open, 5 were repaired, and no wasted trips were recorded. Mean age was 10.43 days and mean priority was 28. Priority 42 moves this targeted group one band above the 30–39 cutoff without also promoting the larger traffic-1 and traffic-2 queues.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R004",
+    "when": {
+      "damageClass": "D10",
+      "emergencyRoute": true,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
+    },
+    "then": {
+      "priority": 41,
+      "deadlineHours": 96
+    },
+    "origin": "loop",
+    "rationale": "All 11 listed traffic-2 cases remained open, with a mean age of 17 days and mean priority of 25. Priority 41 moves them above the crew cutoff while keeping them behind the separately promoted heaviest-traffic group. The condition also matches traffic class 3, whose case count is not shown; check the full cohort size in replay. The fixed D40 emergency-route rule is unaffected.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R005",
+    "when": {
+      "damageClass": "D40",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "maxConfidence": 0.5
+    },
+    "then": {
+      "priority": 10,
+      "deadlineHours": 720
+    },
+    "origin": "loop",
+    "rationale": "The 27 low-confidence pothole cases on traffic classes 2 and 3 produced one wasted trip and no repairs. Priority 10 is below both cohort means (14 and 27) and the 30–39 crew cutoff. Replay this first to test whether it saves crew time without increasing risk from genuine potholes. The 26 traffic-class-1 cases and all emergency routes are excluded.",
     "approvedBy": "auto"
   },
   {
     "id": "R006",
     "when": {
-      "damageClass": "D10",
+      "damageClass": "D40",
       "emergencyRoute": false,
-      "nearSchool": false,
-      "minTrafficClass": 2,
-      "minConfidence": 0.65,
-      "maxConfidence": 0.79
+      "nearSchool": true,
+      "minTrafficClass": 1,
+      "maxConfidence": 0.5
     },
     "then": {
-      "priority": 33,
-      "deadlineHours": 120
+      "priority": 20,
+      "deadlineHours": 720
     },
     "origin": "loop",
-    "rationale": "The mid-confidence traffic-class 2–3 groups had 40 of 51 cases still open, with mean priorities of 21.82 and 26.50 and no recorded false positives. Priority 33 moves qualifying cases from the 20–29 band, where 13% were repaired, into the 30–39 band, where 82% were repaired, while keeping them below R004's priority 35. The proposed score window is a replay test, not a reported band boundary.",
+    "rationale": "The listed traffic-class-1 and -2 school-area groups had 18 low-confidence cases, two wasted trips, and no repairs. Priority 20 is below both group means (24 and 29) and the crew cutoff, but keeps these cases ahead of the proposed non-school demotion. The rule also matches traffic class 3, which is not shown; verify its case count and check school-area risk in replay before adoption.",
     "approvedBy": "auto"
   },
   {
-    "id": "R016",
+    "id": "R007",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": true,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
+    },
+    "then": {
+      "priority": 40,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "On traffic-class-2 and -3 emergency routes, 19 of 23 mid-confidence longitudinal-crack cases stayed open, three were repaired, and one trip was wasted. Mean priorities were 24 and 27, and mean waits were 8.94 and 12.83 days. Priority 40 moves this limited cohort above the 30–39 cutoff while keeping it behind the adopted priority-41 and priority-42 crack rules. The rule leaves out the 19 traffic-class-1 cases and does not affect the fixed emergency-route pothole rule.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R009",
     "when": {
       "damageClass": "D00",
       "emergencyRoute": false,
       "nearSchool": false,
-      "minTrafficClass": 2,
-      "minConfidence": 0.65,
-      "maxConfidence": 0.79
+      "minTrafficClass": 3,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
     },
     "then": {
-      "priority": 32,
+      "priority": 40,
       "deadlineHours": 144
     },
     "origin": "loop",
-    "rationale": "On traffic class 2, 26 of 31 mid-confidence longitudinal cracks remained open, with 546.84 pain, a mean priority of 23.39, and no recorded false positives. Priority 32 moves qualifying cases into the band where 75% were repaired, versus 9% at 20–29, while keeping them below both adopted transverse-crack rules. The score window is a replay hypothesis, not a reported band boundary; check which cases it actually matches, including on traffic class 3, before adoption.",
+    "rationale": "Of 33 mid-confidence longitudinal-crack cases on traffic-class-3 roads, 30 stayed open, three were repaired, and no trips were wasted. Mean wait was 12.48 days at a mean priority of 27. Priority 40 moves this small, heavy-traffic cohort above the 30–39 cutoff. Its 144-hour deadline keeps it behind the existing priority-40 emergency-route crack rule when both compete.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R010",
+    "when": {
+      "damageClass": "D10",
+      "emergencyRoute": false,
+      "nearSchool": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
+    },
+    "then": {
+      "priority": 41,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "Of 59 mid-confidence transverse-crack cases on traffic-class-2 roads, 50 stayed open and nine were repaired, with no wasted trips. Mean wait was 12.86 days at a mean priority of 24. Priority 41 moves the cohort above the 30–39 cutoff; traffic-class-3 cases still go to R003 because it has the same number of conditions and priority 42. Replay this larger promotion last and check which repairs it displaces, especially if the preceding promotion passes.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R012",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": false,
+      "nearSchool": true,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5,
+      "maxConfidence": 0.8
+    },
+    "then": {
+      "priority": 50,
+      "deadlineHours": 120
+    },
+    "origin": "loop",
+    "rationale": "Near schools on traffic-class-2 roads, 11 of 12 mid-confidence longitudinal-crack cases stayed open, one was repaired, and no wasted trips were recorded. Mean age was 10.5 days at a mean priority of 34. Priority 50 moves these cases above the 40–49 cutoff band, whose repair share was 97%, without also promoting the 25 listed traffic-class-1 school cases. The rule includes traffic class 3; verify its count and check whether the promotion still reduces risk after any earlier rule adopted in this replay.",
     "approvedBy": "auto"
   }
 ]

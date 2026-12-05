@@ -8,8 +8,9 @@ triage rules. Rules are data: `when` conditions → `then` priority and deadline
 1. Duplicate detections of the same spot are merged into one case.
 2. Guardrail (fixed, not yours to change): potholes (D40) on emergency routes get priority 100 and a
    24-hour deadline.
-3. Compiled rules: the most specific matching rule wins (most `when` keys), ties go to higher
-   priority. A rule decides the case without asking the LLM.
+3. Compiled rules: the most specific matching rule wins (most non-null `when` conditions; `false`
+   counts as a condition), ties go to higher priority. A rule decides the case without asking the
+   LLM.
 4. Everything else is judged by a cheap LLM skill.
 5. Crews are limited. Each day the planner repairs the highest priority cases first, then the
    earliest deadline, until crew capacity runs out. A trip to a false positive (no real damage) costs
@@ -43,18 +44,21 @@ positive.
 ## Choosing a priority that changes outcomes
 
 The **cut-off** is the lowest band in `priorityBands` whose `repairedShare` is at least 0.5. Crews
-reach cases at or above it and rarely reach cases below it. A rule changes outcomes only by moving
-cases across it:
+reach cases at or above it and rarely reach cases below it. A rule changes outcomes by moving
+individual cases across it. A group's `meanPriority` is an average, so a group below the cut-off on
+average can still have cases above it; `falsePositives` > 0 or `repaired` > 0 shows crews reached
+some of them.
 
-- **Promote**: the groups it matches have `meanPriority` below the cut-off and are real, harmful
-  and waiting (`stillOpen`, long `meanAgeDays`, few `falsePositives`). Set the priority at or above
-  the cut-off band; a band above it is safer, since cases just at the cut-off still compete.
-- **Demote**: the groups it matches are low-harm or likely false (`low` confidence,
-  `falsePositives` > 0). Set the priority at or below the lowest `meanPriority` of every group it
-  matches, so it never raises any of them. A demotion helps even when a group's mean is already
-  below the cut-off: `falsePositives` > 0 means crews still reached some of its cases.
-- Crew capacity is fixed, so every promotion pushes other cases below the cut-off. Promote groups
-  that are clearly worse than what sits just above the cut-off, and prefer demotions to free crews.
+- **Promote** groups that are real, harmful and waiting: `meanPriority` below the cut-off,
+  `stillOpen` / `cases` high, long `meanAgeDays`, few `falsePositives`. Set the priority in the band
+  above the cut-off band, since cases at the cut-off still compete.
+- **Demote** groups that are likely false: `low` confidence, or `falsePositives` a large share of
+  the cases crews reached. Set the priority at or below the lowest `meanPriority` of every group the
+  rule matches, so it lowers the cases crews still reach and raises none.
+- **Size**: crews repair about Σ(`cases` × `repairedShare`) cases a month, summed over
+  `priorityBands`. Every promoted case pushes another one below the cut-off, so keep the cases you
+  promote well below what your demotions and the bands under the cut-off free up, and pair large
+  promotions with a demotion.
 
 Rule conditions:
 
@@ -62,11 +66,15 @@ Rule conditions:
   Never raise a group restricted to `low` confidence.
 - Leave conditions null when they should not restrict the rule. A broader rule covers more cases
   (and cuts LLM calls), but must not promote harmless ones.
+- `deadlineHours` only orders cases that share a priority; it does not affect acceptance. Use 72 to
+  168 for promotions and 720 for demotions unless you have a reason.
 
 ## Acceptance
 
-Every proposal is replayed on the same simulated months with and without it. It is adopted only if
-`riskExpected` goes down by at least 0.5% and the guardrail is never violated, and then a person
+Proposals are replayed one at a time, in the order you list them, on the same simulated months.
+Each is compared with the rules adopted so far, including your earlier proposals that passed, so
+list a demotion before the promotions that rely on the crews it frees. A proposal is adopted only
+if `riskExpected` goes down by at least 0.5% and the guardrail is never violated, and then a person
 approves it. Nudging a priority by a few points rarely clears that bar; propose changes large
-enough to reorder which cases crews reach first. Write a
-`rationale` a city engineer can check: cite the numbers from the situation table that motivated it.
+enough to reorder which cases crews reach first. Write a `rationale` a city engineer can check:
+cite the numbers from the input that motivated it.

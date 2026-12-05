@@ -40,8 +40,9 @@ Each run writes `runs/<run-id>/`:
 - `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
 
 A sample run (4 rounds, `--auto-approve --fresh`) is in `docs/sample-run/`. On its held-out seeds,
-expected risk went from 13.10 to 12.82 and the share of cases decided by rules from 2.3% to 10.1%,
-with zero guardrail violations, for about $0.08 of API calls. That is one run on the simulator, not
+expected risk fell every round, from 13.10 to 11.53 (−12%), and the share of cases decided by rules
+rose from 2.3% to 23.0%, with zero guardrail violations, for about $0.08 of API calls. That is one run
+on the simulator, not
 a measured result.
 
 `data/rules.json` holds the rules in force. Every model call is logged to `runs/llm.jsonl` and
