@@ -1,12 +1,13 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { Inquiry } from "../inbox/inquiry.ts";
-import { addCall, getInbox } from "../inbox/server.ts";
-import { Icon } from "../shell/Icon.tsx";
-import type { IconName } from "../shell/Icon.tsx";
+import { InquiryPhoto } from "../../inbox/InquiryPhoto.tsx";
+import type { Inquiry } from "../../inbox/inquiry.ts";
+import { addCall, getInbox } from "../../inbox/server.ts";
+import { Icon } from "../../shell/Icon.tsx";
+import type { IconName } from "../../shell/Icon.tsx";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_desk/")({
   validateSearch: (search): { record?: true } => (search.record === true ? { record: true } : {}),
   loader: () => getInbox(),
   component: Inbox,
@@ -18,12 +19,18 @@ const channelIcon = {
   巡回: "location",
 } as const satisfies Record<Inquiry["channel"], IconName>;
 
-function Row({ inquiry }: { inquiry: Inquiry }) {
+type InboxItem = Awaited<ReturnType<typeof getInbox>>["inquiries"][number];
+
+function Row({ inquiry }: { inquiry: InboxItem }) {
   return (
     <Link className="inquiry-row" to="/inquiries/$id" params={{ id: String(inquiry.id) }}>
-      <span className="channel-icon">
-        <Icon name={channelIcon[inquiry.channel]} />
-      </span>
+      {inquiry.hasPhoto ? (
+        <InquiryPhoto id={inquiry.id} thumbnail />
+      ) : (
+        <span className="channel-icon">
+          <Icon name={channelIcon[inquiry.channel]} />
+        </span>
+      )}
       <span>
         <small>
           {inquiry.channel} · {inquiry.sender}
@@ -39,8 +46,14 @@ function Row({ inquiry }: { inquiry: Inquiry }) {
 
 function CallForm({ onDone }: { onDone: () => void }) {
   const router = useRouter();
+  const placeInput = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    placeInput.current?.focus();
+  }, []);
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -66,7 +79,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
     <form className="call-form" onSubmit={(event) => void submit(event)}>
       <label className="field">
         場所・目印
-        <input name="place" required maxLength={80} />
+        <input ref={placeInput} name="place" required maxLength={80} />
       </label>
       <label className="field">
         受け取った内容
@@ -90,6 +103,16 @@ function Inbox() {
   const { record } = Route.useSearch();
   const navigate = Route.useNavigate();
   const recording = record === true;
+  const recordButton = useRef<HTMLButtonElement>(null);
+  const wasRecording = useRef(recording);
+
+  useEffect(() => {
+    if (wasRecording.current && !recording) {
+      recordButton.current?.focus();
+    }
+    wasRecording.current = recording;
+  }, [recording]);
+
   // Closing replaces the history entry, so Back does not reopen an empty form.
   const setRecording = (open: boolean) =>
     void navigate(open ? { search: { record: true } } : { search: {}, replace: true });
@@ -103,7 +126,7 @@ function Inbox() {
           <span>受付待ち {pending.length}</span>
         </div>
         {recording ? null : (
-          <button type="button" onClick={() => setRecording(true)}>
+          <button ref={recordButton} type="button" onClick={() => setRecording(true)}>
             電話を記録
           </button>
         )}

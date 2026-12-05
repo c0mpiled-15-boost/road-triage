@@ -31,6 +31,7 @@ const paths = {
       <path d="M9.5 4.5v15" />
     </>
   ),
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   bell: <path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4" />,
   phone: <path d="m6 3 3 4-2 3c2 3 4 5 7 7l3-2 4 3c-1 3-3 4-6 3C8 18 3 12 2.5 6z" />,
   location: (

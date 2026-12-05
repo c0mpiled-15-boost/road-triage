@@ -15,6 +15,7 @@ export {
 export { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 export type { Config } from "./config.ts";
 export { describeRelease, describeRule, describeShifts } from "./format.ts";
-export { DATA_DIR, RUNS_DIR } from "./paths.ts";
+export { DATA_DIR, ROOT, RUNS_DIR } from "./paths.ts";
 export { REPORTS_FILE, TRIAGE_FILE, loadTriage, saveReports } from "./adapters/desk.ts";
 export type { DeskReport, DeskTriage } from "./adapters/desk.ts";
+export { loadRoads } from "./adapters/desk.ts";

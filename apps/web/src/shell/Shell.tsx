@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CityEmblem } from "./CityEmblem.tsx";
 import type { Inquiry } from "../inbox/inquiry.ts";
@@ -36,11 +36,47 @@ export interface ShellData {
 
 export function Shell({ data, children }: { data: ShellData; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const button = menuButton.current;
+      if (event.key === "Escape" && button !== null && button.getClientRects().length > 0) {
+        setMenuOpen(false);
+        button.focus();
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  function closeMobileMenu() {
+    if (menuOpen) {
+      setMenuOpen(false);
+      if (menuButton.current?.getClientRects().length) {
+        main.current?.focus({ preventScroll: true });
+      }
+    }
+  }
+
   return (
     <div className={collapsed ? "shell collapsed" : "shell"}>
+      <a className="skip-link" href="#main" onClick={closeMobileMenu}>
+        本文へ移動
+      </a>
       <aside id="sidebar">
         <div className="side-head">
-          <Link to="/" className="city" aria-label={`${CITY.name} ${CITY.department}`}>
+          <Link
+            to="/"
+            className="city"
+            aria-label={`${CITY.name} ${CITY.department}`}
+            onClick={closeMobileMenu}
+          >
             <CityEmblem size={30} />
             <span className="city-name">
               <b>{CITY.name}</b>
@@ -57,52 +93,73 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
           >
             <Icon name="sidebar" />
           </button>
+          <button
+            ref={menuButton}
+            type="button"
+            className="side-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="sidebar-panel"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <Icon name="menu" />
+            メニュー
+          </button>
         </div>
-        <nav aria-label="業務メニュー" className="menu">
-          <Link to="/" search={{ record: true }} className="menu-action" title="電話を記録">
-            <Icon name="compose" />
-            <span className="label">電話を記録</span>
-          </Link>
-          {menu.map((item) => (
+        <div id="sidebar-panel" className="side-panel" data-open={menuOpen}>
+          <nav aria-label="業務メニュー" className="menu">
             <Link
-              key={item.to}
-              to={item.to}
-              title={item.label}
-              activeOptions={{ exact: true, includeSearch: false }}
-              activeProps={{ "aria-current": "page" }}
+              to="/"
+              search={{ record: true }}
+              className="menu-action"
+              title="電話を記録"
+              onClick={closeMobileMenu}
             >
-              <Icon name={item.icon} />
-              <span className="label">{item.label}</span>
-              {item.count === undefined || data[item.count] === 0 ? null : (
-                <small className="badge">{data[item.count]}</small>
-              )}
+              <Icon name="compose" />
+              <span className="label">電話を記録</span>
             </Link>
-          ))}
-        </nav>
-        {data.recent.length === 0 ? null : (
-          <nav aria-label="最近の連絡" className="history">
-            <h2>最近の連絡</h2>
-            {data.recent.map((item) => (
+            {menu.map((item) => (
               <Link
-                key={item.id}
-                to="/inquiries/$id"
-                params={{ id: String(item.id) }}
+                key={item.to}
+                to={item.to}
+                title={item.label}
+                activeOptions={{ exact: true, includeSearch: false }}
                 activeProps={{ "aria-current": "page" }}
+                onClick={closeMobileMenu}
               >
-                <span className="label">{item.place}</span>
-                <time>{item.receivedAt}</time>
+                <Icon name={item.icon} />
+                <span className="label">{item.label}</span>
+                {item.count === undefined || data[item.count] === 0 ? null : (
+                  <small className="badge">{data[item.count]}</small>
+                )}
               </Link>
             ))}
           </nav>
-        )}
-        <div className="side-foot">
-          <span className="avatar" aria-hidden="true">
-            道
-          </span>
-          <span className="label">
-            <b>道路維持課 職員</b>
-            <small>{CITY.office}</small>
-          </span>
+          {data.recent.length === 0 ? null : (
+            <nav aria-label="最近の連絡" className="history">
+              <h2>最近の連絡</h2>
+              {data.recent.map((item) => (
+                <Link
+                  key={item.id}
+                  to="/inquiries/$id"
+                  params={{ id: String(item.id) }}
+                  activeProps={{ "aria-current": "page" }}
+                  onClick={closeMobileMenu}
+                >
+                  <span className="label">{item.place}</span>
+                  <time>{item.receivedAt}</time>
+                </Link>
+              ))}
+            </nav>
+          )}
+          <div className="side-foot">
+            <span className="avatar" aria-hidden="true">
+              道
+            </span>
+            <span className="label">
+              <b>道路維持課 職員</b>
+              <small>{CITY.office}</small>
+            </span>
+          </div>
         </div>
       </aside>
       <div className="workspace">
@@ -116,7 +173,9 @@ export function Shell({ data, children }: { data: ShellData; children: ReactNode
             {data.today}
           </span>
         </div>
-        <main id="main">{children}</main>
+        <main id="main" ref={main} tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ const patrol = {
   kind: "new",
   caseId: null,
   sample: true,
-} satisfies Omit<Inquiry, "referenceFile">;
+} satisfies Omit<Inquiry, "referenceFile" | "photo">;
 
 const potholePhoto: ReferencePhoto = {
   file: "pothole.jpg",
@@ -27,13 +27,21 @@ const potholePhoto: ReferencePhoto = {
 const secondPhoto = { ...potholePhoto, file: "second-pothole.jpg" };
 
 test("reads old inbox rows and rows with intake still pending", () => {
-  expect(InquirySchema.parse(patrol)).toEqual({ ...patrol, referenceFile: null });
+  expect(InquirySchema.parse(patrol)).toEqual({ ...patrol, referenceFile: null, photo: null });
   const recordedCall = { ...patrol, channel: "電話", sample: false, damage: null, kind: null };
-  expect(InquirySchema.parse(recordedCall)).toEqual({ ...recordedCall, referenceFile: null });
+  expect(InquirySchema.parse(recordedCall)).toEqual({
+    ...recordedCall,
+    referenceFile: null,
+    photo: null,
+  });
 });
 
 test("a reference file selects that photo even when another has the same damage class", () => {
-  const matches = referencePhotoMatcher({ ...patrol, referenceFile: secondPhoto.file });
+  const matches = referencePhotoMatcher({
+    ...patrol,
+    referenceFile: secondPhoto.file,
+    photo: null,
+  });
   expect([potholePhoto, secondPhoto].filter((photo) => matches?.(photo))).toEqual([secondPhoto]);
 });
 
@@ -44,4 +52,9 @@ test("only patrol samples without a reference file fall back to damage class", (
   expect(matches?.({ ...potholePhoto, damageClass: "D00" })).toBe(false);
   expect(referencePhotoMatcher({ ...inquiry, sample: false })).toBeNull();
   expect(referencePhotoMatcher({ ...inquiry, channel: "電話" })).toBeNull();
+});
+
+test("stores a known upload extension and rejects filesystem paths", () => {
+  expect(InquirySchema.parse({ ...patrol, photo: "png" }).photo).toBe("png");
+  expect(InquirySchema.safeParse({ ...patrol, photo: "/up/9.jpg" }).success).toBe(false);
 });

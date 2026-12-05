@@ -9,123 +9,204 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DispatchRouteImport } from './routes/dispatch'
-import { Route as ReleasesRouteImport } from './routes/releases'
-import { Route as ReviewRouteImport } from './routes/review'
-import { Route as InquiriesIdRouteImport } from './routes/inquiries/$id'
+import { Route as DeskRouteImport } from './routes/_desk'
+import { Route as ReportRouteImport } from './routes/report'
+import { Route as DeskIndexRouteImport } from './routes/_desk/index'
+import { Route as DeskDispatchRouteImport } from './routes/_desk/dispatch'
+import { Route as DeskReleasesRouteImport } from './routes/_desk/releases'
+import { Route as DeskReviewRouteImport } from './routes/_desk/review'
+import { Route as DeskInquiriesIdRouteImport } from './routes/_desk/inquiries/$id'
+import { Route as ApiInquiryPhotosIdRouteImport } from './routes/api/inquiry-photos/$id'
 
-const IndexRoute = IndexRouteImport.update({
+const DeskRoute = DeskRouteImport.update({
+  id: '/_desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeskIndexRoute = DeskIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => DeskRoute,
 } as any)
-const DispatchRoute = DispatchRouteImport.update({
+const DeskDispatchRoute = DeskDispatchRouteImport.update({
   id: '/dispatch',
   path: '/dispatch',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => DeskRoute,
 } as any)
-const ReleasesRoute = ReleasesRouteImport.update({
+const DeskReleasesRoute = DeskReleasesRouteImport.update({
   id: '/releases',
   path: '/releases',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => DeskRoute,
 } as any)
-const ReviewRoute = ReviewRouteImport.update({
+const DeskReviewRoute = DeskReviewRouteImport.update({
   id: '/review',
   path: '/review',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => DeskRoute,
 } as any)
-const InquiriesIdRoute = InquiriesIdRouteImport.update({
+const DeskInquiriesIdRoute = DeskInquiriesIdRouteImport.update({
   id: '/inquiries/$id',
   path: '/inquiries/$id',
+  getParentRoute: () => DeskRoute,
+} as any)
+const ApiInquiryPhotosIdRoute = ApiInquiryPhotosIdRouteImport.update({
+  id: '/api/inquiry-photos/$id',
+  path: '/api/inquiry-photos/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/dispatch': typeof DispatchRoute
-  '/releases': typeof ReleasesRoute
-  '/review': typeof ReviewRoute
-  '/inquiries/$id': typeof InquiriesIdRoute
+  '/': typeof DeskIndexRoute
+  '/report': typeof ReportRoute
+  '/dispatch': typeof DeskDispatchRoute
+  '/releases': typeof DeskReleasesRoute
+  '/review': typeof DeskReviewRoute
+  '/inquiries/$id': typeof DeskInquiriesIdRoute
+  '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/dispatch': typeof DispatchRoute
-  '/releases': typeof ReleasesRoute
-  '/review': typeof ReviewRoute
-  '/inquiries/$id': typeof InquiriesIdRoute
+  '/report': typeof ReportRoute
+  '/dispatch': typeof DeskDispatchRoute
+  '/releases': typeof DeskReleasesRoute
+  '/review': typeof DeskReviewRoute
+  '/': typeof DeskIndexRoute
+  '/inquiries/$id': typeof DeskInquiriesIdRoute
+  '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/dispatch': typeof DispatchRoute
-  '/releases': typeof ReleasesRoute
-  '/review': typeof ReviewRoute
-  '/inquiries/$id': typeof InquiriesIdRoute
+  '/_desk': typeof DeskRouteWithChildren
+  '/report': typeof ReportRoute
+  '/_desk/dispatch': typeof DeskDispatchRoute
+  '/_desk/releases': typeof DeskReleasesRoute
+  '/_desk/review': typeof DeskReviewRoute
+  '/_desk/': typeof DeskIndexRoute
+  '/_desk/inquiries/$id': typeof DeskInquiriesIdRoute
+  '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
+  fullPaths:
+    | '/'
+    | '/report'
+    | '/dispatch'
+    | '/releases'
+    | '/review'
+    | '/inquiries/$id'
+    | '/api/inquiry-photos/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
+  to:
+    | '/report'
+    | '/dispatch'
+    | '/releases'
+    | '/review'
+    | '/'
+    | '/inquiries/$id'
+    | '/api/inquiry-photos/$id'
   id:
-    '__root__' | '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
+    | '__root__'
+    | '/_desk'
+    | '/report'
+    | '/_desk/dispatch'
+    | '/_desk/releases'
+    | '/_desk/review'
+    | '/_desk/'
+    | '/_desk/inquiries/$id'
+    | '/api/inquiry-photos/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DispatchRoute: typeof DispatchRoute
-  ReleasesRoute: typeof ReleasesRoute
-  ReviewRoute: typeof ReviewRoute
-  InquiriesIdRoute: typeof InquiriesIdRoute
+  DeskRoute: typeof DeskRouteWithChildren
+  ReportRoute: typeof ReportRoute
+  ApiInquiryPhotosIdRoute: typeof ApiInquiryPhotosIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_desk': {
+      id: '/_desk'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_desk/': {
+      id: '/_desk/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof DeskIndexRouteImport
+      parentRoute: typeof DeskRoute
     }
-    '/dispatch': {
-      id: '/dispatch'
+    '/_desk/dispatch': {
+      id: '/_desk/dispatch'
       path: '/dispatch'
       fullPath: '/dispatch'
-      preLoaderRoute: typeof DispatchRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof DeskDispatchRouteImport
+      parentRoute: typeof DeskRoute
     }
-    '/releases': {
-      id: '/releases'
+    '/_desk/releases': {
+      id: '/_desk/releases'
       path: '/releases'
       fullPath: '/releases'
-      preLoaderRoute: typeof ReleasesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof DeskReleasesRouteImport
+      parentRoute: typeof DeskRoute
     }
-    '/review': {
-      id: '/review'
+    '/_desk/review': {
+      id: '/_desk/review'
       path: '/review'
       fullPath: '/review'
-      preLoaderRoute: typeof ReviewRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof DeskReviewRouteImport
+      parentRoute: typeof DeskRoute
     }
-    '/inquiries/$id': {
-      id: '/inquiries/$id'
+    '/_desk/inquiries/$id': {
+      id: '/_desk/inquiries/$id'
       path: '/inquiries/$id'
       fullPath: '/inquiries/$id'
-      preLoaderRoute: typeof InquiriesIdRouteImport
+      preLoaderRoute: typeof DeskInquiriesIdRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/api/inquiry-photos/$id': {
+      id: '/api/inquiry-photos/$id'
+      path: '/api/inquiry-photos/$id'
+      fullPath: '/api/inquiry-photos/$id'
+      preLoaderRoute: typeof ApiInquiryPhotosIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
+interface DeskRouteChildren {
+  DeskDispatchRoute: typeof DeskDispatchRoute
+  DeskReleasesRoute: typeof DeskReleasesRoute
+  DeskReviewRoute: typeof DeskReviewRoute
+  DeskIndexRoute: typeof DeskIndexRoute
+  DeskInquiriesIdRoute: typeof DeskInquiriesIdRoute
+}
+
+const DeskRouteChildren: DeskRouteChildren = {
+  DeskDispatchRoute: DeskDispatchRoute,
+  DeskReleasesRoute: DeskReleasesRoute,
+  DeskReviewRoute: DeskReviewRoute,
+  DeskIndexRoute: DeskIndexRoute,
+  DeskInquiriesIdRoute: DeskInquiriesIdRoute,
+}
+
+const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DispatchRoute: DispatchRoute,
-  ReleasesRoute: ReleasesRoute,
-  ReviewRoute: ReviewRoute,
-  InquiriesIdRoute: InquiriesIdRoute,
+  DeskRoute: DeskRouteWithChildren,
+  ReportRoute: ReportRoute,
+  ApiInquiryPhotosIdRoute: ApiInquiryPhotosIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

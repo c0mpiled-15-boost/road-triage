@@ -1,6 +1,8 @@
 import { damageClasses } from "@road-triage/domain";
 import type { ReferencePhoto } from "@road-triage/domain";
 import { z } from "zod";
+import { reportPhotoExtensions } from "./report.ts";
+import type { ReportPhotoExtension } from "./report.ts";
 
 const channels = ["電話", "通報アプリ", "巡回"] as const;
 
@@ -20,12 +22,47 @@ export const InquirySchema = z.object({
   sample: z.boolean(),
   /** The RDD2022 reference photo, if specified. */
   referenceFile: z.string().nullable().default(null),
+  /** File extension of the uploaded photo, named after the inquiry ID. */
+  photo: z.enum(reportPhotoExtensions).nullable().default(null),
 });
 export type Inquiry = z.infer<typeof InquirySchema>;
 
+export function createResidentInquiry({
+  id,
+  now,
+  place,
+  text,
+  source,
+}: {
+  id: number;
+  now: Date;
+  place: string;
+  text: string;
+  source: { channel: "電話" } | { channel: "通報アプリ"; photo: ReportPhotoExtension };
+}): Inquiry {
+  return {
+    id,
+    receivedAt: now.toLocaleTimeString("ja-JP", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Tokyo",
+    }),
+    channel: source.channel,
+    sender: "住民",
+    place,
+    text,
+    damage: null,
+    kind: null,
+    caseId: null,
+    sample: false,
+    referenceFile: null,
+    photo: source.channel === "通報アプリ" ? source.photo : null,
+  };
+}
+
 export function referencePhotoMatcher(
   inquiry: Inquiry,
-): ((photo: ReferencePhoto) => boolean) | null {
+): ((photo: Pick<ReferencePhoto, "file" | "damageClass">) => boolean) | null {
   const { referenceFile, sample, channel, damage } = inquiry;
   if (referenceFile !== null) {
     return (photo) => photo.file === referenceFile;

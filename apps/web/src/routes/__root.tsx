@@ -1,7 +1,5 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Shell } from "../shell/Shell.tsx";
-import { getShellData } from "../shell/server.ts";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -13,18 +11,8 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
-  loader: () => getShellData(),
   shellComponent: RootDocument,
-  component: Layout,
 });
-
-function Layout() {
-  return (
-    <Shell data={Route.useLoaderData()}>
-      <Outlet />
-    </Shell>
-  );
-}
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

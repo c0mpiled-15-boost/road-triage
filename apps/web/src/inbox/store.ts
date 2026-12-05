@@ -1,9 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { RUNS_DIR } from "@road-triage/cli";
 import { z } from "zod";
-import { InquirySchema } from "./inquiry.ts";
+import { InquirySchema, createResidentInquiry } from "./inquiry.ts";
 import type { Inquiry } from "./inquiry.ts";
+import { uploadedPhotoPath } from "./photo-path.server.ts";
+import type { ResidentReport } from "./report.ts";
 
 const InboxSchema = z.object({ inquiries: z.array(InquirySchema) });
 export type Inbox = z.infer<typeof InboxSchema>;
@@ -22,6 +25,7 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     caseId: null,
     sample: true,
     referenceFile: null,
+    photo: null,
   },
   {
     id: 2,
@@ -35,6 +39,7 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     caseId: null,
     sample: true,
     referenceFile: null,
+    photo: null,
   },
   {
     id: 3,
@@ -48,6 +53,7 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     caseId: null,
     sample: true,
     referenceFile: null,
+    photo: null,
   },
   {
     id: 4,
@@ -61,11 +67,16 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     caseId: null,
     sample: true,
     referenceFile: "Japan_000036.jpg",
+    photo: null,
   },
 ];
 
 /** runs/desk/ is ignored by git: the desk's working state, not shared data. */
 const FILE = join(RUNS_DIR, "desk", "inbox.json");
+
+function latestId(inquiries: ReadonlyArray<Inquiry>): number {
+  return inquiries.reduce((latest, { id }) => Math.max(latest, id), 0);
+}
 
 /** The saved inbox, plus any sample added to the mock since it was saved. */
 export function loadInbox(): Inbox {
@@ -73,7 +84,7 @@ export function loadInbox(): Inbox {
     return { inquiries: [...SAMPLES] };
   }
   const { inquiries } = InboxSchema.parse(JSON.parse(readFileSync(FILE, "utf8")));
-  let next = Math.max(0, ...inquiries.map(({ id }) => id));
+  let next = latestId(inquiries);
   const missing = SAMPLES.flatMap((sample) =>
     sample.referenceFile === null ||
     inquiries.some(({ referenceFile }) => referenceFile === sample.referenceFile)
@@ -83,36 +94,53 @@ export function loadInbox(): Inbox {
   return { inquiries: [...inquiries, ...missing] };
 }
 
-function saveInbox(inbox: Inbox): void {
-  mkdirSync(join(RUNS_DIR, "desk"), { recursive: true });
-  writeFileSync(FILE, `${JSON.stringify(inbox, undefined, 2)}\n`);
+function saveFile(file: string, data: string | Uint8Array): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporary, data);
+    renameSync(temporary, file);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
 }
 
-export const CallSchema = z.object({
-  place: z.string().trim().min(1).max(80),
-  text: z.string().trim().min(1).max(500),
-});
+function prependInquiry(inbox: Inbox, inquiry: Inquiry): void {
+  const updated = { inquiries: [inquiry, ...inbox.inquiries] };
+  saveFile(FILE, `${JSON.stringify(updated, undefined, 2)}\n`);
+}
 
 /** A phone call the staff typed in; it waits for intake at the top of the inbox. */
-export function recordCall(call: z.infer<typeof CallSchema>, now: Date): Inquiry {
+export function recordCall(call: Pick<Inquiry, "place" | "text">, now: Date): Inquiry {
   const inbox = loadInbox();
-  const inquiry: Inquiry = {
-    id: Math.max(0, ...inbox.inquiries.map(({ id }) => id)) + 1,
-    receivedAt: now.toLocaleTimeString("ja-JP", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Tokyo",
-    }),
-    channel: "電話",
-    sender: "住民",
-    place: call.place,
-    text: call.text,
-    damage: null,
-    kind: null,
-    caseId: null,
-    sample: false,
-    referenceFile: null,
-  };
-  saveInbox({ inquiries: [inquiry, ...inbox.inquiries] });
+  const inquiry = createResidentInquiry({
+    ...call,
+    id: latestId(inbox.inquiries) + 1,
+    now,
+    source: { channel: "電話" },
+  });
+  prependInquiry(inbox, inquiry);
+  return inquiry;
+}
+
+export function recordResidentReport({ place, text, photo }: ResidentReport, now: Date): Inquiry {
+  const inbox = loadInbox();
+  const id = latestId(inbox.inquiries) + 1;
+  const photoFile = uploadedPhotoPath(id, photo.extension);
+  const inquiry = createResidentInquiry({
+    id,
+    now,
+    place,
+    text,
+    source: { channel: "通報アプリ", photo: photo.extension },
+  });
+
+  saveFile(photoFile, photo.bytes);
+  try {
+    prependInquiry(inbox, inquiry);
+  } catch (error) {
+    rmSync(photoFile, { force: true });
+    throw error;
+  }
   return inquiry;
 }

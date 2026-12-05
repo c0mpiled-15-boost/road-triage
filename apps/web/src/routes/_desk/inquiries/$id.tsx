@@ -1,18 +1,21 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { getInquiry } from "../../inbox/server.ts";
-import { AnnotatedPhoto } from "../../triage/AnnotatedPhoto.tsx";
-import { damageName } from "../../triage/wording.ts";
+import { InquiryPhoto } from "../../../inbox/InquiryPhoto.tsx";
+import { getInquiry } from "../../../inbox/server.ts";
+import { AnnotatedPhoto } from "../../../triage/AnnotatedPhoto.tsx";
+import { damageName } from "../../../triage/wording.ts";
 
-export const Route = createFileRoute("/inquiries/$id")({
+export const Route = createFileRoute("/_desk/inquiries/$id")({
   loader: ({ params }) => {
     const id = Number(params.id);
-    return Number.isSafeInteger(id) ? getInquiry({ data: { id } }) : { inquiry: null, photo: null };
+    return Number.isSafeInteger(id)
+      ? getInquiry({ data: { id } })
+      : { inquiry: null, hasUploadedPhoto: false, photo: null };
   },
   component: InquiryPage,
 });
 
 function InquiryPage() {
-  const { inquiry, photo } = Route.useLoaderData();
+  const { inquiry, hasUploadedPhoto, photo } = Route.useLoaderData();
   const back = (
     <Link className="desk-back" to="/">
       ← 届いた連絡
@@ -35,6 +38,7 @@ function InquiryPage() {
         </small>
         <h3>{inquiry.place}</h3>
         <blockquote>{inquiry.text}</blockquote>
+        {hasUploadedPhoto ? <InquiryPhoto id={inquiry.id} /> : null}
         {photo === null ? null : (
           <details className="damage-reference" open={inquiry.referenceFile !== null}>
             <summary>同種損傷の参考画像 · {photo.damageClass}</summary>

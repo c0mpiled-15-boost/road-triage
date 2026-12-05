@@ -1,10 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { Candidate, ReviewRun } from "../review/factory.ts";
-import { decideReview, getReview, startReview } from "../review/server.ts";
-import { conditionsOf } from "../triage/wording.ts";
+import type { Candidate, ReviewRun } from "../../review/factory.ts";
+import { decideReview, getReview, startReview } from "../../review/server.ts";
+import { conditionsOf } from "../../triage/wording.ts";
 
-export const Route = createFileRoute("/review")({
+export const Route = createFileRoute("/_desk/review")({
   loader: () => getReview(),
   component: Review,
 });
@@ -159,7 +159,7 @@ function Review() {
 
   return (
     <section>
-      <header className="desk-head">
+      <header className="desk-head review-head">
         <div>
           <h2>改善案レビュー</h2>
           <span>採否待ち {pending}</span>

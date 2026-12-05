@@ -1,10 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { getReleases } from "../desk/load.ts";
-import { rollbackRelease } from "../desk/rollback.ts";
-import { ReleasesView } from "../triage/TriageView.tsx";
+import { getReleases } from "../../desk/load.ts";
+import { rollbackRelease } from "../../desk/rollback.ts";
+import { ReleasesView } from "../../triage/TriageView.tsx";
 
-export const Route = createFileRoute("/releases")({
+export const Route = createFileRoute("/_desk/releases")({
   loader: () => getReleases(),
   staleTime: Number.POSITIVE_INFINITY,
   component: Releases,

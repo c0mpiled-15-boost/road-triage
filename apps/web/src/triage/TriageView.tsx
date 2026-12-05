@@ -36,6 +36,7 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
   const { facts, decision } = c;
   const photo = view.references.find((r) => r.damageClass === facts.damageClass);
   const name = damageName[facts.damageClass];
+  const caseOutcome = outcome[c.outcome];
   return (
     // One case open at a time, as in the Mock desk.
     <details className="trace-case" name="trace-selection">
@@ -44,8 +45,10 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
         <strong>{name}</strong>
         <span className="case-origin">{sourceOf(decision)}</span>
         <span className="case-rank">{decision.priority}</span>
-        <span className="case-out">{outcome[c.outcome]}</span>
-        <span aria-hidden="true">›</span>
+        <span className="case-out">{caseOutcome}</span>
+        <span className="case-chevron" aria-hidden="true">
+          ›
+        </span>
       </summary>
       <div className="case-inside">
         {photo === undefined ? null : (
@@ -65,6 +68,8 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
             <dd>{decision.deadlineHours} h</dd>
             <dt>判定元</dt>
             <dd>{decidedBy(view, c)}</dd>
+            <dt className="case-outcome">対応</dt>
+            <dd className="case-outcome">{caseOutcome}</dd>
           </dl>
         </div>
       </div>
