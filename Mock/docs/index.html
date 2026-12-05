@@ -111,6 +111,13 @@ dialog li+li{margin-top:6px}
 .change-list{padding:12px;background:var(--ledger)}.change-list button{display:block;text-align:left;border:0;border-radius:4px;width:100%;background:transparent;margin-bottom:4px;padding:12px}.change-list button span{display:block;font-size:.78rem;color:var(--muted);font-weight:450}.change-list [aria-pressed=true]{background:var(--selected-row)}
 .change-paper{padding:clamp(16px,2.6vw,38px);min-width:0}.change-paper h2{font-size:1.22rem;margin:12px 0}.change-paper h3{margin-top:20px}.change-paper p{margin:8px 0}.change-paper blockquote{margin:6px 0;background:var(--action-surface);border-radius:5px;padding:12px 15px}.change-paper .meta{display:block}.change-paper details{overflow-wrap:anywhere}.change-paper button{margin:4px 5px 4px 0}
 @media(max-width:800px){.change-grid{grid-template-columns:1fr}.change-list{display:flex;overflow:auto;gap:4px}.change-list button{min-width:95px;flex:1;padding:8px}.change-paper th,.change-paper td{padding:6px}.change-paper{overflow-wrap:anywhere}}
+:root{--ink:#292824;--muted:#605e57;--brand:#34332e;--brand-hover:#141412;--canvas:#faf9f6;--rail:#efeee8;--rail-text:#35342f;--rail-muted:#67655e;--rail-hover:#e4e2d9;--ledger:#efeee8;--selected-row:#dfded2;--soft:#f0efe9;--selected-nav:#e1dfd4;--selected-nav-ink:#282722;--action-surface:#f5f2e7;--focus:#715521}
+.shell{grid-template-columns:214px minmax(0,1fr)}#sidebar{padding:28px 12px 16px}.identity{padding-bottom:30px}.seal{background:#e6dfac}.seal i{background:#39382e}.menu a{font-size:.84rem}.sandbox select{color-scheme:light}.sidefoot #switchRole{display:block;padding:12px 13px;color:var(--ink);font-weight:600;font-size:.83rem}.sidefoot #switchRole:after{content:' ↗'}.menu [data-nav=owner],.owner-id{display:none}.owner-mode .menu [data-nav]:not([data-nav=owner]),.owner-mode .identity,.owner-mode .sandbox,.owner-mode #guide{display:none}.owner-mode .menu [data-nav=owner]{display:flex}.owner-mode .owner-id{display:block;padding:8px 12px 30px;font-weight:700;font-size:1.06rem}.owner-id small{display:block;color:var(--muted);font-size:.8rem;font-weight:450}.owner-mode .mobilebar b{font-size:0}.owner-mode .mobilebar b:after{content:'提供会社';font-size:.94rem}
+#sidebar :focus-visible,.mobilebar :focus-visible{outline-color:var(--focus)}.workdate{color:var(--muted)}.topbar,main{max-width:1380px;margin-inline:auto}.product-area{max-width:1080px;margin:0 auto}.feed-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:12px 0 22px}.feed-head h2{font-size:1.55rem;letter-spacing:-.035em;margin-top:4px}.feed-date,.slip small{font-size:.78rem;color:var(--muted)}
+.feed-layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(195px,.85fr);gap:clamp(20px,3.4vw,54px);align-items:start}.release,.feedback-box{padding:24px 28px;background:#fff;border-radius:9px}.release h3{font-size:1.17rem;line-height:1.55;margin:16px 0 8px}.release>p{max-width:48em;color:var(--muted)}.release a,.decision-notice a{display:inline-flex;align-items:center;min-height:42px;font-size:.82rem;font-weight:600}.slip,.slip>span{display:flex;align-items:center;gap:8px}.slip{justify-content:space-between}.slip>span{color:#645615;background:#f7edab;padding:4px 9px;border-radius:4px;font-weight:650;font-size:.77rem}.slip .icon,.decision-notice .icon,.votes .icon{width:16px;height:16px}.reply-preview{background:#f5f4ef;padding:14px 18px;margin:18px 0 2px;border-radius:6px}.reply-preview span,.feedback-box small,.scope-options small{color:var(--muted);font-size:.78rem}.reply-preview p{margin-top:4px}.feedback-box{margin-top:10px}.feedback-box h3,.flow-side h3{font-size:.94rem}.votes{display:flex;gap:8px;margin:12px 0 16px}.votes button{background:#f2f1eb;border:0;font-size:.83rem}.votes [aria-pressed=true]{background:#e6dca1;color:#302b15;box-shadow:inset 0 0 0 1px #94864b}.product-area textarea{display:block;width:100%;margin:6px 0 12px;border-color:#cccac1;background:#fdfdfb}.product-area form>label{font-weight:600}.flow-side{padding:8px 0}.flow-side ol{list-style:none;padding:0;margin:18px 0}.flow-side li{position:relative;padding:0 0 22px 21px}.flow-side li:before{content:'';position:absolute;width:8px;height:8px;border-radius:50%;background:#5d5945;top:7px;left:0}.flow-side li.future:before{background:#dedcd1}.flow-side li:not(:last-child):after{content:'';position:absolute;width:1px;background:#d8d5c7;left:3.5px;top:16px;bottom:-6px}.flow-side b,.flow-side small,.scope-options small{display:block}.flow-side b{font-size:.84rem}.flow-side small{color:var(--muted);margin-top:2px;font-size:.78rem}
+.decision-notice{padding:16px 20px;margin-top:12px;background:#f3efd9;border-radius:7px}.decision-notice h3{display:flex;align-items:center;gap:7px;font-size:.94rem;margin:0 0 6px}.decision-notice button{margin-right:10px}.release h4{font-size:.93rem;margin:20px 0 6px}.evidence-row{display:grid;grid-template-columns:6em 1fr;gap:6px;padding:9px 0}.evidence-row b,.evidence-row strong{font-size:.82rem}.evidence-row p{color:var(--muted);overflow-wrap:anywhere}.criteria{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;background:#f4f3ed;padding:14px 16px;border-radius:6px;font-size:.84rem;margin:16px 0}.criteria dt{font-weight:600}.criteria dd{margin:0}.scope-options{display:grid;gap:5px;margin:6px 0 14px}.scope-options label{display:flex;gap:10px;align-items:center;padding:8px 10px;background:#f5f4f0;border-radius:5px;cursor:pointer}.scope-options input{accent-color:var(--brand)}.scope-options label:has(:checked){background:#eee9cf}.decision-notice p{overflow-wrap:anywhere}
+@media(max-width:960px){.feed-layout{grid-template-columns:minmax(0,1fr) 175px;gap:16px}.release,.feedback-box{padding:18px}.shell{grid-template-columns:182px minmax(0,1fr)}}
+@media(max-width:800px){.feed-layout{grid-template-columns:1fr}.feed-head{margin:8px 0 14px}.flow-side{padding:8px 16px}.product-area textarea{font-size:1rem}.slip{flex-wrap:wrap}.criteria{grid-template-columns:1fr;gap:2px}.criteria dd+dt{margin-top:7px}}
 </style>
 </head>
 <body>
@@ -118,20 +125,20 @@ dialog li+li{margin-top:6px}
 <header class="mobilebar"><b data-city></b><button id="menuButton" aria-expanded="false" aria-controls="sidebar"><span data-icon="menu"></span>メニュー</button></header>
 <div class="shell">
   <aside id="sidebar">
-    <div class="identity"><span class="seal" aria-hidden="true"><i></i><i></i><i></i></span><div><b data-city></b><span>道路維持課</span></div></div>
+    <div class="owner-id">提供会社<small>プロダクト管理</small></div><div class="identity"><span class="seal" aria-hidden="true"><i></i><i></i><i></i></span><div><b data-city></b><span>道路維持課</span></div></div>
     <nav aria-label="業務メニュー" class="menu">
-      <a href="#changes" data-nav="changes"><span data-icon="rules"></span>改善チケット</a><a href="#intake" data-nav="intake"><span data-icon="inbox"></span>受付台帳</a>
+      <a href="#updates" data-nav="updates"><span data-icon="inbox"></span>更新のお知らせ</a><a href="#owner" data-nav="owner"><span data-icon="rules"></span>共通化の提案</a><a href="#changes" data-nav="changes"><span data-icon="rules"></span>改善チケット</a><a href="#intake" data-nav="intake"><span data-icon="inbox"></span>受付台帳</a>
       <a href="#dispatch" data-nav="dispatch"><span data-icon="calendar"></span>作業予定</a>
       <a href="#review" data-nav="review"><span data-icon="rules"></span>配班試算（デモ）<span id="reviewCount" hidden></span></a>
     </nav>
-    <div class="sidefoot"><button id="guide"><span data-icon="book"></span>使い方と仕組み</button><div class="sandbox">デモ用の自治体 <select id="municipality" aria-label="デモ用の自治体"><option value="shiomino">潮見野市</option><option value="yamabuki">山吹町</option></select></div></div>
+    <div class="sidefoot"><a href="#owner" id="switchRole"></a><button id="guide"><span data-icon="book"></span>使い方と仕組み</button><div class="sandbox">デモ用の自治体 <select id="municipality" aria-label="デモ用の自治体"><option value="shiomino">潮見野市</option><option value="yamabuki">山吹町</option></select></div></div>
   </aside>
   <div class="workspace">
     <div class="topbar"><nav id="crumb" aria-label="パンくずリスト"></nav><span class="workdate"><span data-icon="calendar"></span>2026年12月1日（火）</span></div>
     <main id="main" tabindex="-1">
       <h1 id="pageTitle" class="sr">受付台帳</h1>
       <p id="notice" role="status"></p>
-      <section id="changes" hidden aria-label="改善チケット">
+      <section id="updates" hidden aria-label="更新のお知らせ"><div id="productArea"></div></section><section id="owner" hidden aria-label="共通化の提案"></section><section id="changes" hidden aria-label="改善チケット">
         <div class="factory-heading"><h2>改善チケット</h2><span id="scopeCity"></span></div>
         <div class="change-grid"><nav class="change-list" aria-label="改善対象">
         <button data-track="run">配班ルール<span>本体の実行記録</span></button>
@@ -323,6 +330,79 @@ function exampleJudgement(version       ,f        ){
   return f.low?'再確認':'通常'
 }
 function uiPreview(version       ,day       ,crew       ){return version===1?'第'+crew+'班':'12月'+day+'日 ・ 第'+crew+'班'}
+
+
+
+
+const productKey='road-mock:product-review:v1'
+let productMemory              ={feedback:{},proposed:false,enabled:{}}
+function readProduct()              {
+  try{const raw=localStorage.getItem(productKey);if(raw)return JSON.parse(raw)}catch{}
+  return productMemory
+}
+function persistProduct(data              ){
+  productMemory=data
+  try{localStorage.setItem(productKey,JSON.stringify(data))}catch{}
+}
+const decisionNames                             ={standard:'標準機能に採用',optional:'選択機能として提供',local:'個別運用を継続'}
+function replyIsEnabled(data              ,who     ){
+  if(data.decision==='standard')return true
+  if(data.decision==='optional')return data.enabled[who]??(who==='shiomino')
+  return who==='shiomino'
+}
+function replyText(day       ,crew       ,enabled        ){
+  return enabled?'第'+crew+'班が12月'+day+'日に対応する見込みです。日程はまだ確定していません。':'第'+crew+'班が12月'+day+'日に対応する案です。'
+}
+const titleOfUpdate='住民への回答に「日程は未確定」を追加'
+function fbIcon(name       ){
+  const paths                      ={bell:'<path d="M5 16c2-3 1-5 2-8a5 5 0 0 1 10 0c1 3 0 5 2 8zM10 20h4"/>',check:'<path d="m5 12 4 4 10-10"/>',good:'<path d="M3 10h4v10H3zM7 11l5-8c2 0 2 2 1 6h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/>',bad:'<g transform="rotate(180 12 12)"><path d="M3 10h4v10H3zM7 11l5-8c2 0 2 2 1 6h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></g>'}
+  return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+paths[name]+'</svg>'
+}
+function renderProduct(){
+  const owner=page==='owner'
+  const d=readProduct()
+  byId('productArea').className='product-area'
+  byId(owner?'owner':'updates').append(byId('productArea'))
+  const home=byId('productArea')
+  const vote=d.feedback[city]
+  const status=d.decision?decisionNames[d.decision]:d.proposed?'提供会社で審査中':'職員の評価を受付中'
+  const scope=d.decision==='standard'?'標準版のお知らせ':city==='shiomino'?'個別アップデート':'試用版のお知らせ'
+  const preview='<div class="reply-preview"><span>住民への回答案</span><p>'+replyText(2,1,owner||replyIsEnabled(d,city)||(!d.decision&&city==='yamabuki'))+'</p></div>'
+  const side='<aside class="flow-side"><h3>更新の経緯</h3><ol><li><b>個別版を配信</b><small>潮見野市の回答文を更新</small></li><li><b>'+ (Object.keys(d.feedback).length?'職員の評価を受領':'職員が評価')+'</b><small>窓口での使いやすさを確認</small></li><li class="'+(d.proposed?'':'future')+'"><b>共通化を提案</b><small>提供会社の受信箱へ</small></li><li class="'+(d.decision?'':'future')+'"><b>'+ (d.decision?decisionNames[d.decision]:'オーナーが適用範囲を判断')+'</b><small>'+ (d.decision?'判断を自治体に通知':'標準・選択・個別から決定')+'</small></li></ol></aside>'
+  if(!owner){
+    home.innerHTML='<header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3><p>「工事日は決まりですか」という再照会を受け、予定日を伝えるときに、確定前であることを明記しました。</p>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
+    '<form id="feedbackForm" class="feedback-box"><h3>窓口で使えそうですか？</h3><div class="votes">'+(['good','bad']         ).map(v=>'<button type="button" data-vote="'+v+'" aria-pressed="'+(vote?.vote===v)+'">'+fbIcon(v)+(v==='good'?'役に立つ':'改善してほしい')+'</button>').join('')+'</div><label for="noteText">現場で気づいたこと <small>任意</small></label><textarea id="noteText" rows="2" maxlength="500" placeholder="例：予定なのか確定なのか、電話で説明しやすくなった">'+safe(vote?.comment??'')+'</textarea><button class="primary" type="submit">'+(vote?'評価を更新':'評価を送る')+'</button></form>'+
+    (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+safe(d.reason??'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
+    let selectedVote=vote?.vote
+    home.querySelectorAll                   ('[data-vote]').forEach(b=>{b.onclick=()=>{
+      selectedVote=b.dataset.vote            ;home.querySelectorAll             ('[data-vote]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)))
+    }})
+    byId                 ('feedbackForm').onsubmit=e=>{
+      e.preventDefault();if(!selectedVote){say('「役に立つ」か「改善してほしい」を選んでください。');home.querySelector                   ('[data-vote]')?.focus();return}
+      const latest=readProduct();latest.feedback[city]={vote:selectedVote,comment:byId                     ('noteText').value.trim()};latest.proposed=true
+      persistProduct(latest);renderProduct();say('評価を保存しました。提供会社で共通化の判断材料として確認できます。')
+    }
+    on('enableReply',()=>{const fresh=readProduct();fresh.enabled[city]=!replyIsEnabled(fresh,city);persistProduct(fresh);renderProduct();say('この自治体の回答案に反映しました。')})
+    return
+  }
+  const header='<header class="feed-head"><div><span class="ref">提供会社　/　プロダクトオーナー</span><h2>共通化の提案</h2></div><span class="feed-date">判断待ち '+(d.proposed&&!d.decision?'1':'0')+' 件</span></header>'
+  if(!d.proposed){home.innerHTML=header+'<div class="release"><h3>判断待ちの提案はありません</h3><p>自治体で個別版への評価が届くと、試用先の声と合わせて提案が届きます。</p><a href="#updates">自治体の更新通知を開く →</a></div>';return}
+  const evidence=(Object.keys(cities)          ).map(c=>{
+    const entry=d.feedback[c]
+    const quote=entry?.comment||(!entry&&c==='yamabuki'?'委託先との調整前は、住民には日付自体を伝えていません。':'')
+    return '<div class="evidence-row"><strong>'+cities[c].name+'</strong><div><b>'+ (entry?(entry.vote==='good'?'役に立つ':'改善してほしい'):c==='yamabuki'?'試用時の聞き取り（架空）':'評価待ち')+'</b>'+(quote?'<p>'+safe(quote)+'</p>':'')+'</div></div>'
+  }).join('')
+  home.innerHTML=header+'<div class="feed-layout"><article class="release"><div class="slip"><span>'+fbIcon('bell')+' Factory からの提案</span><small>共通化票 001</small></div><h3>予定と確定の区別を、他の自治体にも届ける</h3><p>窓口の回答に共通する部分は「確定状況を伝えること」。いつ日付を開示するかは自治体が決めます。</p><h4>判断材料</h4>'+evidence+
+   '<dl class="criteria"><dt>プロダクト方針</dt><dd>住民に確定前の工事を約束しない</dd><dt>再利用できる部分</dt><dd>回答文に日程の確定状況を添える</dd><dt>導入先への影響</dt><dd>日付を開示しない窓口では、別の回答文が必要</dd></dl>'+
+   (d.decision?'<div class="decision-notice"><h3>'+decisionNames[d.decision]+'</h3><p>'+safe(d.reason??'')+'</p><a href="#updates">自治体に届いた通知を見る →</a></div>':
+    '<form id="ownerForm"><h4>適用範囲を決める</h4><div class="scope-options">'+(['standard','optional','local']         ).map(key=>'<label><input required type="radio" name="scope" value="'+key+'"><span><b>'+decisionNames[key]+'</b><small>'+({standard:'全自治体の回答文を更新',optional:'各自治体が利用を選択',local:'潮見野市の個別版を維持'})[key]+'</small></span></label>').join('')+'</div><label for="reason">判断理由</label><textarea id="reason" required maxlength="500" rows="2" placeholder="自治体に伝える判断理由"></textarea><button type="submit" class="primary">判断を確定して通知</button></form>')+'</article>'+side+'</div>'
+  if(!d.decision)byId                 ('ownerForm').onsubmit=e=>{
+    e.preventDefault();const scope=new FormData(byId                 ('ownerForm')).get('scope')
+    const reason=byId                     ('reason').value.trim();if(!reason){say('判断理由を入力してください。');byId('reason').focus();return}
+    const latest=readProduct();if(latest.decision){renderProduct();return}
+    latest.decision=scope;latest.reason=reason;persistProduct(latest);renderProduct();say('判断を記録し、自治体に通知しました。')
+  }
+}
 function renderChanges(){
   const which=location.hash.split('/')[1]
   const track      =which==='ui'||which==='prompt'?which:'run'
@@ -332,6 +412,10 @@ function renderChanges(){
     b.setAttribute('aria-pressed',String(b.dataset.track===track));b.onclick=()=>go('changes/'+b.dataset.track)
   })
   if(track==='run'){runPaper();return}
+  if(track==='ui'){
+    byId('changePaper').innerHTML='<span class="meta">共通UIの変更</span><h2>複数の自治体で使う変更を提案</h2><p>自治体が試用して評価を送り、提供会社のオーナーが適用範囲を決めます。</p><a href="#updates">個別アップデートの通知を開く →</a><p><a href="#owner">提供会社で共通化の提案を見る →</a></p>'
+    return
+  }
   const prompt=track==='prompt'
   const item=changeState(track)
   const applied=item.stage==='適用済み'
@@ -384,7 +468,7 @@ const cities = {
   shiomino: { name:'潮見野市', unit:'市道', crews:2, budget:300000, places:['青葉小学校 北門前','桜町駅 東口通り','港橋 西詰','若松一丁目 交差点','中央市場 南通り'] },
   yamabuki: { name:'山吹町', unit:'町道', crews:1, budget:260000, places:['山吹小学校 正門前','役場前通り','山吹橋 東詰','松原地区 入口','中央商店街'] }
 }
-const pageNames                      = {changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
+const pageNames                      = {updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
 const icons                        = {
  inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
@@ -497,13 +581,18 @@ function button(id       , label       , primary=false){return '<button id="'+id
 function on(id       ,fn         ){const b=document.getElementById(id);if(b)b.onclick=fn}
 function chip(stage       ){return '<span class="chip '+(stage==='未対応'||stage==='未検証'?'attention':stage==='現地確認済み'?'':'idle')+'">'+safe(stage)+'</span>'}
 function crumbs(){
+  if(page==='owner'){byId('crumb').textContent='提供会社　›　共通化の提案';return}
   const caseName=page==='intake'&&mobileDetail?caseBy(selected)?.place:''
   byId('crumb').innerHTML='<a href="#intake">'+cities[city].name+' 道路維持課</a>'+icon('arrow')+
     (caseName?'<a href="#intake">受付台帳</a>'+icon('arrow')+'<span aria-current="page">'+safe(caseName)+'</span>':'<span aria-current="page">'+pageNames[page]+'</span>')
 }
 function route(){
   const parts=location.hash.slice(1).split('/')
-  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':'changes'
+  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':'updates'
+  document.body.classList.toggle('owner-mode',page==='owner')
+  byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
+  byId                   ('switchRole').href=page==='owner'?'#updates':'#owner'
+  byId('restart').hidden=['owner','updates'].includes(page)
   const record=state.cases.find(c=>c.id===Number(parts[1]))
   mobileDetail=page==='intake'&&!!record
   if(record){if(page==='intake') selected=record.id; if(page==='dispatch')job=record.id}
@@ -604,7 +693,7 @@ function schedule(){
   byId('balance').textContent='この日までの作業を含む残予算　'+costText(cities[city].budget-spent)
   if(!job){byId('reply').textContent='別の作業日を選べます。';return}
   const c=caseBy(job),a=jobs.get(job)
-  const info=a?'第'+a.crew+'班が12月'+a.day+'日に対応する案です。':c.stage==='現地確認済み'?'現地確認は済んでいます。今回の5日間では、作業時間と予算内に補修枠を確保できていません。':'現地確認後に補修の順番を決めます。'
+  const info=a?replyText(a.day,a.crew,replyIsEnabled(readProduct(),city)):c.stage==='現地確認済み'?'現地確認は済んでいます。今回の5日間では、作業時間と予算内に補修枠を確保できていません。':'現地確認後に補修の順番を決めます。'
   byId('reply').innerHTML='<div class="casetop"><span class="ref">'+number(c.id)+'</span>'+chip(label(c))+'</div><h2>'+safe(c.place)+'</h2><p>'+safe(c.finding??'巡回班の現地確認を待っています。')+'</p><dl class="facts"><dt>作業予定</dt><dd>'+((sharedRevision() && a)?uiPreview(2,a.day,a.crew):label(c))+'</dd><dt>見込工数</dt><dd>'+c.hours+'時間</dd><dt>概算費用</dt><dd>'+costText(c.cost)+'</dd><dt>適用中の基準</dt><dd>'+policyLabel(state.weights)+'（第'+state.version+'版）</dd></dl><div class="next"><h3>住民への回答案</h3><p>'+info+'</p></div>'+button('openCase','受付記録を見る')+(trialForCase(c.id)?' '+button('openTicket','改善票を見る'):'')
   on('openCase',()=>go('intake/'+c.id));on('openTicket',()=>go('review/'+trialForCase(c.id) .id))
 }
@@ -741,6 +830,7 @@ function review(){
 function render(){
   const count=state.trials.filter(actionable).length
   byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
+  if(page==='updates'||page==='owner')renderProduct()
   if(page==='changes')renderChanges()
   if(page==='intake')inbox()
   if(page==='dispatch')schedule()
@@ -774,6 +864,7 @@ on('restart',()=>form('デモを初期化','<p>'+cities[city].name+'の入力、
 for(const id of ['close','cancel'])on(id,()=>byId                   ('dialog').close())
 window.addEventListener('hashchange',()=>{say(arrivalNotice);arrivalNotice='';route();if(mobileDetail)byId('caseHeading')?.focus({preventScroll:true});else byId('main').focus({preventScroll:true})})
 window.addEventListener('storage',event=>{
+  if(event.key===productKey){render();return}
   if(event.key!==namespace+city)return
   state=readWorkspace()
   if(byId                   ('dialog').open)byId                   ('dialog').close()
