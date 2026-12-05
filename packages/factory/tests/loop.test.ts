@@ -2,7 +2,7 @@ import type { Decision } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { expect, test } from "vite-plus/test";
 import { runEpisode, runRound } from "../src/index.ts";
-import type { AnalystPort, ApprovalPort, EpisodeConfig } from "../src/index.ts";
+import type { AnalystPort, ApprovalPort, DayTrace, EpisodeConfig } from "../src/index.ts";
 
 const config = (seed: number): EpisodeConfig => ({
   days: 10,
@@ -74,4 +74,21 @@ test("records carry the facts each decision was made on", async () => {
   );
   expect(records.length).toBeGreaterThan(0);
   expect(contradicting).toEqual([]);
+});
+
+test("day traces add up to the episode's metrics", async () => {
+  const traces: Array<DayTrace> = [];
+  const { metrics } = await runEpisode(config(4), [], lowPrioritySkill, (trace) =>
+    traces.push(trace),
+  );
+  const visits = traces.flatMap((trace) => trace.visits);
+  expect(traces.map((trace) => trace.day)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  expect(traces.reduce((sum, trace) => sum + trace.detections, 0)).toBe(
+    metrics.detectionsPerDay * 10,
+  );
+  expect(
+    traces.flatMap((trace) => trace.triaged).filter(({ decision }) => decision.origin === "llm")
+      .length,
+  ).toBe(metrics.llmJudgedCases);
+  expect(visits.filter((visit) => !visit.repaired).length).toBe(metrics.wastedTrips);
 });

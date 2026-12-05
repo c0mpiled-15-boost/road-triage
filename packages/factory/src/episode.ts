@@ -23,11 +23,29 @@ export interface EpisodeResult {
   readonly records: ReadonlyArray<CaseRecord>;
 }
 
+/** One simulated day as the pipeline saw it, so a dashboard can show each stage. */
+export interface DayTrace {
+  readonly day: number;
+  /** Detections reported today, duplicates of known cases included. */
+  readonly detections: number;
+  /** Cases seen for the first time today, with the decision triage made. */
+  readonly triaged: ReadonlyArray<{ readonly facts: CaseFacts; readonly decision: Decision }>;
+  /** Cases waiting for a crew before today's visits. */
+  readonly openCases: number;
+  /** Where crews went today and whether there was real damage. */
+  readonly visits: ReadonlyArray<{
+    readonly facts: CaseFacts;
+    readonly decision: Decision;
+    readonly repaired: boolean;
+  }>;
+}
+
 /** Runs the simulator and the triage pipeline together for `days` under a fixed rule set. */
 export async function runEpisode(
   config: EpisodeConfig,
   rules: ReadonlyArray<Rule>,
   skill: SkillPort,
+  observe?: (trace: DayTrace) => void,
 ): Promise<EpisodeResult> {
   const world = new World(config.world);
   let pending: Array<Detection> = [];
@@ -73,7 +91,8 @@ export async function runEpisode(
         fresh.push(facts);
       }
     }
-    for (const decision of await triage(fresh, rules, skill)) {
+    const triaged = await triage(fresh, rules, skill);
+    for (const decision of triaged) {
       decisions.set(decision.caseId, decision);
     }
 
@@ -87,6 +106,7 @@ export async function runEpisode(
       crewDaysOf: (caseId) => repairCost(byId.get(caseId)?.damageClass ?? "D00", false).crewDays,
     });
     const repairedDetections = new Set<string>();
+    const visits: Array<DayTrace["visits"][number]> = [];
     for (const caseId of chosen) {
       const item = byId.get(caseId);
       const decision = decisions.get(caseId);
@@ -102,6 +122,7 @@ export async function runEpisode(
       for (const id of item.detectionIds) {
         repairedDetections.add(id);
       }
+      visits.push({ facts, decision, repaired: outcome.repaired });
       closed.push({
         facts,
         decision,
@@ -110,6 +131,16 @@ export async function runEpisode(
       });
     }
     pending = pending.filter((detection) => !repairedDetections.has(detection.id));
+    observe?.({
+      day,
+      detections: today.length,
+      triaged: triaged.flatMap((decision) => {
+        const facts = factsOf.get(decision.caseId);
+        return facts === undefined ? [] : [{ facts, decision }];
+      }),
+      openCases: open.length,
+      visits,
+    });
 
     for (const item of cases) {
       const decision = decisions.get(item.id);
