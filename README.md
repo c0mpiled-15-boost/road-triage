@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 **Right of Way helps municipal road crews in Japan decide which repair comes first.** Staff can flag a priority that looks wrong and explain what they saw. The software factory tests a rule change, then shows a supervisor which repairs would happen sooner and which would take longer.
 
-**[Watch the demo video on YouTube](https://youtu.be/SiAPm8_lKYo)**
+[![Demo video: Right of Way on YouTube](https://img.youtube.com/vi/SiAPm8_lKYo/maxresdefault.jpg)](https://youtu.be/SiAPm8_lKYo)
 
 ## Why this exists
 
@@ -36,7 +36,7 @@ pnpm run dev
 | Roll back a release      | Open **Release updates** and select **Restore these rules** on an earlier version.                                                              |
 | Plan for a hard month    | Open **Operating conditions**, enter crews, damage rate, and dates, then select **Save and run a factory round**.                               |
 
-The [bilingual design mock](https://c0mpiled-15-boost.github.io/road-triage/mock/docs/index.html), from before tickets and operating conditions, lets you explore the staff and supervisor roles in English or Japanese. The [demo video](https://youtu.be/SiAPm8_lKYo) shows the workflow; its source is in [video/](video/) (Remotion).
+The [demo video](https://youtu.be/SiAPm8_lKYo) shows the workflow; its source is in [video/](video/) (Remotion).
 
 ## How staff feedback changes the repair plan
 
