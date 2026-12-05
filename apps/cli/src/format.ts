@@ -1,4 +1,6 @@
 import type { Rule, RuleWhen } from "@road-triage/domain";
+import { isSooner } from "@road-triage/factory";
+import type { RepairShift, RepairShifts } from "@road-triage/factory";
 
 const CLASS_NAMES = {
   D00: "longitudinal crack (D00)",
@@ -29,6 +31,27 @@ export function describeWhen(when: RuleWhen): string {
 
 export function describeRule(rule: Pick<Rule, "id" | "when" | "then">): string {
   return `${rule.id}: ${describeWhen(rule.when)} → priority ${rule.then.priority}, within ${rule.then.deadlineHours}h`;
+}
+
+const dayOf = (day: number | null): string => (day === null ? "still open" : `day ${day + 1}`);
+
+export function describeShift(shift: RepairShift): string {
+  const where = [
+    shift.emergencyRoute ? "emergency route" : undefined,
+    shift.nearSchool ? "near a school" : undefined,
+    `traffic class ${shift.trafficClass}`,
+  ].filter((part) => part !== undefined);
+  return `${CLASS_NAMES[shift.damageClass]}, ${where.join(", ")}, since day ${shift.openedDay + 1} (seed ${shift.seed}): repaired ${dayOf(shift.before)} → ${dayOf(shift.after)}`;
+}
+
+/** Who gets fixed sooner and who waits longer, one line each, for a reviewer. */
+export function describeShifts(shifts: RepairShifts): Array<string> {
+  return [
+    `${shifts.sooner} repairs sooner, ${shifts.later} later across the replayed seeds`,
+    ...shifts.examples.map(
+      (shift) => `${isSooner(shift) ? "sooner" : "later "}  ${describeShift(shift)}`,
+    ),
+  ];
 }
 
 export const yen = (value: number): string => `¥${Math.round(value).toLocaleString("en-US")}`;

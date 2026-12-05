@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 import type { ApprovalPort, GateResult, RuleProposal } from "@road-triage/factory";
-import { describeRule } from "../format.ts";
+import { describeRule, describeShifts } from "../format.ts";
 
 /**
  * The person says yes or no after the replay gate passed. `--auto-approve` records "auto".
@@ -26,6 +26,9 @@ export class TerminalApproval implements ApprovalPort {
         `  proposal ${describeRule(proposal)}`,
         `  why      ${proposal.rationale}`,
         `  replay   risk ${evidence.baselineRisk.toFixed(2)} → ${evidence.candidateRisk.toFixed(2)} (−${change.toFixed(1)}%), guardrail violations ${evidence.candidateViolations}`,
+        ...describeShifts(evidence.shifts).map(
+          (line, index) => `  ${index === 0 ? "moves   " : "        "} ${line}`,
+        ),
         "",
       ].join("\n"),
     );

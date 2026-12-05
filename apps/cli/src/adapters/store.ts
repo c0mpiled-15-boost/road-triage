@@ -2,7 +2,7 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import type { ProposalOutcome } from "@road-triage/factory";
+import type { GateResult, ProposalOutcome } from "@road-triage/factory";
 import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
 import type { LlmUsage } from "./llm.ts";
@@ -78,6 +78,31 @@ export interface RoundRecord {
   readonly skillFallbacks: number;
 }
 
+export const GateResultSchema = z.object({
+  passed: z.boolean(),
+  reasons: z.array(z.string()),
+  baselineRisk: z.number(),
+  candidateRisk: z.number(),
+  candidateViolations: z.number(),
+  shifts: z.object({
+    sooner: z.number(),
+    later: z.number(),
+    examples: z.array(
+      z.object({
+        seed: z.number(),
+        damageId: z.string(),
+        damageClass: z.enum(damageClasses),
+        emergencyRoute: z.boolean(),
+        nearSchool: z.boolean(),
+        trafficClass: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+        openedDay: z.number(),
+        before: z.number().nullable(),
+        after: z.number().nullable(),
+      }),
+    ),
+  }),
+}) satisfies z.ZodType<GateResult>;
+
 const RoundRecordSchema = z.object({
   round: z.number(),
   rules: z.array(RuleSchema),
@@ -94,13 +119,7 @@ const RoundRecordSchema = z.object({
     z.object({
       round: z.number(),
       proposal: RuleSchema.omit({ approvedBy: true }),
-      gate: z.object({
-        passed: z.boolean(),
-        reasons: z.array(z.string()),
-        baselineRisk: z.number(),
-        candidateRisk: z.number(),
-        candidateViolations: z.number(),
-      }),
+      gate: GateResultSchema,
       adopted: z.boolean(),
     }),
   ),

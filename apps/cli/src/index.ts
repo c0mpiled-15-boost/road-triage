@@ -2,8 +2,8 @@
 export { LlmAnalyst } from "./adapters/analyst.ts";
 export { Llm } from "./adapters/llm.ts";
 export { LlmSkill } from "./adapters/skill.ts";
-export { RuleSchema, loadRules, saveRules } from "./adapters/store.ts";
+export { GateResultSchema, RuleSchema, loadRules, saveRules } from "./adapters/store.ts";
 export { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 export type { Config } from "./config.ts";
-export { describeRule } from "./format.ts";
+export { describeRule, describeShifts } from "./format.ts";
 export { RUNS_DIR } from "./paths.ts";

@@ -1,5 +1,6 @@
 import type { CaseFacts, Decision, DamageClass, Rule, RuleWhen } from "@road-triage/domain";
-import type { DayTrace } from "@road-triage/factory";
+import { isSooner } from "@road-triage/factory";
+import type { DayTrace, RepairShift } from "@road-triage/factory";
 import type { ReferenceImage, RoundRecord } from "./adapters/store.ts";
 import { escape } from "./report.ts";
 
@@ -42,7 +43,7 @@ function confidenceBand(confidence: number): string {
   return confidence < 0.5 ? "低" : confidence < 0.8 ? "中" : "高";
 }
 
-function road(facts: CaseFacts): string {
+function road(facts: Pick<CaseFacts, "emergencyRoute" | "nearSchool" | "trafficClass">): string {
   return [
     facts.emergencyRoute ? "緊急路線" : undefined,
     facts.nearSchool ? "通学路" : undefined,
@@ -183,7 +184,7 @@ function why(
     const replay =
       outcome === undefined
         ? ""
-        : `第${outcome.round}ラウンドで提案され、replay でリスク ${outcome.gate.baselineRisk.toFixed(2)} → ${outcome.gate.candidateRisk.toFixed(2)}（${((outcome.gate.candidateRisk / outcome.gate.baselineRisk - 1) * 100).toFixed(1)}%）、ガードレール違反${outcome.gate.candidateViolations}件で採用。`;
+        : `第${outcome.round}ラウンドで提案され、replay でリスク ${outcome.gate.baselineRisk.toFixed(2)} → ${outcome.gate.candidateRisk.toFixed(2)}（${((outcome.gate.candidateRisk / outcome.gate.baselineRisk - 1) * 100).toFixed(1)}%）、ガードレール違反${outcome.gate.candidateViolations}件で採用。補修が早まった損傷${outcome.gate.shifts.sooner}件、遅れた損傷${outcome.gate.shifts.later}件。`;
     return rule === undefined
       ? `ルール ${escape(decision.ruleId)} に当たった。`
       : `ルール <b>${escape(rule.id)}</b>「${escape(describeWhen(rule.when))}」に当たったので、LLM に聞かずに優先度${rule.then.priority}・${rule.then.deadlineHours}時間とした。${escape(replay)}<br><span class="muted">分析モデルの根拠: ${escape(rule.rationale)}</span>`;
@@ -230,6 +231,16 @@ function reasonJa(reason: string): string {
   return reason === "guardrail violated" ? "ガードレール違反" : reason;
 }
 
+const dayJa = (day: number | null): string => (day === null ? "月末まで未補修" : `${day + 1}日目`);
+
+/** One damage whose repair day the proposal moved, labelled in words as well as colour. */
+function shiftItem(shift: RepairShift): string {
+  const label = isSooner(shift)
+    ? '<span class="ok">↑ 早まる</span>'
+    : '<span class="ng">↓ 遅れる</span>';
+  return `<li>${label} ${escape(`${CLASS[shift.damageClass].name}（${shift.damageClass}）・${road(shift)}、${shift.openedDay + 1}日目に発生（seed ${shift.seed}）: ${dayJa(shift.before)} → ${dayJa(shift.after)}`)}</li>`;
+}
+
 function roundCards(records: ReadonlyArray<RoundRecord>): string {
   return records
     .slice(1)
@@ -243,7 +254,7 @@ function roundCards(records: ReadonlyArray<RoundRecord>): string {
             : gate.passed
               ? '<span class="muted">承認されず</span>'
               : `<span class="ng">✕ ${escape(gate.reasons.map(reasonJa).join("、"))}</span>`;
-          return `<li><details><summary><span class="mono">${escape(proposal.id)}</span> ${escape(describeWhen(proposal.when))} → 優先度${proposal.then.priority} <span class="num">${change >= 0 ? "+" : ""}${change.toFixed(1)}%</span> ${verdict}</summary><p class="muted">${escape(proposal.rationale)}</p></details></li>`;
+          return `<li><details><summary><span class="mono">${escape(proposal.id)}</span> ${escape(describeWhen(proposal.when))} → 優先度${proposal.then.priority} <span class="num">${change >= 0 ? "+" : ""}${change.toFixed(1)}%</span> <span class="muted">早まる${gate.shifts.sooner}・遅れる${gate.shifts.later}</span> ${verdict}</summary><ul class="shifts">${gate.shifts.examples.map(shiftItem).join("")}</ul><p class="muted">${escape(proposal.rationale)}</p></details></li>`;
         })
         .join("");
       return `<article class="round"><h3>第${record.round}ラウンド <span class="muted">holdout リスク ${before.toFixed(2)} → ${record.holdout.riskExpected.toFixed(2)}、ルール${record.rules.length}本</span></h3><ol>${proposals || '<li class="muted">提案なし</li>'}</ol></article>`;
@@ -323,6 +334,7 @@ rect.s3, .sw.s3, .seg.s3 { fill: var(--s3); background: var(--s3); }
 .round p { margin: 4px 0 8px; }
 .ok { color: var(--good); font-weight: 600; }
 .ng { color: var(--critical); }
+.shifts { margin: 6px 0; padding-left: 4px; list-style: none; }
 .note { margin-top: 40px; color: var(--text-secondary); font-size: 12px; max-width: 70em; }
 </style>
 </head>
@@ -357,7 +369,7 @@ ${originBar(input.after, `最後のルール（${last.rules.length}本）`)}
 ${caseRows(input.after, last.rules, input.records, input.models.skill)}
 
 <h2>4. 改善ループの各ラウンド</h2>
-<p class="lead">分析モデルの提案ごとに、改善用の10シードで replay したリスクの変化（マイナスほど良い）と結果。採用の条件は 0.5% 以上の改善とガードレール違反0件で、そのうえで人が承認する。holdout リスクは採用に使っていない5シードで測った値。</p>
+<p class="lead">分析モデルの提案ごとに、改善用の10シードで replay したリスクの変化（マイナスほど良い）と結果。採用の条件は 0.5% 以上の改善とガードレール違反0件で、そのうえで人が承認する。「早まる・遅れる」は、同じシードを提案ありとなしで走らせ、実在する損傷の補修日が動いた件数（10シードの合計）。リスクが下がっても、待たされる損傷は出る。行を押すと、賭かっているリスク（動いた日数×その損傷の1日のリスク）が大きい例を、早まる側と遅れる側から3件ずつ出す。holdout リスクは採用に使っていない5シードで測った値。</p>
 <section class="rounds">
 ${roundCards(input.records)}
 </section>

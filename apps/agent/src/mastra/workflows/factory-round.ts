@@ -1,12 +1,14 @@
 import { join } from "node:path";
 import { createStep, createWorkflow } from "@mastra/core/workflows";
 import {
+  GateResultSchema,
   Llm,
   LlmAnalyst,
   LlmSkill,
   RUNS_DIR,
   RuleSchema,
   describeRule,
+  describeShifts,
   episodesOf,
   loadApiKey,
   loadConfig,
@@ -50,16 +52,7 @@ function getFactory(): Promise<Factory> {
 }
 
 const ProposalSchema = RuleSchema.omit({ approvedBy: true });
-const ReviewSchema = z.object({
-  proposal: ProposalSchema,
-  gate: z.object({
-    passed: z.boolean(),
-    reasons: z.array(z.string()),
-    baselineRisk: z.number(),
-    candidateRisk: z.number(),
-    candidateViolations: z.number(),
-  }),
-});
+const ReviewSchema = z.object({ proposal: ProposalSchema, gate: GateResultSchema });
 
 const analyze = createStep({
   id: "analyze",
@@ -107,7 +100,11 @@ const replay = createStep({
       rules: inputData.rules,
       reviews: outcomes.map(({ proposal, gate }) => ({
         proposal,
-        gate: { ...gate, reasons: [...gate.reasons] },
+        gate: {
+          ...gate,
+          reasons: [...gate.reasons],
+          shifts: { ...gate.shifts, examples: [...gate.shifts.examples] },
+        },
       })),
     };
   },
@@ -120,7 +117,13 @@ const approve = createStep({
   outputSchema: z.object({ rules: z.array(RuleSchema), approved: z.array(ProposalSchema) }),
   suspendSchema: z.object({
     candidates: z.array(
-      z.object({ id: z.string(), rule: z.string(), rationale: z.string(), replay: z.string() }),
+      z.object({
+        id: z.string(),
+        rule: z.string(),
+        rationale: z.string(),
+        replay: z.string(),
+        moves: z.array(z.string()).describe("Who gets fixed sooner and who waits longer"),
+      }),
     ),
   }),
   resumeSchema: z.object({
@@ -140,6 +143,7 @@ const approve = createStep({
           rule: describeRule(proposal),
           rationale: proposal.rationale,
           replay: `risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${((gate.candidateRisk / gate.baselineRisk - 1) * 100).toFixed(1)}%), guardrail violations ${gate.candidateViolations}`,
+          moves: describeShifts(gate.shifts),
         })),
       });
     }
