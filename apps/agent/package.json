@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mastra/core": "catalog:",
+    "@road-triage/cli": "workspace:*",
     "@road-triage/domain": "workspace:*",
     "@road-triage/factory": "workspace:*",
     "@road-triage/sim": "workspace:*",

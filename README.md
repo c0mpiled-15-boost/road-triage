@@ -45,6 +45,17 @@ rose from 2.3% to 23.0%, with zero guardrail violations, for about $0.08 of API 
 on the simulator, not
 a measured result.
 
+The same round also runs as a Mastra workflow, `factory-round`: analyze → replay → approve → adopt.
+
+```sh
+pnpm --filter @road-triage/agent dev              # Mastra Studio at http://localhost:4111
+```
+
+The approve step suspends with the rules that passed the gate. Resume it in Studio with
+`{"adopt": ["R010"]}` (or `[]`) to write the chosen rules to `data/rules.json`; the adopt step then
+reports the change on the held-out seeds. Unlike the CLI, the workflow replays each proposal as if
+every earlier passing proposal were adopted, and it does not carry rejected proposals between runs.
+
 `data/rules.json` holds the rules in force. Every model call is logged to `runs/llm.jsonl` and
 cached under `runs/cache/`. Models, seeds, simulator load and the gate margin are in
 `data/config.json`; the skill and analyst prompts are `data/skill.md` and `data/analyst.md`.
@@ -59,7 +70,7 @@ packages/sim      synthetic road network, deterioration, noisy detection stream 
 packages/triage   dedupe → guardrail → compiled rules → LLM skill port → crew plan (pure)
 packages/factory  episode runner, replay gate, improvement loop, analyst/approval ports (pure)
 apps/cli          adapters: OpenAI skill and analyst, terminal approval, file store, HTML report
-apps/agent        Mastra adapter (placeholder)
+apps/agent        Mastra workflow for one factory round, reusing the CLI's adapters
 ```
 
 - Pure layers import only inner workspace layers: no npm packages, no `node:` built-ins.

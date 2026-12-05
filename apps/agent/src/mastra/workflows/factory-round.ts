@@ -1,0 +1,207 @@
+import { join } from "node:path";
+import { createStep, createWorkflow } from "@mastra/core/workflows";
+import {
+  Llm,
+  LlmAnalyst,
+  LlmSkill,
+  RUNS_DIR,
+  RuleSchema,
+  describeRule,
+  episodesOf,
+  loadApiKey,
+  loadConfig,
+  loadPrompt,
+  loadRules,
+  saveRules,
+} from "@road-triage/cli";
+import type { Config } from "@road-triage/cli";
+import { allSituations } from "@road-triage/domain";
+import type { Rule } from "@road-triage/domain";
+import { evaluate, propose, review } from "@road-triage/factory";
+import { z } from "zod";
+
+interface Factory {
+  readonly config: Config;
+  readonly llm: Llm;
+  readonly skill: LlmSkill;
+}
+
+let factory: Promise<Factory> | undefined;
+
+/** One model client and skill per process; the skill judges every situation once (cached on disk). */
+function getFactory(): Promise<Factory> {
+  factory ??= (async () => {
+    const config = loadConfig();
+    const llm = new Llm({
+      apiKey: loadApiKey(),
+      runsDir: RUNS_DIR,
+      prices: config.pricesUsdPerMillionTokens,
+    });
+    const skill = new LlmSkill({
+      llm,
+      model: config.models.skill,
+      instructions: loadPrompt("skill"),
+      cacheDir: join(RUNS_DIR, "cache"),
+    });
+    await skill.prepare(allSituations());
+    return { config, llm, skill };
+  })();
+  return factory;
+}
+
+const ProposalSchema = RuleSchema.omit({ approvedBy: true });
+const ReviewSchema = z.object({
+  proposal: ProposalSchema,
+  gate: z.object({
+    passed: z.boolean(),
+    reasons: z.array(z.string()),
+    baselineRisk: z.number(),
+    candidateRisk: z.number(),
+    candidateViolations: z.number(),
+  }),
+});
+
+const analyze = createStep({
+  id: "analyze",
+  description:
+    "Simulate a month under the rules in data/rules.json; the analyst model proposes new rules.",
+  inputSchema: z.object({}),
+  outputSchema: z.object({ rules: z.array(RuleSchema), proposals: z.array(ProposalSchema) }),
+  execute: async () => {
+    const { config, llm, skill } = await getFactory();
+    const rules = loadRules();
+    const analyst = new LlmAnalyst({
+      llm,
+      model: config.models.analyst,
+      instructions: loadPrompt("analyst"),
+      maxProposals: config.maxProposalsPerRound,
+      existingRules: rules,
+    });
+    const proposals = await propose(
+      { rules, history: [], improvement: episodesOf(config, config.seeds.improvement) },
+      { skill, analyst },
+    );
+    return { rules: [...rules], proposals: [...proposals] };
+  },
+});
+
+const replay = createStep({
+  id: "replay",
+  description:
+    "Replay each proposal on the improvement seeds, on top of the earlier ones that passed; keep only those that cut risk and never break the guardrail.",
+  inputSchema: analyze.outputSchema,
+  outputSchema: z.object({ rules: z.array(RuleSchema), reviews: z.array(ReviewSchema) }),
+  execute: async ({ inputData }) => {
+    const { config, skill } = await getFactory();
+    const { outcomes } = await review(
+      {
+        round: 1,
+        rules: inputData.rules,
+        proposals: inputData.proposals,
+        improvement: episodesOf(config, config.seeds.improvement),
+        minImprovement: config.minRiskImprovement,
+      },
+      { skill, approval: { approve: async () => "auto" } },
+    );
+    return {
+      rules: inputData.rules,
+      reviews: outcomes.map(({ proposal, gate }) => ({
+        proposal,
+        gate: { ...gate, reasons: [...gate.reasons] },
+      })),
+    };
+  },
+});
+
+const approve = createStep({
+  id: "approve",
+  description: "A person adopts or declines each rule that passed the replay gate.",
+  inputSchema: replay.outputSchema,
+  outputSchema: z.object({ rules: z.array(RuleSchema), approved: z.array(ProposalSchema) }),
+  suspendSchema: z.object({
+    candidates: z.array(
+      z.object({ id: z.string(), rule: z.string(), rationale: z.string(), replay: z.string() }),
+    ),
+  }),
+  resumeSchema: z.object({
+    adopt: z
+      .array(z.string())
+      .describe('Ids of the rules to adopt, e.g. ["R010"]; [] declines all'),
+  }),
+  execute: async ({ inputData, resumeData, suspend }) => {
+    const passed = inputData.reviews.filter((entry) => entry.gate.passed);
+    if (passed.length === 0) {
+      return { rules: inputData.rules, approved: [] };
+    }
+    if (resumeData === undefined) {
+      return suspend({
+        candidates: passed.map(({ proposal, gate }) => ({
+          id: proposal.id,
+          rule: describeRule(proposal),
+          rationale: proposal.rationale,
+          replay: `risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${((gate.candidateRisk / gate.baselineRisk - 1) * 100).toFixed(1)}%), guardrail violations ${gate.candidateViolations}`,
+        })),
+      });
+    }
+    const chosen = new Set(resumeData.adopt);
+    return {
+      rules: inputData.rules,
+      approved: passed.map((entry) => entry.proposal).filter(({ id }) => chosen.has(id)),
+    };
+  },
+});
+
+const adopt = createStep({
+  id: "adopt",
+  description:
+    "Write the approved rules to data/rules.json and measure the change on held-out seeds.",
+  inputSchema: approve.outputSchema,
+  outputSchema: z.object({
+    adopted: z.array(z.string()),
+    rulesInForce: z.number(),
+    holdout: z.object({
+      riskBefore: z.number(),
+      riskAfter: z.number(),
+      ruleDecidedBefore: z.number(),
+      ruleDecidedAfter: z.number(),
+    }),
+  }),
+  execute: async ({ inputData }) => {
+    const { config, skill } = await getFactory();
+    const holdout = episodesOf(config, config.seeds.holdout);
+    const rules: ReadonlyArray<Rule> = [
+      ...inputData.rules,
+      ...inputData.approved.map((proposal) => ({ ...proposal, approvedBy: "human" as const })),
+    ];
+    if (inputData.approved.length > 0) {
+      saveRules(rules);
+    }
+    const before = await evaluate(holdout, inputData.rules, skill);
+    const after = await evaluate(holdout, rules, skill);
+    return {
+      adopted: inputData.approved.map(({ id }) => id),
+      rulesInForce: rules.length,
+      holdout: {
+        riskBefore: before.riskExpected,
+        riskAfter: after.riskExpected,
+        ruleDecidedBefore: before.ruleDecidedRatio,
+        ruleDecidedAfter: after.ruleDecidedRatio,
+      },
+    };
+  },
+});
+
+/** One factory round: propose → replay gate → a person approves (suspends) → adopt and report. */
+// oxlint-disable-next-line unicorn/prefer-top-level-await -- Mastra's step builder, not a promise chain
+export const factoryRound = createWorkflow({
+  id: "factory-round",
+  description:
+    "Compile triage judgements into rules: the analyst proposes, the replay gate filters, a person approves, the rules file is updated.",
+  inputSchema: z.object({}),
+  outputSchema: adopt.outputSchema,
+})
+  .then(analyze)
+  .then(replay)
+  .then(approve)
+  .then(adopt)
+  .commit();

@@ -252,6 +252,9 @@ importers:
       '@mastra/core':
         specifier: 'catalog:'
         version: 1.87.0(zod@4.6.7)
+      '@road-triage/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@road-triage/domain':
         specifier: workspace:*
         version: link:../../packages/domain

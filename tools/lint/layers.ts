@@ -19,7 +19,11 @@ export const layers: Readonly<Record<LayerName, Layer>> = {
   triage: { dir: "packages/triage", mayImport: ["domain"], pure: true },
   factory: { dir: "packages/factory", mayImport: ["domain", "sim", "triage"], pure: true },
   cli: { dir: "apps/cli", mayImport: ["domain", "sim", "triage", "factory"], pure: false },
-  agent: { dir: "apps/agent", mayImport: ["domain", "sim", "triage", "factory"], pure: false },
+  agent: {
+    dir: "apps/agent",
+    mayImport: ["domain", "sim", "triage", "factory", "cli"],
+    pure: false,
+  },
   web: { dir: "apps/web", mayImport: ["domain"], pure: false },
 };
 

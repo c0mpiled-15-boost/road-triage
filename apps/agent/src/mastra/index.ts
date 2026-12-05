@@ -1,4 +1,9 @@
 import { Mastra } from "@mastra/core/mastra";
+import { InMemoryStore } from "@mastra/core/storage";
+import { factoryRound } from "./workflows/factory-round.ts";
 
-/** Adapter layer only. Workflows wrap @road-triage/factory once the core loop runs end to end. */
-export const mastra = new Mastra({});
+/** Adapter layer only: the workflow drives @road-triage/factory with the CLI's OpenAI adapters. */
+export const mastra = new Mastra({
+  workflows: { factoryRound },
+  storage: new InMemoryStore(),
+});

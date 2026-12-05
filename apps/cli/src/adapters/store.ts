@@ -7,7 +7,7 @@ import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
 import type { LlmUsage } from "./llm.ts";
 
-const RuleSchema = z.object({
+export const RuleSchema = z.object({
   id: z.string(),
   when: z.object({
     damageClass: z.enum(damageClasses).optional(),

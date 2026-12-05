@@ -1,23 +1,18 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { allSituations } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
 import { evaluate, runRound } from "@road-triage/factory";
-import type { EpisodeConfig } from "@road-triage/factory";
 import { LlmAnalyst } from "./adapters/analyst.ts";
 import { TerminalApproval } from "./adapters/approval.ts";
 import { Llm } from "./adapters/llm.ts";
 import { LlmSkill } from "./adapters/skill.ts";
 import { RunStore, loadRules, saveRules } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
-import { loadConfig, loadPrompt } from "./config.ts";
+import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { describeRule, percent, yen } from "./format.ts";
-import { ROOT, RUNS_DIR } from "./paths.ts";
+import { RUNS_DIR } from "./paths.ts";
 import { renderReport } from "./report.ts";
-
-/** First one set wins: a service-account key, then a regular API key under either common name. */
-const API_KEY_VARIABLES = ["OPEN_AI_SERVICE_ACCOUNT", "OPEN_AI_API_KEY", "OPENAI_API_KEY"] as const;
 
 const USAGE = "usage: node apps/cli/src/cli.ts run [--rounds 3] [--auto-approve] [--fresh]\n";
 
@@ -39,28 +34,10 @@ async function run(options: {
   autoApprove: boolean;
   fresh: boolean;
 }): Promise<void> {
-  const envFile = join(ROOT, ".env");
-  if (existsSync(envFile)) {
-    process.loadEnvFile(envFile);
-  }
-  const apiKey = API_KEY_VARIABLES.map((name) => process.env[name]).find(
-    (value) => value !== undefined && value !== "",
-  );
-  if (apiKey === undefined) {
-    throw new Error(
-      `Set one of ${API_KEY_VARIABLES.join(", ")} (in the environment or .env at the repository root)`,
-    );
-  }
-
+  const apiKey = loadApiKey();
   const config = loadConfig();
-  const episodes = (seeds: ReadonlyArray<number>): ReadonlyArray<EpisodeConfig> =>
-    seeds.map((seed) => ({
-      world: { ...config.world, seed },
-      days: config.episode.days,
-      crews: config.episode.crews,
-    }));
-  const improvement = episodes(config.seeds.improvement);
-  const holdout = episodes(config.seeds.holdout);
+  const improvement = episodesOf(config, config.seeds.improvement);
+  const holdout = episodesOf(config, config.seeds.holdout);
 
   const llm = new Llm({ apiKey, runsDir: RUNS_DIR, prices: config.pricesUsdPerMillionTokens });
   const skill = new LlmSkill({

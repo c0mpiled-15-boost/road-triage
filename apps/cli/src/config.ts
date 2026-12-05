@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { EpisodeConfig } from "@road-triage/factory";
 import { z } from "zod";
-import { DATA_DIR } from "./paths.ts";
+import { DATA_DIR, ROOT } from "./paths.ts";
 
 const ConfigSchema = z.object({
   models: z.object({ skill: z.string(), analyst: z.string() }),
@@ -35,4 +36,33 @@ export function loadConfig(): Config {
 
 export function loadPrompt(name: "skill" | "analyst"): string {
   return readFileSync(join(DATA_DIR, `${name}.md`), "utf8");
+}
+
+/** One simulated period per seed, with the world, length and crews from the config. */
+export function episodesOf(config: Config, seeds: ReadonlyArray<number>): Array<EpisodeConfig> {
+  return seeds.map((seed) => ({
+    world: { ...config.world, seed },
+    days: config.episode.days,
+    crews: config.episode.crews,
+  }));
+}
+
+/** First one set wins: a service-account key, then a regular API key under either common name. */
+const API_KEY_VARIABLES = ["OPEN_AI_SERVICE_ACCOUNT", "OPEN_AI_API_KEY", "OPENAI_API_KEY"] as const;
+
+/** Reads the OpenAI key from the environment, after loading .env at the repository root if present. */
+export function loadApiKey(): string {
+  const envFile = join(ROOT, ".env");
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
+  const apiKey = API_KEY_VARIABLES.map((name) => process.env[name]).find(
+    (value) => value !== undefined && value !== "",
+  );
+  if (apiKey === undefined) {
+    throw new Error(
+      `Set one of ${API_KEY_VARIABLES.join(", ")} (in the environment or .env at the repository root)`,
+    );
+  }
+  return apiKey;
 }

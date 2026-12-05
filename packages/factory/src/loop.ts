@@ -4,7 +4,7 @@ import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
 import { summarizeByPriority, summarizeBySituation } from "./analysis.ts";
 import { gate } from "./gate.ts";
-import type { AnalystPort, ApprovalPort, ProposalOutcome } from "./ports.ts";
+import type { AnalystPort, ApprovalPort, ProposalOutcome, RuleProposal } from "./ports.ts";
 
 export interface RoundReport {
   readonly round: number;
@@ -35,44 +35,68 @@ export interface RoundInput {
 
 /** One factory round: run, analyse, gate on improvement seeds, ask a person, adopt, report on holdout. */
 export async function runRound(input: RoundInput, deps: LoopDeps): Promise<RoundReport> {
-  const { round, rules, history, improvement, holdout, minImprovement } = input;
-  const [first] = improvement;
+  const proposals = await propose(input, deps);
+  const { rules, outcomes } = await review({ ...input, proposals }, deps);
+  return {
+    round: input.round,
+    rules,
+    holdout: await evaluate(input.holdout, rules, deps.skill),
+    proposals: outcomes,
+  };
+}
+
+/** Runs one month under the adopted rules on the first improvement seed and asks the analyst. */
+export async function propose(
+  input: Pick<RoundInput, "rules" | "history" | "improvement">,
+  deps: Pick<LoopDeps, "skill" | "analyst">,
+): Promise<ReadonlyArray<RuleProposal>> {
+  const [first] = input.improvement;
   if (first === undefined) {
     throw new Error("at least one improvement seed is required");
   }
-  const result = await runEpisode(first, rules, deps.skill);
-  const proposals = await deps.analyst.propose({
-    rules,
+  const result = await runEpisode(first, input.rules, deps.skill);
+  return deps.analyst.propose({
+    rules: input.rules,
     metrics: result.metrics,
     situations: summarizeBySituation(result.records).slice(0, 25),
     priorityBands: summarizeByPriority(result.records),
-    history,
+    history: input.history,
   });
+}
 
-  const adoptedRules = [...rules];
+/**
+ * Replays proposals one at a time, in order, each on top of the rules adopted so far, and asks
+ * for approval only when the gate passes.
+ */
+export async function review(
+  input: Pick<RoundInput, "round" | "rules" | "improvement" | "minImprovement"> & {
+    readonly proposals: ReadonlyArray<RuleProposal>;
+  },
+  deps: Pick<LoopDeps, "skill" | "approval">,
+): Promise<{ rules: ReadonlyArray<Rule>; outcomes: ReadonlyArray<ProposalOutcome> }> {
+  const adoptedRules = [...input.rules];
   const outcomes: Array<ProposalOutcome> = [];
-  for (const proposal of proposals) {
+  for (const proposal of input.proposals) {
     const trial: Rule = { ...proposal, approvedBy: "auto" };
     const verdict = await gate(
-      improvement,
+      input.improvement,
       adoptedRules,
       [...adoptedRules, trial],
       deps.skill,
-      minImprovement,
+      input.minImprovement,
     );
     const approvedBy = verdict.passed ? await deps.approval.approve(proposal, verdict) : undefined;
     if (approvedBy !== undefined) {
       adoptedRules.push({ ...proposal, approvedBy });
     }
-    outcomes.push({ round, proposal, gate: verdict, adopted: approvedBy !== undefined });
+    outcomes.push({
+      round: input.round,
+      proposal,
+      gate: verdict,
+      adopted: approvedBy !== undefined,
+    });
   }
-
-  return {
-    round,
-    rules: adoptedRules,
-    holdout: await evaluate(holdout, adoptedRules, deps.skill),
-    proposals: outcomes,
-  };
+  return { rules: adoptedRules, outcomes };
 }
 
 /** Mean metrics over several seeds under one rule set. */
