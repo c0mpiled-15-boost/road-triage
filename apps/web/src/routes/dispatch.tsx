@@ -15,7 +15,7 @@ function Dispatch() {
     <section className="day">
       <header className="desk-head">
         <div>
-          <h2>今日の配班</h2>
+          <h2>今日の対応</h2>
           <span>{releaseLine(view)}</span>
         </div>
       </header>

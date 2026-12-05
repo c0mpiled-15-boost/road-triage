@@ -626,3 +626,7 @@ button.primary:hover {
     display: none;
   }
 }
+.empty-note {
+  padding: 15px 12px;
+  color: var(--muted);
+}

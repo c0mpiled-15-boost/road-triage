@@ -7,18 +7,20 @@ export const CITY = { name: "潮見野市", unit: "道路維持課" } as const;
 
 const menu = [
   { to: "/", label: "届いた連絡", icon: "inbox", count: "pending" },
-  { to: "/dispatch", label: "今日の配班", icon: "calendar", count: undefined },
-  { to: "/notices", label: "お知らせ", icon: "rules", count: "notices" },
+  { to: "/dispatch", label: "今日の対応", icon: "calendar", count: undefined },
+  { to: "/review", label: "改善案レビュー", icon: "rules", count: "review" },
+  { to: "/releases", label: "更新通知", icon: "bell", count: undefined },
 ] as const satisfies ReadonlyArray<{
   to: string;
   label: string;
   icon: IconName;
-  count: "pending" | "notices" | undefined;
+  count: "pending" | "review" | undefined;
 }>;
 
 export interface ShellCounts {
   readonly pending: number;
-  readonly notices: number;
+  /** Factory proposals waiting for the supervisor's decision. */
+  readonly review: number;
   /** The desk's date, written by the server so the page does not change on hydration. */
   readonly today: string;
 }

@@ -2,19 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { loadDesk } from "../desk/load.ts";
 import { ReleasesView } from "../triage/TriageView.tsx";
 
-export const Route = createFileRoute("/notices")({
+export const Route = createFileRoute("/releases")({
   loader: () => loadDesk(),
   staleTime: Number.POSITIVE_INFINITY,
-  component: Notices,
+  component: Releases,
 });
 
-function Notices() {
+function Releases() {
   return (
     <section className="day">
       <header className="desk-head">
         <div>
-          <h2>お知らせ</h2>
-          <span>ファクトリーから届いたルールの版</span>
+          <h2>更新通知</h2>
+          <span>公開されたルールの版と、適用日</span>
         </div>
       </header>
       <ReleasesView view={Route.useLoaderData()} />

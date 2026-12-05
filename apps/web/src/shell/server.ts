@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { currentDesk } from "../desk/load.ts";
 import { loadInbox } from "../inbox/store.ts";
 
 import type { ShellCounts } from "./Shell.tsx";
@@ -16,7 +15,8 @@ const dateFormat = new Intl.DateTimeFormat("ja-JP", {
 export const getShellCounts = createServerFn({ method: "GET" }).handler(
   async (): Promise<ShellCounts> => ({
     pending: loadInbox().inquiries.filter(({ caseId }) => caseId === null).length,
-    notices: (await currentDesk()).releases.length,
+    // Filled once the factory hands proposals to the desk (factory-round over HTTP).
+    review: 0,
     today: dateFormat.format(new Date()),
   }),
 );
