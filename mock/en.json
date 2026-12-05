@@ -532,5 +532,14 @@
   "すべて": "All",
   "自治体の更新": "Local releases",
   "提供会社が、複数の自治体で使える回答文を審査します。": "The product team is reviewing the reply template for reuse across municipalities.",
-  "新しい通知はありません。": "No notifications in this category."
+  "新しい通知はありません。": "No notifications in this category.",
+  "追加の連絡を記録": "Log follow-up",
+  "当日の対応順を変更": "Change dispatch order",
+  "変更理由": "Reason for the change",
+  "この日だけ変更": "Apply for this day",
+  "作業予定を再確認してください。": "The schedule changed. Review it again.",
+  "当日の対応順を保存しました。": "Dispatch order saved for this day.",
+  "上へ移動": "Move up",
+  "下へ移動": "Move down",
+  "直近の順番変更": "Latest dispatch change"
 }

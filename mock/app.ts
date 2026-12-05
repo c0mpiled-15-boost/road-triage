@@ -377,7 +377,7 @@ function renderProduct(){
   if(!owner){
     home.innerHTML='<a class="trace-link" href="#updates">← 通知一覧</a><header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
     '<form id="feedbackForm" class="feedback-box"><h3>窓口で使えそうですか？</h3><div class="votes">'+(['good','bad'] as const).map(v=>'<button type="button" data-vote="'+v+'" aria-pressed="'+(vote?.vote===v)+'">'+fbIcon(v)+(v==='good'?'役に立つ':'改善してほしい')+'</button>').join('')+'</div><label for="noteText">現場で気づいたこと <small>任意</small></label><textarea id="noteText" rows="2" maxlength="500" placeholder="例：予定なのか確定なのか、電話で説明しやすくなった">'+safe(vote?.comment??'')+'</textarea><button class="primary" type="submit">'+(vote?'評価を更新':'評価を送る')+'</button></form>'+
-    (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+(d.reason?'<span translate=no>'+safe(d.reason)+'</span>':'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
+    '</div>'+side+'</div>'
     let selectedVote=vote?.vote
     home.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach(b=>{b.onclick=()=>{
       selectedVote=b.dataset.vote as Reaction;home.querySelectorAll<HTMLElement>('[data-vote]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)))
@@ -387,7 +387,7 @@ function renderProduct(){
       const latest=readProduct();latest.feedback[city]={vote:selectedVote,comment:byId<HTMLTextAreaElement>('noteText').value.trim()};latest.proposed=true
       persistProduct(latest);renderProduct();say('評価を保存しました。提供会社で共通化の判断材料として確認できます。')
     }
-    on('enableReply',()=>{const fresh=readProduct();fresh.enabled[city]=!replyIsEnabled(fresh,city);persistProduct(fresh);renderProduct();say('この自治体の回答案に反映しました。')})
+
     return
   }
   const header='<header class="feed-head"><div><span class="ref">提供会社　/　プロダクトオーナー</span><h2>共通化の提案</h2></div><span class="feed-date">判断待ち '+(d.proposed&&!d.decision?'1':'0')+' 件</span></header>'
@@ -466,6 +466,7 @@ type RoadCase = {
   assignment?: { crew: string; due: string }; finding?: string
 }
 type Workspace = {
+  visitOrders?:VisitOrder[]
   cases: RoadCase[]; weights: Weights; version:number; trials:Trial[]; log:string[]
   imports:string[]; observation?:{caseId:number;version:number;day:number;previousDay?:number}
 }
@@ -647,9 +648,9 @@ function inbox(){
     '<div class="block"><p class="meta">'+safe(first.channel)+'受付　'+safe(first.time)+'</p>'+
     '<blockquote class="resident">'+safe(first.text)+'</blockquote></div>'+
     (c.finding?'<div class="block"><h3>巡回所見</h3><p>'+safe(c.finding)+'</p></div>':'')+
-    '<div class="case-action">'+assignment+button('caseAction',action,true)+'</div>'+history+
+    '<div class="case-action">'+assignment+button('caseAction',action,true)+' '+button('followupReport','追加の連絡を記録')+'</div>'+history+
     (trialForCase(c.id)?'<button class="text" id="caseTicket">この案件の改善票を見る</button>':'')
-  on('backList',()=>go('intake'));on('caseTicket',()=>go('review/'+trialForCase(c.id)!.id))
+  on('followupReport',()=>addReport(c.id));on('backList',()=>go('intake'));on('caseTicket',()=>go('review/'+trialForCase(c.id)!.id))
   on('caseAction',()=>{if(pending)requestInspection(c);else if(requested)recordFinding(c);else {select('workDate').value=String(plan().get(c.id)?.day??1);go('dispatch/'+c.id)}})
 }
 function form(title:string,fields:string,submitLabel:string,fn:()=>void){
@@ -674,7 +675,7 @@ function recordFinding(c:RoadCase){
     state.log.unshift(number(c.id)+'　現地の結果を登録');fieldChanged(c);say(trialForCase(c.id)?'所見を保存し、配班の変更案を自動検証しました。':'所見を保存し、補修予定を再計算しました。')
   })
 }
-function addReport(){
+function addReport(existingId?:number){
   form('通報を登録','<label class="field">場所<select id="linkCase"><option value="0">新しい場所</option>'+state.cases.map(c=>'<option value="'+c.id+'">'+safe(c.place)+'</option>').join('')+'</select></label><label class="field" id="placeField">場所・目印<input id="place" maxlength="64" required></label><label class="field">受付方法<select id="channel"><option>電話</option><option>Web</option><option>窓口</option><option>巡回</option></select></label><label class="field">受け取った内容<textarea required rows="3" maxlength="500" id="reportText"></textarea></label>','台帳に登録する',()=>{
     const text=byId<HTMLTextAreaElement>('reportText').value.trim()
     const r={text,channel:select('channel').value,time:'12月1日'}
@@ -686,23 +687,59 @@ function addReport(){
     }
     input('search').value='';input('pendingOnly').checked=false;save();go('intake/'+selected,'通報を台帳に登録しました。')
   })
+  if(existingId){select('linkCase').value=String(existingId);byId('placeField').hidden=true;input('place').required=false}
   select('linkCase').onchange=()=>{const isNew=select('linkCase').value==='0';byId('placeField').hidden=!isNew;input('place').required=isNew}
 }
+type VisitOrder={day:number;version:number;before:number[];after:number[];reason:string}
+function workQueue(day:number,jobs:Plan){
+  const base=[...jobs].filter(([,slot])=>slot.day===day).map(([id])=>id)
+  const last=state.visitOrders?.find(x=>x.day===day && x.version===state.version)
+  const keep=last?.after.filter(id=>base.includes(id))??[]
+  return [...keep,...base.filter(id=>!keep.includes(id))]
+}
+function moveVisit(day:number,from:number,to:number){
+  const before=workQueue(day,plan())
+  if(from===to||!before.includes(from)||!before.includes(to))return
+  const after=before.filter(id=>id!==from)
+  after.splice(before.indexOf(to),0,from)
+  form('当日の対応順を変更','<p>'+safe(caseBy(from).place)+'　'+(before.indexOf(from)+1)+' → '+(after.indexOf(from)+1)+'</p><label class="field">変更理由<textarea id="visitReason" required rows="2" maxlength="350"></textarea></label>','この日だけ変更',()=>{
+    const current=workQueue(day,plan())
+    if(current.join()!==before.join()){say('作業予定を再確認してください。');return}
+    const item={day,version:state.version,before,after,reason:byId<HTMLTextAreaElement>('visitReason').value.trim()}
+    state.visitOrders??=[]
+    state.visitOrders.unshift(item);state.log.unshift('T1 · '+number(from)+' · '+item.reason);job=from;save();say('当日の対応順を保存しました。')
+  })
+}
+function renderVisitOrder(day:number,jobs:Plan){
+  const ids=workQueue(day,jobs)
+  return ids.map((id,i)=>'<div class="visit-row" data-visit="'+id+'" draggable="'+(ids.length>1)+'"><button data-job="'+id+'" class="job '+(id===job?'active':'')+'" aria-pressed="'+(id===job)+'"><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+safe(caseBy(id).place)+'</strong><small>第'+jobs.get(id)!.crew+'班</small></button>'+ (ids.length>1?'<div class="visit-tools"><button data-shift="-1" aria-label="上へ移動" '+(i===0?'disabled':'')+'>↑</button><button data-shift="1" aria-label="下へ移動" '+(i===ids.length-1?'disabled':'')+'>↓</button></div>':'')+'</div>').join('')
+}
+
 function schedule(){
   const day=Number(select('workDate').value), jobs=plan(), assigned=[...jobs].filter(([,a])=>a.day===day)
   byId('resources').textContent=cities[city].crews+'班 ・ 1班あたり6時間'
   byId('time').textContent=assigned.length+'件を予定'
-  const visible=state.cases.filter(c=> (jobs.get(c.id)?.day??6)>=day)
-    .sort((a,b)=>(jobs.get(a.id)?.day??6)-(jobs.get(b.id)?.day??6)||a.receivedOrder-b.receivedOrder)
-  if(!visible.some(c=>c.id===job))job=visible[0]?.id??0
-  const label=(c:RoadCase)=>{const a=jobs.get(c.id);return a?(a.day===day?'第'+a.crew+'班':'12月'+a.day+'日予定'):c.stage==='現地確認済み'?'期間内に枠なし':'現地確認待ち'}
-  byId('queue').innerHTML=visible.map(c=>'<button data-job="'+c.id+'" class="job '+(job===c.id?'active':'')+'" aria-pressed="'+(job===c.id)+'"><span>'+String(c.id).padStart(2,'0')+'</span><strong>'+safe(c.place)+'</strong>'+chip(label(c))+'</button>').join('')||'<p class="empty">この日の作業はありません。</p>'
+  const ids=workQueue(day,jobs)
+  const selectedJob=caseBy(job)
+  if(!ids.includes(job)&&!(location.hash==='#dispatch/'+job && selectedJob))job=ids[0]??0
+  const label=(c:RoadCase)=>{const a=jobs.get(c.id);return a?uiPreview(2,a.day,a.crew):c.stage==='現地確認済み'?'期間内に枠なし':'現地確認待ち'}
+  const queue=byId('queue')
+  queue.innerHTML=renderVisitOrder(day,jobs)||'<p class="empty">この日の作業はありません。</p>'
+  queue.querySelectorAll<HTMLElement>('[data-visit]').forEach(row=>{
+    const id=Number(row.dataset.visit)
+    row.ondragstart=e=>{e.dataTransfer?.setData('text/plain',String(id))}
+    row.ondragover=e=>e.preventDefault()
+    row.ondrop=e=>{e.preventDefault();moveVisit(day,Number(e.dataTransfer?.getData('text/plain')),id)}
+    row.querySelectorAll<HTMLButtonElement>('[data-shift]').forEach(b=>b.onclick=()=>moveVisit(day,id,ids[ids.indexOf(id)+Number(b.dataset.shift)]))
+  })
+  const last=state.visitOrders?.find(x=>x.day===day&&x.version===state.version)
+  byId('visitHistory').innerHTML=last?'<details><summary>直近の順番変更</summary><p>T1 · v'+last.version+'　'+last.before.map(number).join(' / ')+' → '+last.after.map(number).join(' / ')+'</p><p translate="no">'+safe(last.reason)+'</p></details>':''
   const spent=state.cases.filter(c=>(jobs.get(c.id)?.day??6)<=day).reduce((v,c)=>v+c.cost,0)
   byId('balance').textContent='この日までの作業を含む残予算　'+costText(cities[city].budget-spent)
   if(!job){byId('reply').textContent='別の作業日を選べます。';return}
   const c=caseBy(job),a=jobs.get(job)
   const info=a?replyText(a.day,a.crew,replyIsEnabled(readProduct(),city)):c.stage==='現地確認済み'?'現地確認は済んでいます。今回の5日間では、作業時間と予算内に補修枠を確保できていません。':'現地確認後に補修の順番を決めます。'
-  byId('reply').innerHTML='<div class="casetop"><span class="ref">'+number(c.id)+'</span>'+chip(label(c))+'</div><h2>'+safe(c.place)+'</h2><p>'+safe(c.finding??'巡回班の現地確認を待っています。')+'</p><dl class="facts"><dt>作業予定</dt><dd>'+((sharedRevision() && a)?uiPreview(2,a.day,a.crew):label(c))+'</dd><dt>見込工数</dt><dd>'+c.hours+'時間</dd><dt>概算費用</dt><dd>'+costText(c.cost)+'</dd><dt>適用中の基準</dt><dd>'+policyLabel(state.weights)+'（第'+state.version+'版）</dd></dl><div class="next"><h3>住民への回答案</h3><p>'+info+'</p></div>'+button('openCase','受付記録を見る')+(trialForCase(c.id)?' '+button('openTicket','改善票を見る'):'')
+  byId('reply').innerHTML='<div class="casetop"><span class="ref">'+number(c.id)+'</span>'+chip(label(c))+'</div><h2>'+safe(c.place)+'</h2><p>'+safe(c.finding??'巡回班の現地確認を待っています。')+'</p><dl class="facts"><dt>作業予定</dt><dd>'+((sharedRevision() && a)?uiPreview(2,a.day,a.crew):label(c))+'</dd><dt>見込工数</dt><dd>'+c.hours+'時間</dd><dt>概算費用</dt><dd>'+costText(c.cost)+'</dd></dl><div class="next"><h3>住民への回答案</h3><p>'+info+'</p></div>'+button('openCase','受付記録を見る')
   on('openCase',()=>go('intake/'+c.id));on('openTicket',()=>go('review/'+trialForCase(c.id)!.id))
 }
 type PatrolSample={key:string;place:string;school:boolean;due:number;finding:string;cost:number;hours:number}
@@ -861,13 +898,13 @@ byId('messages').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLEleme
 byId('queue').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-job]');if(b){job=Number(b.dataset.job);schedule();byId('queue').querySelector<HTMLElement>('[data-job="'+job+'"]')?.focus()}}
 input('search').oninput=()=>{if(mobileDetail&&!matchMedia('(max-width:800px)').matches){history.replaceState(null,'','#intake');mobileDetail=false;crumbs()}inbox()}
 input('pendingOnly').onchange=()=>{if(mobileDetail){history.replaceState(null,'','#intake');mobileDetail=false;byId('intake').classList.remove('detail-open');crumbs()}inbox()}
-select('workDate').onchange=schedule
+select('workDate').onchange=()=>{if(location.hash.startsWith('#dispatch/'))history.replaceState(null,'','#dispatch');schedule()}
 select('municipality').onchange=()=>{
   const target=select('municipality').value==='yamabuki'?'yamabuki':'shiomino'
   const url=new URL(location.href);url.searchParams.set('city',target);url.hash=page==='changes'?location.hash:page;history.pushState(null,'',url)
   city=target;state=readWorkspace();initCity()
 }
-on('newReport',addReport)
+on('newReport',()=>addReport())
 on('guide',()=>{form('使い方と仕組み','<ol><li>受付台帳で通報と巡回所見を記録します。デモでは届いた巡回記録も取り込めます。</li><li>補修が目安の日に間に合わないと、Software Factory が自治体の改善票を作り、優先度の重みを変えて同じ案件を再配班します。</li><li>係長が採用すると、作業予定と次に届く案件に新しい基準が適用されます。採用時の案件は、次回の検査にも使います。</li></ol><p class="guidecopy">このデモはブラウザー内の候補探索で試算します。記録は自治体別にこのブラウザーへ保存します。</p>','閉じる',()=>{});byId('cancel').hidden=true})
 on('restart',()=>form('デモを初期化','<p>'+cities[city].name+'の入力、改善票、承認履歴を初期状態に戻します。</p>','この自治体の記録を初期化',()=>{
   state=openingWorkspace();save();history.replaceState(null,'','#review');initCity();say('初期状態に戻しました。')
