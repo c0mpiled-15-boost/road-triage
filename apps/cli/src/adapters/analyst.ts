@@ -1,7 +1,7 @@
 import { damageClasses } from "@road-triage/domain";
 import type { Rule, RuleWhen } from "@road-triage/domain";
-import { CODE_LIMITS } from "@road-triage/factory";
-import type { AnalystPort, RuleProposal } from "@road-triage/factory";
+import { CODE_LIMITS, verdicts } from "@road-triage/factory";
+import type { AnalystAnswer, AnalystPort, RuleProposal } from "@road-triage/factory";
 import { z } from "zod";
 import { CODE_TYPES, FORBIDDEN_WORDS, compileRuleCode } from "./code.ts";
 import type { Llm } from "./llm.ts";
@@ -28,8 +28,28 @@ const ProposalsSchema = z.object({
       }),
       rationale: z.string(),
       code: z.string().nullable().describe("TypeScript defining function decide, or null"),
+      tickets: z
+        .array(z.number())
+        .describe("Ids of the tickets judged B that this rule answers; [] if none"),
     }),
   ),
+  verdicts: z
+    .array(
+      z.object({
+        ticketId: z.number(),
+        verdict: z
+          .enum(verdicts)
+          .describe(
+            "A: a fact the decision needed is missing from the snapshot (e.g. heavy foot traffic). B: the snapshot had the facts and the rules weighed them wrongly; answer it with a rule. C: the delay came from outside triage (permits, orders, contractors). D: the decision was right under the rules and limits.",
+          ),
+        reason: z
+          .string()
+          .describe(
+            "For the staff member who filed it, in Japanese, one or two sentences citing the snapshot",
+          ),
+      }),
+    )
+    .describe("One verdict per ticket in `tickets`; [] when there are none"),
 });
 
 type ProposedWhen = z.output<typeof ProposalsSchema>["rules"][number]["when"];
@@ -53,6 +73,8 @@ export function analystContract(minImprovement: number): string {
     "```",
     "",
     `It defines only \`function decide\` and may not use: ${FORBIDDEN_WORDS.join(", ")}. Before any replay it runs on every kind of case the rule matches, and is rejected if it throws, answers the same facts differently, or returns a priority that is not a whole number ${priority.min}-${priority.max} or deadlineHours that is not a whole number ${deadlineHours.min}-${deadlineHours.max}. \`undefined\` falls back to \`then\`. New code must also cut \`riskExpected\` by ${bar} against the same rule without it. Rejections come back in \`history\` with the reason.`,
+    "",
+    "A B verdict needs at least one rule citing the ticket in `tickets`, or it is recorded as D. A rule's `tickets` keeps only tickets judged B. A B ticket whose rules all fail the replay is recorded as D with the replay numbers; one whose rule a person adopts is answered by the next release.",
   ].join("\n");
 }
 
@@ -111,7 +133,7 @@ export class LlmAnalyst implements AnalystPort {
     this.nextNumber = Math.max(0, ...options.existingRules.map(ruleNumber)) + 1;
   }
 
-  async propose(input: AnalystInput): Promise<ReadonlyArray<RuleProposal>> {
+  async propose(input: AnalystInput): Promise<AnalystAnswer> {
     const answer = await this.llm.structured({
       role: "analyst",
       model: this.model,
@@ -119,7 +141,10 @@ export class LlmAnalyst implements AnalystPort {
       name: "rule_proposals",
       schema: ProposalsSchema,
       input: JSON.stringify({
-        task: `Propose at most ${this.maxProposals} new rules.`,
+        task:
+          input.tickets.length === 0
+            ? `Propose at most ${this.maxProposals} new rules.`
+            : `Propose at most ${this.maxProposals} new rules, and classify every ticket.`,
         rules: input.rules.map(({ id, when, then, rationale, code }) => ({
           id,
           when,
@@ -156,21 +181,33 @@ export class LlmAnalyst implements AnalystPort {
           replayRiskChangePercent: round2((gate.candidateRisk / gate.baselineRisk - 1) * 100),
           rejectedBecause: gate.reasons,
         })),
+        tickets: input.tickets.map(({ id, kind, expectation, reason, snapshot }) => ({
+          id,
+          kind,
+          expectation,
+          reason,
+          snapshot,
+        })),
       }),
     });
-    return (answer?.rules ?? []).slice(0, this.maxProposals).map((rule): RuleProposal => {
-      const proposal: RuleProposal = {
-        id: `R${String(this.nextNumber++).padStart(3, "0")}`,
-        when: toWhen(rule.when),
-        then: {
-          priority: Math.min(100, Math.max(0, Math.round(rule.then.priority))),
-          deadlineHours: Math.min(24 * 90, Math.max(1, Math.round(rule.then.deadlineHours))),
-        },
-        origin: "loop",
-        rationale: rule.rationale,
-      };
-      // Code is compiled here but only tested by the gate, which rejects it with the reason.
-      return rule.code === null ? proposal : { ...proposal, code: compileRuleCode(rule.code) };
-    });
+    const proposals = (answer?.rules ?? [])
+      .slice(0, this.maxProposals)
+      .map((rule): RuleProposal => {
+        const proposal: RuleProposal = {
+          id: `R${String(this.nextNumber++).padStart(3, "0")}`,
+          when: toWhen(rule.when),
+          then: {
+            priority: Math.min(100, Math.max(0, Math.round(rule.then.priority))),
+            deadlineHours: Math.min(24 * 90, Math.max(1, Math.round(rule.then.deadlineHours))),
+          },
+          origin: "loop",
+          rationale: rule.rationale,
+          // settleVerdicts keeps only citations of B tickets, and drops an empty list.
+          tickets: rule.tickets,
+        };
+        // Code is compiled here but only tested by the gate, which rejects it with the reason.
+        return rule.code === null ? proposal : { ...proposal, code: compileRuleCode(rule.code) };
+      });
+    return { proposals, verdicts: answer?.verdicts ?? [] };
   }
 }

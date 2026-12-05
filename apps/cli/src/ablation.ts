@@ -176,6 +176,7 @@ async function runReplicate(
       round: 1,
       rules,
       history: [],
+      tickets: [],
       improvement: episodesOf(config, config.seeds.improvement),
       holdout,
       minImprovement: config.minRiskImprovement,

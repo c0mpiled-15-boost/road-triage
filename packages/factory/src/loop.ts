@@ -4,7 +4,15 @@ import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
 import { summarizeByConfidence, summarizeByPriority, summarizeBySituation } from "./analysis.ts";
 import { gate } from "./gate.ts";
-import type { AnalystPort, ApprovalPort, ProposalOutcome, RuleProposal } from "./ports.ts";
+import type {
+  AnalystAnswer,
+  AnalystPort,
+  ApprovalPort,
+  ProposalOutcome,
+  RuleProposal,
+} from "./ports.ts";
+import { afterReplay, settleVerdicts } from "./tickets.ts";
+import type { Ticket, TicketUpdate } from "./tickets.ts";
 
 export interface RoundReport {
   readonly round: number;
@@ -12,6 +20,8 @@ export interface RoundReport {
   /** Reported on held-out seeds that never influence adoption. */
   readonly holdout: PeriodMetrics;
   readonly proposals: ReadonlyArray<ProposalOutcome>;
+  /** The tickets classified this round, after the replay gate; afterDecision settles B tickets. */
+  readonly tickets: ReadonlyArray<TicketUpdate>;
 }
 
 export interface LoopDeps {
@@ -25,6 +35,8 @@ export interface RoundInput {
   readonly rules: ReadonlyArray<Rule>;
   /** Earlier proposals with their replay results. */
   readonly history: ReadonlyArray<ProposalOutcome>;
+  /** Open staff tickets for the analyst to classify. */
+  readonly tickets: ReadonlyArray<Ticket>;
   /** Seeds the gate replays to decide adoption. */
   readonly improvement: ReadonlyArray<EpisodeConfig>;
   /** Seeds used only to report; never influence adoption. */
@@ -35,34 +47,40 @@ export interface RoundInput {
 
 /** One factory round: run, analyse, gate on improvement seeds, ask a person, adopt, report on holdout. */
 export async function runRound(input: RoundInput, deps: LoopDeps): Promise<RoundReport> {
-  const proposals = await propose(input, deps);
+  const { proposals, verdicts } = await propose(input, deps);
   const { rules, outcomes } = await review({ ...input, proposals }, deps);
   return {
     round: input.round,
     rules,
     holdout: await evaluate(input.holdout, rules, deps.skill),
     proposals: outcomes,
+    tickets: afterReplay(verdicts, outcomes),
   };
 }
 
-/** Runs one month under the adopted rules on the first improvement seed and asks the analyst. */
+/**
+ * Runs one month under the adopted rules on the first improvement seed and asks the analyst;
+ * its ticket verdicts are held to the contract (settleVerdicts).
+ */
 export async function propose(
-  input: Pick<RoundInput, "rules" | "history" | "improvement">,
+  input: Pick<RoundInput, "rules" | "history" | "improvement" | "tickets">,
   deps: Pick<LoopDeps, "skill" | "analyst">,
-): Promise<ReadonlyArray<RuleProposal>> {
+): Promise<AnalystAnswer> {
   const [first] = input.improvement;
   if (first === undefined) {
     throw new Error("at least one improvement seed is required");
   }
   const result = await runEpisode(first, input.rules, deps.skill);
-  return deps.analyst.propose({
+  const answer = await deps.analyst.propose({
     rules: input.rules,
     metrics: result.metrics,
     situations: summarizeBySituation(result.records).slice(0, 25),
     priorityBands: summarizeByPriority(result.records),
     confidenceBands: summarizeByConfidence(result.records, result.fates),
     history: input.history,
+    tickets: input.tickets,
   });
+  return settleVerdicts(input.tickets, answer);
 }
 
 /**

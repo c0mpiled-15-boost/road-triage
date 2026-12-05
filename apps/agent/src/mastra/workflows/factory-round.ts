@@ -14,6 +14,7 @@ const {
   LlmSkill,
   RUNS_DIR,
   RuleSchema,
+  TicketUpdateSchema,
   describeRule,
   describeShifts,
   episodesOf,
@@ -22,11 +23,13 @@ const {
   loadPrompt,
   loadReleases,
   loadRules,
+  openTickets,
   releaseRules,
+  updateTickets,
   withCode,
 } = cli;
 const { allSituations } = domain;
-const { evaluate, propose, review } = factory;
+const { afterDecision, afterReplay, evaluate, propose, review, verdicts } = factory;
 
 interface Factory {
   readonly config: cli.Config;
@@ -59,13 +62,29 @@ function getFactory(): Promise<Factory> {
 
 const ProposalSchema = RuleSchema.omit({ approvedBy: true });
 const ReviewSchema = z.object({ proposal: ProposalSchema, gate: GateResultSchema });
+const VerdictSchema = z.object({
+  ticketId: z.number(),
+  verdict: z.enum(verdicts),
+  reason: z.string(),
+});
+
+/** Step data is plain JSON: copy the readonly ticket ids a rule cites. */
+function citing<T extends { readonly tickets?: ReadonlyArray<number> }>({ tickets, ...rest }: T) {
+  return tickets === undefined ? rest : { ...rest, tickets: [...tickets] };
+}
+
+const plainUpdate = (update: factory.TicketUpdate) => ({ ...update, ruleIds: [...update.ruleIds] });
 
 const analyze = createStep({
   id: "analyze",
   description:
-    "Simulate a month under the rules in data/rules.json; the analyst model proposes new rules.",
+    "Simulate a month under the rules in data/rules.json; the analyst model proposes new rules and classifies the staff's open tickets (A–D).",
   inputSchema: z.object({}),
-  outputSchema: z.object({ rules: z.array(RuleSchema), proposals: z.array(ProposalSchema) }),
+  outputSchema: z.object({
+    rules: z.array(RuleSchema),
+    proposals: z.array(ProposalSchema),
+    verdicts: z.array(VerdictSchema),
+  }),
   execute: async () => {
     const { config, llm, skill } = await getFactory();
     const rules = loadRules();
@@ -77,20 +96,33 @@ const analyze = createStep({
       minImprovement: config.minRiskImprovement,
       existingRules: [...rules, ...loadReleases().flatMap((entry) => entry.rules)],
     });
-    const proposals = await propose(
-      { rules, history: [], improvement: episodesOf(config, config.seeds.improvement) },
+    const answer = await propose(
+      {
+        rules,
+        history: [],
+        tickets: openTickets(),
+        improvement: episodesOf(config, config.seeds.improvement),
+      },
       { skill, analyst },
     );
-    return { rules: [...rules], proposals: [...proposals] };
+    return {
+      rules: rules.map(citing),
+      proposals: answer.proposals.map(citing),
+      verdicts: [...answer.verdicts],
+    };
   },
 });
 
 const replay = createStep({
   id: "replay",
   description:
-    "Replay each proposal on the improvement seeds, on top of the earlier ones that passed; keep only those that cut risk and never break the guardrail.",
+    "Replay each proposal on the improvement seeds, on top of the earlier ones that passed; keep only those that cut risk and never break the guardrail. A B ticket whose rules all fail becomes D.",
   inputSchema: analyze.outputSchema,
-  outputSchema: z.object({ rules: z.array(RuleSchema), reviews: z.array(ReviewSchema) }),
+  outputSchema: z.object({
+    rules: z.array(RuleSchema),
+    reviews: z.array(ReviewSchema),
+    tickets: z.array(TicketUpdateSchema),
+  }),
   execute: async ({ inputData }) => {
     const { config, skill } = await getFactory();
     const { outcomes } = await review(
@@ -104,10 +136,14 @@ const replay = createStep({
       },
       { skill, approval: { approve: async () => "auto" } },
     );
+    // The staff see the verdicts as soon as the replay has checked them.
+    const tickets = afterReplay(inputData.verdicts, outcomes);
+    updateTickets(tickets);
     return {
       rules: inputData.rules,
+      tickets: tickets.map(plainUpdate),
       reviews: outcomes.map(({ proposal, gate }) => ({
-        proposal,
+        proposal: citing(proposal),
         gate: {
           ...gate,
           reasons: [...gate.reasons],
@@ -122,8 +158,15 @@ const approve = createStep({
   id: "approve",
   description: "A person adopts or declines each rule that passed the replay gate.",
   inputSchema: replay.outputSchema,
-  outputSchema: z.object({ rules: z.array(RuleSchema), approved: z.array(ProposalSchema) }),
+  outputSchema: z.object({
+    rules: z.array(RuleSchema),
+    approved: z.array(ProposalSchema),
+    tickets: z.array(TicketUpdateSchema),
+  }),
   suspendSchema: z.object({
+    tickets: z
+      .array(TicketUpdateSchema)
+      .describe("The round's ticket verdicts; B tickets name the candidates answering them"),
     candidates: z.array(
       z.object({
         id: z.string(),
@@ -137,6 +180,7 @@ const approve = createStep({
         moves: z.array(z.string()).describe("Who gets fixed sooner and who waits longer"),
         when: ProposalSchema.shape.when,
         then: ProposalSchema.shape.then,
+        tickets: z.array(z.number()).describe("Ids of the staff tickets this rule answers"),
         evidence: z
           .object({
             riskBefore: z.number(),
@@ -157,10 +201,11 @@ const approve = createStep({
   execute: async ({ inputData, resumeData, suspend }) => {
     const passed = inputData.reviews.filter((entry) => entry.gate.passed);
     if (passed.length === 0) {
-      return { rules: inputData.rules, approved: [] };
+      return { rules: inputData.rules, approved: [], tickets: inputData.tickets };
     }
     if (resumeData === undefined) {
       return suspend({
+        tickets: inputData.tickets,
         candidates: passed.map(({ proposal, gate }) => ({
           id: proposal.id,
           rule: describeRule(proposal),
@@ -170,6 +215,7 @@ const approve = createStep({
           moves: describeShifts(gate.shifts),
           when: proposal.when,
           then: proposal.then,
+          tickets: proposal.tickets ?? [],
           evidence: {
             riskBefore: gate.baselineRisk,
             riskAfter: gate.candidateRisk,
@@ -184,6 +230,7 @@ const approve = createStep({
     return {
       rules: inputData.rules,
       approved: passed.map((entry) => entry.proposal).filter(({ id }) => chosen.has(id)),
+      tickets: inputData.tickets,
     };
   },
 });
@@ -191,7 +238,7 @@ const approve = createStep({
 const adopt = createStep({
   id: "adopt",
   description:
-    "Release the approved rules as the next version (data/releases.jsonl, data/rules.json) and measure the change on held-out seeds.",
+    "Release the approved rules as the next version (data/releases.jsonl, data/rules.json), tell the B tickets whether a release answers them, and measure the change on held-out seeds.",
   inputSchema: approve.outputSchema,
   outputSchema: z.object({
     adopted: z.array(z.string()),
@@ -204,6 +251,7 @@ const adopt = createStep({
       ruleDecidedBefore: z.number(),
       ruleDecidedAfter: z.number(),
     }),
+    tickets: z.array(TicketUpdateSchema),
   }),
   execute: async ({ inputData }) => {
     const { config, skill } = await getFactory();
@@ -216,6 +264,12 @@ const adopt = createStep({
       ),
     ];
     const released = inputData.approved.length > 0 ? releaseRules(rules, "human") : undefined;
+    const tickets = afterDecision(
+      inputData.tickets,
+      inputData.approved.map(({ id }) => id),
+      released?.version ?? null,
+    );
+    updateTickets(tickets);
     const before = await evaluate(holdout, inForce, skill);
     const after = await evaluate(holdout, rules, skill);
     return {
@@ -229,6 +283,7 @@ const adopt = createStep({
         ruleDecidedBefore: before.ruleDecidedRatio,
         ruleDecidedAfter: after.ruleDecidedRatio,
       },
+      tickets: tickets.map(plainUpdate),
     };
   },
 });

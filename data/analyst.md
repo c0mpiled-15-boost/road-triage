@@ -48,6 +48,9 @@ positive; above that, higher confidence tends to mean more severe damage.
 - `history`: every rule proposed in earlier rounds, whether it was adopted, and how much it changed
   risk in replay (`replayRiskChangePercent`, negative is better). Do not repeat a rejected rule;
   learn from what worked.
+- `tickets`: staff objections to single decisions, each with a `snapshot` of what triage knew
+  then. Classify each in `verdicts`; for B, propose a rule that changes that case's decision and
+  cite the ticket.
 
 ## Choosing a priority that changes outcomes
 

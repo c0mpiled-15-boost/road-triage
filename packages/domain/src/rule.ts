@@ -28,6 +28,8 @@ export interface Rule {
   readonly rationale: string;
   /** Generated code that computes the decision from the facts, for cases `when` matches. */
   readonly code?: RuleCode;
+  /** Ids of the staff tickets (runs/desk/tickets.json) this rule answers. */
+  readonly tickets?: ReadonlyArray<number>;
 }
 
 /**

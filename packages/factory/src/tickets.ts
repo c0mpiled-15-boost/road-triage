@@ -1,0 +1,178 @@
+import type { CaseFacts, CaseOutcome, Decision } from "@road-triage/domain";
+import type { AnalystAnswer, GateResult, RuleProposal } from "./ports.ts";
+
+/**
+ * Why a triage decision went wrong, as the factory sorts it (docs/requirements/factory-tickets.md §3):
+ * A the facts it needed were not recorded, B the rules weighed recorded facts too low or too high,
+ * C the delay came from outside triage (permits, orders, contractors), D the decision was right.
+ */
+export const verdicts = ["A", "B", "C", "D"] as const;
+export type Verdict = (typeof verdicts)[number];
+
+/** What the staff member filing the ticket wanted instead. */
+export type TicketExpectation = "sooner" | "later" | "other";
+
+/** An opinion about the decision (F), or a report of what crews found afterwards. */
+export type TicketKind = "opinion" | "outcome";
+
+/** What the desk knew when the ticket was filed; later findings never leak into it. */
+export interface TicketSnapshot {
+  readonly facts: CaseFacts;
+  readonly decision: Omit<Decision, "ruleId"> & { readonly ruleId: string | null };
+  /** The release that judged the case, or null before the factory has released any. */
+  readonly release: number | null;
+  readonly source: TicketSource;
+}
+
+/** The case a ticket is about: one built from residents' reports, or a simulated desk day. */
+export type TicketSource =
+  | {
+      readonly kind: "reports";
+      readonly place: string;
+      readonly reportIds: ReadonlyArray<string>;
+      /** Whether the day's crew plan sent a crew. */
+      readonly crewToday: boolean;
+    }
+  | {
+      readonly kind: "simulation";
+      readonly seed: number;
+      /** Zero-based day of the episode. */
+      readonly day: number;
+      /** Where the day's crew visits left the case. */
+      readonly outcome: CaseOutcome;
+    };
+
+export type TicketStatus = "open" | "classified" | "released" | "declined";
+
+/** A staff member's objection to one triage decision, and what the factory made of it. */
+export interface Ticket {
+  readonly id: number;
+  readonly filedAt: string;
+  readonly kind: TicketKind;
+  readonly expectation: TicketExpectation;
+  readonly reason: string;
+  readonly snapshot: TicketSnapshot;
+  /** open → classified (A–D) → for B: released (a version cites it) or declined (by a person). */
+  readonly status: TicketStatus;
+  readonly verdict: Verdict | null;
+  /** For the staff member: why the factory sorted the ticket so. */
+  readonly verdictReason: string | null;
+  /** For B: the rules answering it that passed the replay gate (or were released). */
+  readonly ruleIds: ReadonlyArray<string>;
+  readonly version: number | null;
+}
+
+/** The analyst's verdict on one ticket. */
+export interface TicketVerdict {
+  readonly ticketId: number;
+  readonly verdict: Verdict;
+  readonly reason: string;
+}
+
+/** A ticket's new status, written back to the ticket store. */
+export interface TicketUpdate {
+  readonly ticketId: number;
+  readonly status: Exclude<TicketStatus, "open">;
+  readonly verdict: Verdict;
+  readonly verdictReason: string;
+  readonly ruleIds: ReadonlyArray<string>;
+  readonly version: number | null;
+}
+
+const citing = (proposals: ReadonlyArray<RuleProposal>, ticketId: number) =>
+  proposals.filter(({ tickets }) => tickets?.includes(ticketId) === true);
+
+/**
+ * Holds the analyst to the contract: one verdict per open ticket, a B verdict only with a rule
+ * citing it (otherwise D), and citations only of B tickets. Tickets without a verdict stay open.
+ */
+export function settleVerdicts(
+  tickets: ReadonlyArray<Pick<Ticket, "id">>,
+  answer: AnalystAnswer,
+): AnalystAnswer {
+  const open = new Set(tickets.map(({ id }) => id));
+  const settled = new Map<number, TicketVerdict>();
+  for (const entry of answer.verdicts) {
+    if (!open.has(entry.ticketId) || settled.has(entry.ticketId)) {
+      continue;
+    }
+    settled.set(
+      entry.ticketId,
+      entry.verdict === "B" && citing(answer.proposals, entry.ticketId).length === 0
+        ? {
+            ...entry,
+            verdict: "D",
+            reason: `重みの問題と見ましたが、変更候補のルールを作れなかったため、現行ルールのままとします（分析モデルの見立て: ${entry.reason}）`,
+          }
+        : entry,
+    );
+  }
+  const weighed = new Set(
+    [...settled.values()].flatMap(({ verdict, ticketId }) => (verdict === "B" ? [ticketId] : [])),
+  );
+  const proposals = answer.proposals.map(({ tickets: cited, ...proposal }) => {
+    const kept = (cited ?? []).filter((id) => weighed.has(id));
+    return kept.length === 0 ? proposal : { ...proposal, tickets: kept };
+  });
+  return { proposals, verdicts: [...settled.values()] };
+}
+
+const percent = (gate: Pick<GateResult, "baselineRisk" | "candidateRisk">): string => {
+  const change = (gate.candidateRisk / gate.baselineRisk - 1) * 100;
+  return `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+};
+
+/**
+ * Ticket statuses once the replay gate has spoken: a B ticket whose rules all failed becomes D
+ * with the replay numbers; one with a passing rule waits for a person.
+ */
+export function afterReplay(
+  verdicts: ReadonlyArray<TicketVerdict>,
+  outcomes: ReadonlyArray<{ readonly proposal: RuleProposal; readonly gate: GateResult }>,
+): ReadonlyArray<TicketUpdate> {
+  return verdicts.map(({ ticketId, verdict, reason }): TicketUpdate => {
+    const base = { ticketId, status: "classified", version: null } as const;
+    if (verdict !== "B") {
+      return { ...base, verdict, verdictReason: reason, ruleIds: [] };
+    }
+    const tried = outcomes.filter(({ proposal }) => proposal.tickets?.includes(ticketId) === true);
+    const passed = tried.filter(({ gate }) => gate.passed);
+    if (passed.length > 0) {
+      return {
+        ...base,
+        verdict,
+        verdictReason: reason,
+        ruleIds: passed.map(({ proposal }) => proposal.id),
+      };
+    }
+    const replays = tried
+      .map(
+        ({ proposal, gate }) =>
+          `${proposal.id} はリスク ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)}（${percent(gate)}）・安全基準の違反 ${gate.candidateViolations}件`,
+      )
+      .join("、");
+    return {
+      ...base,
+      verdict: "D",
+      verdictReason: `重みの問題と見て変更候補を作りましたが、同じ1か月の再現で ${replays} となり、採用の基準に届きませんでした。現行ルールのままとします。`,
+      ruleIds: [],
+    };
+  });
+}
+
+/** After a person's decision: a B ticket is answered by the release, or declined. */
+export function afterDecision(
+  updates: ReadonlyArray<TicketUpdate>,
+  adopted: ReadonlyArray<string>,
+  version: number | null,
+): ReadonlyArray<TicketUpdate> {
+  return updates.map((update) => {
+    if (update.verdict !== "B" || update.ruleIds.length === 0) {
+      return update;
+    }
+    const released = update.ruleIds.filter((id) => adopted.includes(id));
+    return released.length > 0 && version !== null
+      ? { ...update, status: "released", ruleIds: released, version }
+      : { ...update, status: "declined" };
+  });
+}

@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { allSituations } from "@road-triage/domain";
 import type { PeriodMetrics, Rule } from "@road-triage/domain";
-import { DESK_DAY, evaluate, runRound, traceDay } from "@road-triage/factory";
+import { DESK_DAY, afterDecision, evaluate, runRound, traceDay } from "@road-triage/factory";
 import { LlmAnalyst } from "./adapters/analyst.ts";
 import { TerminalApproval } from "./adapters/approval.ts";
 import { Llm } from "./adapters/llm.ts";
@@ -16,6 +16,7 @@ import {
   rollbackRules,
 } from "./adapters/store.ts";
 import type { RoundRecord } from "./adapters/store.ts";
+import { openTickets, updateTickets } from "./adapters/tickets.ts";
 import { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 import { DASHBOARD_FILES, renderDashboard } from "./dashboard.ts";
 import { describeRelease, describeRule, percent, yen } from "./format.ts";
@@ -93,6 +94,8 @@ async function run(options: {
         round,
         rules,
         history: records.flatMap((entry) => entry.proposals),
+        // The same open tickets the desk's factory round would classify.
+        tickets: openTickets(),
         improvement,
         holdout,
         minImprovement: config.minRiskImprovement,
@@ -110,6 +113,12 @@ async function run(options: {
     const released = releaseRules(rules, options.autoApprove ? "auto" : "human");
     if (released !== undefined) {
       process.stdout.write(`  released ${describeRelease(released)}\n`);
+    }
+    const adopted = report.proposals.filter((entry) => entry.adopted).map((e) => e.proposal.id);
+    const tickets = afterDecision(report.tickets, adopted, released?.version ?? null);
+    updateTickets(tickets);
+    for (const ticket of tickets) {
+      process.stdout.write(`  ticket #${ticket.ticketId} ${ticket.verdict} ${ticket.status}\n`);
     }
     record(report);
   }

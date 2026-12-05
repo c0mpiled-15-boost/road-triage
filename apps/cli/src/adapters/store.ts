@@ -32,6 +32,7 @@ export const RuleSchema = z.object({
   approvedBy: z.enum(["human", "auto"]),
   rationale: z.string(),
   code: z.object({ source: z.string() }).optional(),
+  tickets: z.array(z.number()).optional(),
 });
 
 /** Compiles a stored rule's code source, so the rule can run. JSON.stringify drops it again. */

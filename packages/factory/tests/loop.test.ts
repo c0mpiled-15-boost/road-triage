@@ -2,7 +2,7 @@ import type { Decision } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { expect, test } from "vite-plus/test";
 import { gate, isSooner, runEpisode, runRound } from "../src/index.ts";
-import type { AnalystPort, ApprovalPort, DayTrace, EpisodeConfig } from "../src/index.ts";
+import type { AnalystPort, ApprovalPort, DayTrace, EpisodeConfig, Ticket } from "../src/index.ts";
 
 const config = (seed: number): EpisodeConfig => ({
   days: 10,
@@ -27,15 +27,46 @@ const lowPrioritySkill: SkillPort = {
     })),
 };
 const potholesFirst: AnalystPort = {
-  propose: async () => [
-    {
-      id: "R001",
-      when: { damageClass: "D40" },
-      then: { priority: 90, deadlineHours: 48 },
-      origin: "loop",
-      rationale: "potholes carry the highest risk",
+  propose: async () => ({
+    proposals: [
+      {
+        id: "R001",
+        when: { damageClass: "D40" },
+        then: { priority: 90, deadlineHours: 48 },
+        origin: "loop",
+        rationale: "potholes carry the highest risk",
+        tickets: [1],
+      },
+    ],
+    verdicts: [{ ticketId: 1, verdict: "B", reason: "ポットホールの優先度が低すぎました。" }],
+  }),
+};
+const ticket: Ticket = {
+  id: 1,
+  filedAt: "2026-12-05T09:00:00.000Z",
+  kind: "opinion",
+  expectation: "sooner",
+  reason: "穴なのに後回しになっている",
+  snapshot: {
+    facts: {
+      caseId: "c1",
+      segmentId: "s1",
+      damageClass: "D40",
+      emergencyRoute: false,
+      nearSchool: false,
+      trafficClass: 2,
+      confidence: 0.8,
+      detectionCount: 2,
     },
-  ],
+    decision: { caseId: "c1", priority: 10, deadlineHours: 720, origin: "llm", ruleId: null },
+    release: null,
+    source: { kind: "simulation", seed: 1, day: 3, outcome: "waiting" },
+  },
+  status: "open",
+  verdict: null,
+  verdictReason: null,
+  ruleIds: [],
+  version: null,
 };
 const yes: ApprovalPort = { approve: async () => "auto" };
 
@@ -44,6 +75,7 @@ test("a round gates the analyst's proposal by replay and reports on holdout seed
     round: 1,
     rules: [],
     history: [],
+    tickets: [ticket],
     improvement: [config(1), config(2)],
     holdout: [config(900)],
     minImprovement: 0.005,
@@ -57,6 +89,16 @@ test("a round gates the analyst's proposal by replay and reports on holdout seed
   expect(only?.gate.candidateRisk).toBeLessThan(only?.gate.baselineRisk ?? 0);
   expect(only?.adopted).toBe(true);
   expect(report.holdout.ruleDecidedRatio).toBeGreaterThan(0);
+  expect(report.tickets).toEqual([
+    {
+      ticketId: 1,
+      status: "classified",
+      verdict: "B",
+      verdictReason: "ポットホールの優先度が低すぎました。",
+      ruleIds: ["R001"],
+      version: null,
+    },
+  ]);
 });
 
 test("records carry the facts each decision was made on", async () => {

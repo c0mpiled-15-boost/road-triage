@@ -6,3 +6,4 @@ export * from "./analysis.ts";
 export * from "./release.ts";
 export * from "./code-check.ts";
 export * from "./desk.ts";
+export * from "./tickets.ts";

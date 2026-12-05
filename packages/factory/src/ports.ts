@@ -1,5 +1,6 @@
 import type { DamageClass, Decision, PeriodMetrics, Rule } from "@road-triage/domain";
 import type { ConfidenceBand, PriorityBand, SituationStats } from "./analysis.ts";
+import type { Ticket, TicketVerdict } from "./tickets.ts";
 
 /** A rule the analyst wants to add, before any gate has looked at it. */
 export type RuleProposal = Omit<Rule, "approvedBy">;
@@ -24,7 +25,15 @@ export interface AnalystPort {
     readonly confidenceBands: ReadonlyArray<ConfidenceBand>;
     /** Every earlier proposal with its replay result, so the analyst learns from rejections. */
     readonly history: ReadonlyArray<ProposalOutcome>;
-  }): Promise<ReadonlyArray<RuleProposal>>;
+    /** Staff tickets not yet classified, each with what the desk knew when it was filed. */
+    readonly tickets: ReadonlyArray<Ticket>;
+  }): Promise<AnalystAnswer>;
+}
+
+/** New rules, and a verdict on each ticket; rules answering a B ticket cite it in `tickets`. */
+export interface AnalystAnswer {
+  readonly proposals: ReadonlyArray<RuleProposal>;
+  readonly verdicts: ReadonlyArray<TicketVerdict>;
 }
 
 /** Driven port: a person (or --auto-approve) says yes or no after the gate has passed. */
