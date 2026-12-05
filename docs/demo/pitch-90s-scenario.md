@@ -24,7 +24,10 @@
 
 ### A 0:00–0:08 Hook
 
-- 画面: 無人駅 → シャッター街 → 穴の寄り → 通学の子ども。最後に *Fewer people. Same roads.*
+- 画面: 無人駅 → シャッター街 → 空き家 → 通学の子ども（各1秒）→ 白いフラッシュで穴の寄り（4秒）。最後に *Fewer people. Same roads.*
+- 左上に数字を重ねる。人口は1年分の減少を5秒で数え下げ（赤）、道路の延長は止めたまま（白）
+  - 人口: 日本人人口 120,296,000人、前年比 −898,000人（総務省統計局 人口推計、2024年10月1日。2025年4月14日公表の確定値）
+  - 道路: 道路実延長 1,231,333 km、うち市町村道 1,036,102 km（国土交通省 道路統計年報2025 表2、2024年3月31日）
 - Narration: "Japan's countryside is emptying. But the roads don't shrink, and every city hall must keep them safe."
 
 ### B 0:08–0:17 Shift

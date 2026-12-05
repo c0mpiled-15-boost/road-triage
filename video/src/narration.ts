@@ -43,7 +43,7 @@ export const NARRATION: ReadonlyArray<NarrationLine> = [
     ja: ["その「決める人」が減っています。", "市区町村の土木部門の職員は、1996年から26%減りました。"],
   },
   {
-    at: 23.3,
+    at: 23.85,
     file: "audio/c2.wav",
     duration: 3.54,
     en: ["One in four municipalities has no technical staff at all."],
