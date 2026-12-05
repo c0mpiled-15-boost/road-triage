@@ -54,7 +54,7 @@ Filing a ticket starts a review if the factory is online and idle. Otherwise, th
 
 A ticket that records why work stood still (an inquiry to another office, an order, or a contractor) is C by code. A B ticket becomes D if no proposal cites it or if every linked proposal fails replay. Staff can see the replay figures when a proposal fails. If a supervisor adopts a linked rule, the ticket records its release version.
 
-Staff file tickets today. Automatic tickets for recurring delays, such as one district repeatedly waiting longer, are part of the proposed design. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [Workflow (Japanese)](docs/requirements/factory-loop.html)
+Each factory round also files its own tickets from the simulated month: high-risk cases that waited past their deadline or among the longest, and cracks that became potholes while waiting. A round that ends with unread tickets starts another, and a monthly review starts one on a set day. Tickets about one district repeatedly waiting longer remain part of the proposed design, since the simulator has no districts. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [Workflow (Japanese)](docs/requirements/factory-loop.html)
 
 ### 3. Test the change
 
@@ -70,7 +70,7 @@ The supervisor sees cases like this alongside the overall risk estimate. They ca
 
 A new version takes effect the next morning. The release records who approved it and which rules changed. The desk can preview the effect immediately.
 
-The factory evaluates the result on five scenarios held back from rule selection. If the team needs to roll back, it reissues the earlier rules as a new version. [Release history](data/releases.jsonl) · [Latest rules](data/rules.json)
+The factory evaluates the result on five scenarios held back from rule selection. If the team needs to roll back, it reissues the earlier rules as a new version. A supervisor can also enter operating conditions for a period, such as one crew and three times the usual damage during a thaw. The factory plans a round under them, and a rule adopted from it applies only for that period. [Release history](data/releases.jsonl) · [Latest rules](data/rules.json)
 
 ## Simulation results
 
