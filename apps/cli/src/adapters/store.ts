@@ -8,13 +8,15 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
-import type { PeriodMetrics, Rule } from "@road-triage/domain";
+import type { PeriodMetrics, Rule, RuleCode } from "@road-triage/domain";
 import { release, rollback } from "@road-triage/factory";
 import type { GateResult, ProposalOutcome, Release, ReleaseApproval } from "@road-triage/factory";
 import { z } from "zod";
 import { DATA_DIR, RUNS_DIR } from "../paths.ts";
+import { compileRuleCode } from "./code.ts";
 import type { LlmUsage } from "./llm.ts";
 
+/** A rule as stored: generated code is kept as its TypeScript source. */
 export const RuleSchema = z.object({
   id: z.string(),
   when: z.object({
@@ -29,12 +31,23 @@ export const RuleSchema = z.object({
   origin: z.literal("loop"),
   approvedBy: z.enum(["human", "auto"]),
   rationale: z.string(),
+  code: z.object({ source: z.string() }).optional(),
 });
+
+/** Compiles a stored rule's code source, so the rule can run. JSON.stringify drops it again. */
+export function withCode<T extends { readonly code?: { readonly source: string } | undefined }>(
+  rule: T,
+): Omit<T, "code"> & { readonly code?: RuleCode } {
+  const { code, ...rest } = rule;
+  return code === undefined ? rest : { ...rest, code: compileRuleCode(code.source) };
+}
+
+const RunnableRuleSchema = RuleSchema.transform(withCode);
 
 const RULES_FILE = join(DATA_DIR, "rules.json");
 
 export function loadRules(): ReadonlyArray<Rule> {
-  return z.array(RuleSchema).parse(JSON.parse(readFileSync(RULES_FILE, "utf8")));
+  return z.array(RunnableRuleSchema).parse(JSON.parse(readFileSync(RULES_FILE, "utf8")));
 }
 
 const RELEASES_FILE = join(DATA_DIR, "releases.jsonl");
@@ -47,7 +60,7 @@ const ReleaseSchema = z.object({
   added: z.array(z.string()),
   removed: z.array(z.string()),
   rollbackTo: z.number().nullable(),
-  rules: z.array(RuleSchema),
+  rules: z.array(RunnableRuleSchema),
 }) satisfies z.ZodType<Release>;
 
 /** data/releases.jsonl: every rule set ever put in force, oldest first. */
@@ -182,7 +195,7 @@ export const GateResultSchema = z.object({
 
 const RoundRecordSchema = z.object({
   round: z.number(),
-  rules: z.array(RuleSchema),
+  rules: z.array(RunnableRuleSchema),
   holdout: z.object({
     riskExpected: z.number(),
     repairCostYen: z.number(),
@@ -195,7 +208,7 @@ const RoundRecordSchema = z.object({
   proposals: z.array(
     z.object({
       round: z.number(),
-      proposal: RuleSchema.omit({ approvedBy: true }),
+      proposal: RuleSchema.omit({ approvedBy: true }).transform(withCode),
       gate: GateResultSchema,
       adopted: z.boolean(),
     }),

@@ -1,6 +1,7 @@
 import type { Rule } from "@road-triage/domain";
 import { dailyRiskOf } from "@road-triage/sim";
 import type { SkillPort } from "@road-triage/triage";
+import { codeProblems } from "./code-check.ts";
 import { runEpisode } from "./episode.ts";
 import type { DamageFate, EpisodeConfig } from "./episode.ts";
 import type { GateResult, RepairPoint, RepairShift } from "./ports.ts";
@@ -77,6 +78,7 @@ const largest = (shifts: ReadonlyArray<RankedShift>): Array<RepairShift> =>
 
 /**
  * Replays the same detection streams (same seeds) with and without the candidate.
+ * Generated code is tested first (codeProblems) and is not replayed if it fails.
  * Pass = north star improves by at least `minImprovement` (a fraction, so noise-level changes are
  * not adopted) and the guardrail stays at zero. Decided by code, not by the model.
  */
@@ -91,15 +93,20 @@ export async function gate(
   let candidateRisk = 0;
   let candidateViolations = 0;
   const shifts: Array<RankedShift> = [];
+  const broken = candidateRules.flatMap((rule) =>
+    codeProblems(rule).map((problem) => `${rule.id}: ${problem}`),
+  );
   for (const config of configs) {
     const baseline = await runEpisode(config, baselineRules, skill);
-    const candidate = await runEpisode(config, candidateRules, skill);
+    // Code that failed its tests never runs in a replay: the candidate stands still and fails.
+    const candidate =
+      broken.length > 0 ? baseline : await runEpisode(config, candidateRules, skill);
     baselineRisk += baseline.metrics.riskExpected;
     candidateRisk += candidate.metrics.riskExpected;
     candidateViolations += candidate.metrics.deadlineViolations;
     shifts.push(...shiftsOf(config, baseline.fates, candidate.fates));
   }
-  const reasons: Array<string> = [];
+  const reasons: Array<string> = [...broken];
   if (candidateRisk > baselineRisk * (1 - minImprovement)) {
     reasons.push(`north star did not improve by ${(minImprovement * 100).toFixed(1)}%`);
   }

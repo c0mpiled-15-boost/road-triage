@@ -1,4 +1,8 @@
-import { GUARDRAIL_EMERGENCY_POTHOLE_HOURS, firstMatchingRule } from "@road-triage/domain";
+import {
+  GUARDRAIL_EMERGENCY_POTHOLE_HOURS,
+  firstMatchingRule,
+  ruleDecision,
+} from "@road-triage/domain";
 import type { CaseFacts, Decision, Rule } from "@road-triage/domain";
 import type { SkillPort } from "./ports.ts";
 
@@ -25,7 +29,14 @@ export async function triage(
     if (rule === undefined) {
       undecided.push(fact);
     } else {
-      decided.push({ caseId: fact.caseId, ...rule.then, origin: "rule", ruleId: rule.id });
+      const { priority, deadlineHours } = ruleDecision(rule, fact);
+      decided.push({
+        caseId: fact.caseId,
+        priority,
+        deadlineHours,
+        origin: "rule",
+        ruleId: rule.id,
+      });
     }
   }
   const judged = undecided.length > 0 ? await skill.judge(undecided) : [];

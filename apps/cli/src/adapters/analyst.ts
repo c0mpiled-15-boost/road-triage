@@ -2,6 +2,7 @@ import { damageClasses } from "@road-triage/domain";
 import type { Rule, RuleWhen } from "@road-triage/domain";
 import type { AnalystPort, RuleProposal } from "@road-triage/factory";
 import { z } from "zod";
+import { compileRuleCode } from "./code.ts";
 import type { Llm } from "./llm.ts";
 
 type AnalystInput = Parameters<AnalystPort["propose"]>[0];
@@ -20,6 +21,7 @@ const ProposalsSchema = z.object({
       }),
       then: z.object({ priority: z.number(), deadlineHours: z.number() }),
       rationale: z.string(),
+      code: z.string().nullable(),
     }),
   ),
 });
@@ -89,7 +91,13 @@ export class LlmAnalyst implements AnalystPort {
       schema: ProposalsSchema,
       input: JSON.stringify({
         task: `Propose at most ${this.maxProposals} new rules.`,
-        rules: input.rules.map(({ id, when, then, rationale }) => ({ id, when, then, rationale })),
+        rules: input.rules.map(({ id, when, then, rationale, code }) => ({
+          id,
+          when,
+          then,
+          rationale,
+          code: code?.source ?? null,
+        })),
         metrics: input.metrics,
         situations: input.situations.map(({ key, pain, meanAgeDays, meanPriority, ...rest }) => ({
           ...rest,
@@ -109,15 +117,15 @@ export class LlmAnalyst implements AnalystPort {
           id: proposal.id,
           when: proposal.when,
           then: proposal.then,
+          code: proposal.code?.source ?? null,
           adopted,
           replayRiskChangePercent: round2((gate.candidateRisk / gate.baselineRisk - 1) * 100),
           rejectedBecause: gate.reasons,
         })),
       }),
     });
-    const proposals = (answer?.rules ?? [])
-      .slice(0, this.maxProposals)
-      .map((rule): RuleProposal => ({
+    return (answer?.rules ?? []).slice(0, this.maxProposals).map((rule): RuleProposal => {
+      const proposal: RuleProposal = {
         id: `R${String(this.nextNumber++).padStart(3, "0")}`,
         when: toWhen(rule.when),
         then: {
@@ -126,7 +134,9 @@ export class LlmAnalyst implements AnalystPort {
         },
         origin: "loop",
         rationale: rule.rationale,
-      }));
-    return proposals;
+      };
+      // Code is compiled here but only tested by the gate, which rejects it with the reason.
+      return rule.code === null ? proposal : { ...proposal, code: compileRuleCode(rule.code) };
+    });
   }
 }

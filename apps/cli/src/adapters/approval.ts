@@ -25,6 +25,9 @@ export class TerminalApproval implements ApprovalPort {
         "",
         `  proposal ${describeRule(proposal)}`,
         `  why      ${proposal.rationale}`,
+        ...(proposal.code?.source.trim().split("\n") ?? []).map(
+          (line, index) => `  ${index === 0 ? "code    " : "        "} ${line}`,
+        ),
         `  replay   risk ${evidence.baselineRisk.toFixed(2)} → ${evidence.candidateRisk.toFixed(2)} (−${change.toFixed(1)}%), guardrail violations ${evidence.candidateViolations}`,
         ...describeShifts(evidence.shifts).map(
           (line, index) => `  ${index === 0 ? "moves   " : "        "} ${line}`,

@@ -9,6 +9,7 @@ export {
   loadRules,
   releaseRules,
   rollbackRules,
+  withCode,
 } from "./adapters/store.ts";
 export { episodesOf, loadApiKey, loadConfig, loadPrompt } from "./config.ts";
 export type { Config } from "./config.ts";

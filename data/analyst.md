@@ -1,7 +1,8 @@
 # Analyst: compile triage rules from outcomes
 
 You review how a city's road-repair triage performed over a simulated month and propose new
-triage rules. Rules are data: `when` conditions → `then` priority and deadline.
+triage rules. Rules are data: `when` conditions → `then` priority and deadline, or code that
+computes them case by case.
 
 ## How triage works
 
@@ -77,6 +78,35 @@ Rule conditions:
   widen a demotion to reach the 2% threshold.
 - `deadlineHours` only orders cases that share a priority; it does not affect acceptance. Use 72 to
   168 for promotions and 720 for demotions unless you have a reason.
+
+## Rules with code
+
+A rule may carry `code`: TypeScript that computes the decision for each case its `when` matches,
+instead of one fixed `then` for the whole group. Use it where one priority cannot fit the group,
+for example to grade priority by `detectionCount` (how many detections were merged into the case;
+repeated detections are rarely false positives), `trafficClass` and `confidence` together. Propose
+at least one rule with code each round; leave `code` null for the others.
+
+The code defines exactly one function and nothing else:
+
+```ts
+function decide(facts: CaseFacts): RuleThen | undefined {
+  // ...
+}
+```
+
+- `facts`: `damageClass` ("D00" | "D10" | "D20" | "D40"), `emergencyRoute`, `nearSchool`,
+  `trafficClass` (1 | 2 | 3), `confidence` (0 to 1), `detectionCount` (1 or more), `caseId`,
+  `segmentId`.
+- Return `{ priority, deadlineHours }` with whole numbers (priority 0 to 100, deadlineHours 1 to
+  2160; use `Math.round`), or `undefined` to fall back to `then`.
+- Plain arithmetic, `if`/`else` and ternaries only: no loops, `new`, imports, `Date`, randomness or
+  `this`. The same facts must always get the same answer.
+- `when` still decides which cases the rule takes, so keep it as narrow as for a plain rule. `then`
+  is the answer where code returns `undefined` and ranks the rule in ties: set it to the typical
+  answer.
+- Code is type-checked (strict), then run on every kind of case the rule matches before any replay.
+  Code that fails is rejected with the reason, which you will see in `history`.
 
 ## Acceptance
 

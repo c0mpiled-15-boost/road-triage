@@ -29,8 +29,11 @@ export function describeWhen(when: RuleWhen): string {
   return parts.filter((part) => part !== undefined).join(", ");
 }
 
-export function describeRule(rule: Pick<Rule, "id" | "when" | "then">): string {
-  return `${rule.id}: ${describeWhen(rule.when)} → priority ${rule.then.priority}, within ${rule.then.deadlineHours}h`;
+export function describeRule(
+  rule: Pick<Rule, "id" | "when" | "then"> & { readonly code?: { readonly source: string } },
+): string {
+  const then = `priority ${rule.then.priority}, within ${rule.then.deadlineHours}h`;
+  return `${rule.id}: ${describeWhen(rule.when)} → ${rule.code === undefined ? then : `computed by code (else ${then})`}`;
 }
 
 /** Named as it was where it got repaired first; the other replay says what it had become by then. */

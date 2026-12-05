@@ -26,6 +26,17 @@ export interface Rule {
   readonly origin: "loop";
   readonly approvedBy: "human" | "auto";
   readonly rationale: string;
+  /** Generated code that computes the decision from the facts, for cases `when` matches. */
+  readonly code?: RuleCode;
+}
+
+/**
+ * A rule body written by the factory as TypeScript: `function decide(facts: CaseFacts)` returning
+ * a priority and deadline, or undefined to keep `then`. Adapters compile it; the core only calls it.
+ */
+export interface RuleCode {
+  readonly source: string;
+  readonly decide: (facts: CaseFacts) => RuleThen | undefined;
 }
 
 /** Facts about one deduplicated case that rules and the LLM skill may look at. */
@@ -51,6 +62,10 @@ export function ruleMatches(rule: Rule, facts: CaseFacts): boolean {
     (when.maxConfidence === undefined || facts.confidence < when.maxConfidence)
   );
 }
+
+/** What a matching rule decides: its code's answer for these facts, or `then`. */
+export const ruleDecision = (rule: Rule, facts: CaseFacts): RuleThen =>
+  rule.code?.decide(facts) ?? rule.then;
 
 /** The most specific matching rule wins; ties go to the higher priority. */
 export function firstMatchingRule(rules: ReadonlyArray<Rule>, facts: CaseFacts): Rule | undefined {

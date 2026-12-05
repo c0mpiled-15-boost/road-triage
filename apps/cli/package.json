@@ -15,6 +15,7 @@
     "@road-triage/sim": "workspace:*",
     "@road-triage/triage": "workspace:*",
     "openai": "catalog:",
+    "typescript": "catalog:",
     "zod": "^4.6.7"
   }
 }

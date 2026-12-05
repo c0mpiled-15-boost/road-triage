@@ -15,6 +15,7 @@ import {
   loadPrompt,
   loadRules,
   releaseRules,
+  withCode,
 } from "@road-triage/cli";
 import type { Config } from "@road-triage/cli";
 import { allSituations } from "@road-triage/domain";
@@ -89,8 +90,9 @@ const replay = createStep({
     const { outcomes } = await review(
       {
         round: 1,
-        rules: inputData.rules,
-        proposals: inputData.proposals,
+        // Step outputs are data: compile generated code again from its source.
+        rules: inputData.rules.map(withCode),
+        proposals: inputData.proposals.map(withCode),
         improvement: episodesOf(config, config.seeds.improvement),
         minImprovement: config.minRiskImprovement,
       },
@@ -121,6 +123,10 @@ const approve = createStep({
         id: z.string(),
         rule: z.string(),
         rationale: z.string(),
+        code: z
+          .string()
+          .nullable()
+          .describe("Generated TypeScript, when the rule computes its answer"),
         replay: z.string(),
         moves: z.array(z.string()).describe("Who gets fixed sooner and who waits longer"),
       }),
@@ -142,6 +148,7 @@ const approve = createStep({
           id: proposal.id,
           rule: describeRule(proposal),
           rationale: proposal.rationale,
+          code: proposal.code?.source ?? null,
           replay: `risk ${gate.baselineRisk.toFixed(2)} → ${gate.candidateRisk.toFixed(2)} (${((gate.candidateRisk / gate.baselineRisk - 1) * 100).toFixed(1)}%), guardrail violations ${gate.candidateViolations}`,
           moves: describeShifts(gate.shifts),
         })),
@@ -175,12 +182,15 @@ const adopt = createStep({
   execute: async ({ inputData }) => {
     const { config, skill } = await getFactory();
     const holdout = episodesOf(config, config.seeds.holdout);
+    const inForce = inputData.rules.map(withCode);
     const rules: ReadonlyArray<Rule> = [
-      ...inputData.rules,
-      ...inputData.approved.map((proposal) => ({ ...proposal, approvedBy: "human" as const })),
+      ...inForce,
+      ...inputData.approved.map((proposal) =>
+        withCode({ ...proposal, approvedBy: "human" as const }),
+      ),
     ];
     const released = inputData.approved.length > 0 ? releaseRules(rules, "human") : undefined;
-    const before = await evaluate(holdout, inputData.rules, skill);
+    const before = await evaluate(holdout, inForce, skill);
     const after = await evaluate(holdout, rules, skill);
     return {
       adopted: inputData.approved.map(({ id }) => id),
