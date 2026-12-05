@@ -52,7 +52,7 @@ Filing a ticket starts a review if the factory is online and idle. Otherwise, th
 | C · Outside delay         | Something outside the scoring rules held up the repair.             |
 | D · Keep the current rule | The original priority stands, or no proposed change passed testing. |
 
-A B ticket becomes D if no proposal cites it or if every linked proposal fails replay. Staff can see the replay figures when a proposal fails. If a supervisor adopts a linked rule, the ticket records its release version.
+A ticket that records why work stood still (an inquiry to another office, an order, or a contractor) is C by code. A B ticket becomes D if no proposal cites it or if every linked proposal fails replay. Staff can see the replay figures when a proposal fails. If a supervisor adopts a linked rule, the ticket records its release version.
 
 Staff file tickets today. Automatic tickets for recurring delays, such as one district repeatedly waiting longer, are part of the proposed design. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [Workflow (Japanese)](docs/requirements/factory-loop.html)
 
