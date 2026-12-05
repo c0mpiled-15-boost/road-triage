@@ -46,6 +46,7 @@ const ticket: Ticket = {
   filedAt: "2026-12-05T09:00:00.000Z",
   kind: "opinion",
   expectation: "sooner",
+  hold: "none",
   reason: "穴なのに後回しになっている",
   snapshot: {
     facts: {

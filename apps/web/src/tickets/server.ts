@@ -17,7 +17,7 @@ export const getTickets = createServerFn({ method: "GET" }).handler(
  */
 export const fileTicket = createServerFn({ method: "POST" })
   // Parsed in the handler: the schema lives with the store, which must stay out of the browser.
-  .validator((data: Pick<Ticket, "kind" | "expectation" | "reason" | "snapshot">) => data)
+  .validator((data: Pick<Ticket, "kind" | "expectation" | "reason" | "hold" | "snapshot">) => data)
   .handler(async ({ data }): Promise<{ id: number; kick: Kick }> => {
     const { TicketFilingSchema, fileTicket: save } = await import("@road-triage/cli");
     const { reviewState, startRound } = await import("../review/factory.ts");

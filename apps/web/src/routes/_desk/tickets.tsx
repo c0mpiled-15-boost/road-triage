@@ -2,7 +2,13 @@ import type { Ticket } from "@road-triage/factory";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getTickets } from "../../tickets/server.ts";
-import { expectationLabel, kindLabel, statusLabel, verdictLabel } from "../../tickets/wording.ts";
+import {
+  expectationLabel,
+  holdLabel,
+  kindLabel,
+  statusLabel,
+  verdictLabel,
+} from "../../tickets/wording.ts";
 import { damageName, roadOf, sourceOf } from "../../triage/wording.ts";
 
 export const Route = createFileRoute("/_desk/tickets")({
@@ -45,6 +51,7 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
         <small>
           {filedFormat.format(new Date(ticket.filedAt))} · {kindLabel[ticket.kind]} · 期待:{" "}
           {expectationLabel[ticket.expectation]}
+          {ticket.hold === "none" ? null : ` · 止まっていた理由: ${holdLabel[ticket.hold]}`}
         </small>
         <span className={`ticket-status ticket-status-${ticket.status}`}>
           {statusLabel(ticket)}

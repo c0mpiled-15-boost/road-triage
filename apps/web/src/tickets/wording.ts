@@ -1,4 +1,10 @@
-import type { Ticket, TicketExpectation, TicketKind, Verdict } from "@road-triage/factory";
+import type {
+  Ticket,
+  TicketExpectation,
+  TicketHold,
+  TicketKind,
+  Verdict,
+} from "@road-triage/factory";
 import type { ReviewState } from "../review/factory.ts";
 
 export const expectationLabel = {
@@ -11,6 +17,13 @@ export const kindLabel = {
   opinion: "判断への意見",
   outcome: "結果の報告",
 } as const satisfies Record<TicketKind, string>;
+
+export const holdLabel = {
+  none: "なし",
+  jurisdiction: "所管の照会",
+  ordering: "発注待ち",
+  contractor: "業者待ち",
+} as const satisfies Record<TicketHold, string>;
 
 export const verdictLabel = {
   A: "A 入力不足",

@@ -15,6 +15,10 @@ export type TicketExpectation = "sooner" | "later" | "other";
 /** An opinion about the decision (F), or a report of what crews found afterwards. */
 export type TicketKind = "opinion" | "outcome";
 
+/** Why work on the case stood still, if it did: inquiries to another office, orders, contractors. */
+export const ticketHolds = ["none", "jurisdiction", "ordering", "contractor"] as const;
+export type TicketHold = (typeof ticketHolds)[number];
+
 /** What the desk knew when the ticket was filed; later findings never leak into it. */
 export interface TicketSnapshot {
   readonly facts: CaseFacts;
@@ -51,6 +55,8 @@ export interface Ticket {
   readonly kind: TicketKind;
   readonly expectation: TicketExpectation;
   readonly reason: string;
+  /** Recorded by the staff member: a hold makes the ticket C (outside triage) by code. */
+  readonly hold: TicketHold;
   readonly snapshot: TicketSnapshot;
   /** open → classified (A–D) → for B: released (a version cites it) or declined (by a person). */
   readonly status: TicketStatus;
@@ -82,16 +88,32 @@ export interface TicketUpdate {
 const citing = (proposals: ReadonlyArray<RuleProposal>, ticketId: number) =>
   proposals.filter(({ tickets }) => tickets?.includes(ticketId) === true);
 
+const holdName = {
+  jurisdiction: "所管の照会",
+  ordering: "発注待ち",
+  contractor: "業者待ち",
+} as const satisfies Record<Exclude<TicketHold, "none">, string>;
+
 /**
  * Holds the analyst to the contract: one verdict per open ticket, a B verdict only with a rule
- * citing it (otherwise D), and citations only of B tickets. Tickets without a verdict stay open.
+ * citing it (otherwise D), and citations only of B tickets. A ticket whose case was recorded as
+ * held up is C, whatever the analyst said. Other tickets without a verdict stay open.
  */
 export function settleVerdicts(
-  tickets: ReadonlyArray<Pick<Ticket, "id">>,
+  tickets: ReadonlyArray<Pick<Ticket, "id" | "hold">>,
   answer: AnalystAnswer,
 ): AnalystAnswer {
   const open = new Set(tickets.map(({ id }) => id));
   const settled = new Map<number, TicketVerdict>();
+  for (const { id, hold } of tickets) {
+    if (hold !== "none") {
+      settled.set(id, {
+        ticketId: id,
+        verdict: "C",
+        reason: `受付時の記録に、対応が止まっていた理由（${holdName[hold]}）があります。遅れの原因はトリアージの外にあるため、ルールは変えず、滞留理由として記録します。`,
+      });
+    }
+  }
   for (const entry of answer.verdicts) {
     if (!open.has(entry.ticketId) || settled.has(entry.ticketId)) {
       continue;

@@ -9,6 +9,7 @@ import type { TicketFiling } from "../src/adapters/tickets.ts";
 const filing: TicketFiling = {
   kind: "outcome",
   expectation: "later",
+  hold: "none",
   reason: "巡回したら誤検知だった",
   snapshot: {
     facts: {

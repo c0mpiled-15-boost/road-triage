@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { damageClasses } from "@road-triage/domain";
-import { verdicts } from "@road-triage/factory";
+import { ticketHolds, verdicts } from "@road-triage/factory";
 import type { Ticket, TicketUpdate } from "@road-triage/factory";
 import { z } from "zod";
 import { RUNS_DIR } from "../paths.ts";
@@ -49,6 +49,8 @@ export const TicketFilingSchema = z.object({
   kind: z.enum(["opinion", "outcome"]),
   expectation: z.enum(["sooner", "later", "other"]),
   reason: z.string().trim().min(1).max(500),
+  // Tickets filed before the field existed had no hold.
+  hold: z.enum(ticketHolds).default("none"),
   snapshot: TicketSnapshotSchema,
 });
 export type TicketFiling = z.infer<typeof TicketFilingSchema>;

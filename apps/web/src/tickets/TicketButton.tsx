@@ -1,9 +1,14 @@
 import type { DeskTriage } from "@road-triage/cli";
-import type { TicketExpectation, TicketKind, TicketSnapshot } from "@road-triage/factory";
+import type {
+  TicketExpectation,
+  TicketHold,
+  TicketKind,
+  TicketSnapshot,
+} from "@road-triage/factory";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { fileTicket } from "./server.ts";
-import { expectationLabel, kickMessage, kindLabel } from "./wording.ts";
+import { expectationLabel, holdLabel, kickMessage, kindLabel } from "./wording.ts";
 
 /** The snapshot of a case built from residents' reports, as the triage run judged it. */
 export function reportSnapshot(
@@ -20,6 +25,7 @@ export function reportSnapshot(
 
 const kinds: ReadonlyArray<TicketKind> = ["opinion", "outcome"];
 const expectations: ReadonlyArray<TicketExpectation> = ["sooner", "later", "other"];
+const holds: ReadonlyArray<TicketHold> = ["none", "jurisdiction", "ordering", "contractor"];
 
 const placeholder = {
   opinion: "例: 通学路で朝夕に子どもが多く、もっと早く直すべき",
@@ -40,12 +46,13 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
   const [kind, setKind] = useState<TicketKind>("opinion");
   const [expectation, setExpectation] = useState<TicketExpectation>("sooner");
   const [reason, setReason] = useState("");
+  const [hold, setHold] = useState<TicketHold>("none");
 
   const save = async () => {
     setState({ step: "saving" });
     try {
       const { id, kick } = await fileTicket({
-        data: { kind, expectation, reason: reason.trim(), snapshot },
+        data: { kind, expectation, reason: reason.trim(), hold, snapshot },
       });
       setState({ step: "saved", message: kickMessage(id, kick) });
       setReason("");
@@ -105,6 +112,20 @@ export function TicketButton({ snapshot }: { snapshot: TicketSnapshot }) {
               onChange={() => setExpectation(value)}
             />
             {expectationLabel[value]}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>止まっていた理由</legend>
+        {holds.map((value) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="ticket-hold"
+              checked={hold === value}
+              onChange={() => setHold(value)}
+            />
+            {holdLabel[value]}
           </label>
         ))}
       </fieldset>

@@ -20,8 +20,10 @@ const gate = (passed: boolean, candidateRisk: number): GateResult => ({
   shifts: { sooner: 0, later: 0, soonerDays: 0, laterDays: 0, examples: [] },
 });
 
+const open = (id: number) => ({ id, hold: "none" as const });
+
 test("a B verdict without a rule citing it becomes D; citations keep only B tickets", () => {
-  const { proposals, verdicts } = settleVerdicts([{ id: 1 }, { id: 2 }, { id: 3 }], {
+  const { proposals, verdicts } = settleVerdicts([open(1), open(2), open(3)], {
     proposals: [rule("R010", [1, 2, 9])],
     verdicts: [
       { ticketId: 1, verdict: "B", reason: "重みが低い" },
@@ -41,7 +43,7 @@ test("a B verdict without a rule citing it becomes D; citations keep only B tick
 });
 
 test("a citation of a ticket that is not B is dropped from the rule", () => {
-  const { proposals } = settleVerdicts([{ id: 1 }], {
+  const { proposals } = settleVerdicts([open(1)], {
     proposals: [rule("R010", [1])],
     verdicts: [{ ticketId: 1, verdict: "D", reason: "妥当" }],
   });
@@ -88,4 +90,23 @@ test("a person's decision answers a B ticket with the release, or declines it", 
     [2, "declined", null],
     [3, "classified", null],
   ]);
+});
+
+test("a case recorded as held up is C by code, whatever the analyst said or left out", () => {
+  const { proposals, verdicts } = settleVerdicts(
+    [
+      { id: 1, hold: "ordering" },
+      { id: 2, hold: "contractor" },
+    ],
+    {
+      proposals: [rule("R010", [1])],
+      verdicts: [{ ticketId: 1, verdict: "B", reason: "重みが低い" }],
+    },
+  );
+  expect(verdicts.map(({ ticketId, verdict }) => [ticketId, verdict])).toEqual([
+    [1, "C"],
+    [2, "C"],
+  ]);
+  expect(verdicts[0]?.reason).toContain("発注待ち");
+  expect(proposals[0]).not.toHaveProperty("tickets");
 });

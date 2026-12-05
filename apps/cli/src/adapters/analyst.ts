@@ -74,7 +74,7 @@ export function analystContract(minImprovement: number): string {
     "",
     `It defines only \`function decide\` and may not use: ${FORBIDDEN_WORDS.join(", ")}. Before any replay it runs on every kind of case the rule matches, and is rejected if it throws, answers the same facts differently, or returns a priority that is not a whole number ${priority.min}-${priority.max} or deadlineHours that is not a whole number ${deadlineHours.min}-${deadlineHours.max}. \`undefined\` falls back to \`then\`. New code must also cut \`riskExpected\` by ${bar} against the same rule without it. Rejections come back in \`history\` with the reason.`,
     "",
-    "A B verdict needs at least one rule citing the ticket in `tickets`, or it is recorded as D. A rule's `tickets` keeps only tickets judged B. A B ticket whose rules all fail the replay is recorded as D with the replay numbers; one whose rule a person adopts is answered by the next release.",
+    "A ticket whose `hold` is not `none` (work stood still outside triage) is recorded as C whatever its verdict. A B verdict needs at least one rule citing the ticket in `tickets`, or it is recorded as D. A rule's `tickets` keeps only tickets judged B. A B ticket whose rules all fail the replay is recorded as D with the replay numbers; one whose rule a person adopts is answered by the next release.",
   ].join("\n");
 }
 
@@ -181,11 +181,12 @@ export class LlmAnalyst implements AnalystPort {
           replayRiskChangePercent: round2((gate.candidateRisk / gate.baselineRisk - 1) * 100),
           rejectedBecause: gate.reasons,
         })),
-        tickets: input.tickets.map(({ id, kind, expectation, reason, snapshot }) => ({
+        tickets: input.tickets.map(({ id, kind, expectation, reason, hold, snapshot }) => ({
           id,
           kind,
           expectation,
           reason,
+          hold,
           snapshot,
         })),
       }),
