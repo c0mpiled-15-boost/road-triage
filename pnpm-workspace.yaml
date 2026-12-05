@@ -6,6 +6,7 @@ catalogMode: prefer
 
 catalog:
   "@mastra/core": ^1.87.0
+  "@mastra/libsql": ^1.33.0
   "@types/node": ^26.6.5
   mastra: ^1.41.0
   openai: ^7.71.0

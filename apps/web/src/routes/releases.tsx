@@ -1,5 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { getReleases } from "../desk/load.ts";
+import { rollbackRelease } from "../desk/rollback.ts";
 import { ReleasesView } from "../triage/TriageView.tsx";
 
 export const Route = createFileRoute("/releases")({
@@ -9,6 +11,25 @@ export const Route = createFileRoute("/releases")({
 });
 
 function Releases() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const rollback = async (version: number) => {
+    if (
+      !window.confirm(`第${version}版のルールを、新しい版として発行し直します。よろしいですか？`)
+    ) {
+      return;
+    }
+    setBusy(true);
+    const made = await rollbackRelease({ data: { version } });
+    setNote(
+      made === null
+        ? `第${version}版のルールはすでに適用中です。`
+        : `第${made}版として、第${version}版のルールに戻しました。`,
+    );
+    await router.invalidate();
+    setBusy(false);
+  };
   return (
     <section className="day">
       <header className="desk-head">
@@ -17,7 +38,12 @@ function Releases() {
           <span>公開されたルールの版と、適用日</span>
         </div>
       </header>
-      <ReleasesView releases={Route.useLoaderData()} />
+      {note === null ? null : <p className="review-progress">{note}</p>}
+      <ReleasesView
+        releases={Route.useLoaderData()}
+        busy={busy}
+        onRollback={(version) => void rollback(version)}
+      />
     </section>
   );
 }

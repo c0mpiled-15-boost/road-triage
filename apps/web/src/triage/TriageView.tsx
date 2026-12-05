@@ -159,14 +159,22 @@ export function DailyView({ view }: { view: DeskView }) {
   );
 }
 
-export function ReleasesView({ releases }: { releases: ReadonlyArray<ReleaseSummary> }) {
+export function ReleasesView({
+  releases,
+  busy,
+  onRollback,
+}: {
+  releases: ReadonlyArray<ReleaseSummary>;
+  busy: boolean;
+  onRollback: (version: number) => void;
+}) {
   return (
     <>
       <h3 className="release-section">ファクトリーのリリース記録</h3>
       {releases.length === 0 ? (
         <p className="trace-detail">採用された更新はまだありません。</p>
       ) : null}
-      {releases.map((r) => {
+      {releases.map((r, index) => {
         const changes = [
           r.added.length > 0 ? `追加 ${r.added.join(" · ")}` : "",
           r.removed.length > 0 ? `削除 ${r.removed.join(" · ")}` : "",
@@ -192,6 +200,13 @@ export function ReleasesView({ releases }: { releases: ReadonlyArray<ReleaseSumm
               </div>
             ))}
             <small>data/releases.jsonl</small>
+            {index === 0 ? null : (
+              <div className="form-actions">
+                <button type="button" disabled={busy} onClick={() => onRollback(r.version)}>
+                  この版のルールに戻す
+                </button>
+              </div>
+            )}
           </details>
         );
       })}

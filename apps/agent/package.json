@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mastra/core": "catalog:",
+    "@mastra/libsql": "catalog:",
     "@road-triage/cli": "workspace:*",
     "@road-triage/domain": "workspace:*",
     "@road-triage/factory": "workspace:*",

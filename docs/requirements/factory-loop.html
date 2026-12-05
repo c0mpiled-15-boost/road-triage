@@ -266,8 +266,8 @@ li { margin: 4px 0; }
 <tr><td>⑤ 仕分け</td><td>未実装。誰が A〜D を判定するか（コード・LLM・人）もまだ決めていない</td><td><a href="factory-tickets.md">factory-tickets.md</a></td></tr>
 <tr><td>⑥ ルール案とコード</td><td>動いている。作るのは when → then のルールと、案件ごとに答えを計算する TypeScript の <code>decide(facts)</code>。factory-tickets.md が想定する係数の変更ではない</td><td><code>data/analyst.md</code>、<code>apps/cli/src/adapters/</code></td></tr>
 <tr><td>⑦ 検査と再現</td><td>動いている。生成コードを禁止語・<code>tsc</code>・全パターンのテストで検査し、通った案を改善用の10シードで再現して、損傷ごとに早まった・遅れた日数を数える</td><td><code>apps/cli/src/adapters/code.ts</code>、<code>packages/factory/src/code-check.ts</code>、<code>packages/factory/src/gate.ts</code></td></tr>
-<tr><td>承認待ち・⑧</td><td>動いている。職員向け画面（<code>apps/web</code>）の改善案レビューで選んで採用するか、CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態はメモリ上だけで、サーバーを止めると消える</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code></td></tr>
-<tr><td>⑨ 版</td><td>動いている。承認のたびに版番号・承認者・適用日（翌朝）・追加と削除したルールを記録し、<code>data/rules.json</code> を最新の版から書き出す。<code>rollback &lt;版&gt;</code> で以前の版を新しい版として出し直す。期間を区切った版はまだ無い</td><td><code>data/releases.jsonl</code>、<code>packages/factory/src/release.ts</code></td></tr>
+<tr><td>承認待ち・⑧</td><td>動いている。職員向け画面（<code>apps/web</code>）の改善案レビューで選んで採用するか、CLI の y/N か、Mastra Studio で <code>{"adopt": ["R010"]}</code> を渡して再開する。承認待ちの状態は <code>runs/mastra.db</code>（LibSQL）に保存され、サーバーを再起動しても残る</td><td><code>apps/agent/src/mastra/workflows/factory-round.ts</code>、<code>apps/agent/src/mastra/index.ts</code></td></tr>
+<tr><td>⑨ 版</td><td>動いている。承認のたびに版番号・承認者・適用日（翌朝）・追加と削除したルールを記録し、<code>data/rules.json</code> を最新の版から書き出す。<code>rollback &lt;版&gt;</code> か、職員向け画面の更新通知の「この版のルールに戻す」で、以前の版を新しい版として出し直す。期間を区切った版はまだ無い</td><td><code>data/releases.jsonl</code>、<code>packages/factory/src/release.ts</code>、<code>apps/web/src/desk/rollback.ts</code></td></tr>
 <tr><td>⑩ 切り替え</td><td>シミュレーターでは、次の周から新しいルールで回る。承認の翌朝に未補修の案件を判定し直す流れはモックで試せる</td><td><code>packages/factory/src/loop.ts</code>、<code>mock/</code></td></tr>
 <tr><td>キック</td><td>手で動かす（<code>pnpm factory</code> か Mastra Studio）</td><td><code>apps/cli</code>、<code>apps/agent</code></td></tr>
 </tbody>

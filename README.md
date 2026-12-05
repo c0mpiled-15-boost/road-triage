@@ -74,7 +74,7 @@ factory that improves them safely.
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days              | `packages/`, `apps/cli`, `apps/agent` (Mastra)                        |
 | Run report and dashboard                                               | Generated for every run; two sample runs are included                    | `docs/sample-run/`, `docs/sample-run-code/`                           |
-| Rule versions: number, approver, effective date, rollback              | Working in the CLI and the Mastra workflow                               | `data/releases.jsonl`                                                 |
+| Rule versions: number, approver, effective date, rollback              | Working in the CLI, the Mastra workflow and the web desk                 | `data/releases.jsonl`                                                 |
 | Rule code written by the analyst: word check, tsc, tests, replay       | Working; R009 (v2) scores what no rule covers, in place of the LLM skill | `apps/cli/src/adapters/code.ts`, `packages/factory/src/code-check.ts` |
 | Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine         | `mock/`                                                               |
 | Feedback and app tickets as factory input                              | Designed, not yet implemented                                            | `docs/requirements/factory-tickets.md`                                |
@@ -200,6 +200,9 @@ Its review page (改善案レビュー) drives the Mastra workflow below over HT
 (`ROAD_TRIAGE_FACTORY_URL`, default `http://localhost:4111`): it starts a round, shows the rules
 that passed the replay gate with their evidence and generated code, and a person adopts or declines
 them. An adoption is released as the next version, and the desk judges the day with it at once.
+Rounds waiting for a decision are stored in `runs/mastra.db`, so they survive a restart of the
+factory. The notices page (更新通知) puts an earlier version's rules back in force as a new version,
+the same rollback as the CLI's.
 
 ```sh
 pnpm --filter @road-triage/agent dev   # the factory, http://localhost:4111
