@@ -16,18 +16,21 @@ const menu = [
   { to: "/", label: "届いた連絡", icon: "inbox", count: "pending" },
   { to: "/dispatch", label: "今日の対応", icon: "calendar", count: undefined },
   { to: "/review", label: "改善案レビュー", icon: "rules", count: "review" },
+  { to: "/tickets", label: "チケット", icon: "ticket", count: "tickets" },
   { to: "/releases", label: "更新通知", icon: "bell", count: undefined },
 ] as const satisfies ReadonlyArray<{
   to: string;
   label: string;
   icon: IconName;
-  count: "pending" | "review" | undefined;
+  count: "pending" | "review" | "tickets" | undefined;
 }>;
 
 export interface ShellData {
   readonly pending: number;
   /** Factory proposals waiting for the supervisor's decision. */
   readonly review: number;
+  /** Staff tickets the factory has not classified yet. */
+  readonly tickets: number;
   /** The desk's date, written by the server so the page does not change on hydration. */
   readonly today: string;
   /** Newest reports first, for the sidebar's history list. */

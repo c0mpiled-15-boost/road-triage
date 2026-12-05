@@ -19,7 +19,9 @@ export const getShellData = createServerFn({ method: "GET" }).handler(
   async (): Promise<ShellData> => {
     const { inquiries } = loadInbox();
     const review = await reviewState();
+    const { openTickets } = await import("@road-triage/cli");
     return {
+      tickets: openTickets().length,
       pending: inquiries.filter(({ caseId }) => caseId === null).length,
       // Rules that passed the replay gate and wait for a person (0 while the factory is offline).
       review: review.connected

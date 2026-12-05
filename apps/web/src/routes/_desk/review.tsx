@@ -1,7 +1,8 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Candidate, ReviewRun } from "../../review/factory.ts";
 import { decideReview, getReview, startReview } from "../../review/server.ts";
+import { statusLabel, verdictLabel } from "../../tickets/wording.ts";
 import { conditionsOf } from "../../triage/wording.ts";
 
 export const Route = createFileRoute("/_desk/review")({
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/_desk/review")({
 });
 
 const stepLabel = {
-  analyze: "分析モデルが1か月の結果を読み、改善案を作っています",
+  analyze: "分析モデルが1か月の結果とチケットを読み、改善案を作っています",
   replay: "改善用の10シードで、案ごとに同じ1か月を再現しています",
   adopt: "新しい版を発行し、検証用シードで測っています",
 } as const;
@@ -50,6 +51,11 @@ function CandidateCard({
           ? `優先度${then.priority}・${then.deadlineHours}時間以内`
           : `案件ごとにコードで計算（コードが答えないときは優先度${then.priority}・${then.deadlineHours}時間以内）`}
       </p>
+      {candidate.tickets.length === 0 ? null : (
+        <p className="ticket-answers">
+          {candidate.tickets.map((id) => `チケット#${id}`).join("、")} に対応
+        </p>
+      )}
       <p>
         再現（改善用10シード）: リスク {change(evidence.riskBefore, evidence.riskAfter)} ·
         安全基準の違反 {evidence.violations}件 · {evidence.sooner}件が早く直り、{evidence.later}
@@ -63,6 +69,24 @@ function CandidateCard({
         </details>
       )}
     </article>
+  );
+}
+
+/** The ticket verdicts a round produced, as the staff who filed them will read them. */
+function TicketVerdicts({ run }: { run: ReviewRun }) {
+  if (run.tickets.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="ticket-verdicts">
+      {run.tickets.map((ticket) => (
+        <li key={ticket.ticketId}>
+          <strong>チケット#{ticket.ticketId}</strong> · {verdictLabel[ticket.verdict]} ·{" "}
+          {statusLabel(ticket)}
+          <small>{ticket.verdictReason}</small>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -92,6 +116,7 @@ function Waiting({ run }: { run: ReviewRun }) {
         {clock.format(new Date(run.createdAt))} 開始の周 · 再現ゲートを通った案{" "}
         {run.candidates.length}件
       </h3>
+      <TicketVerdicts run={run} />
       {run.candidates.map((candidate) => (
         <CandidateCard
           key={candidate.id}
@@ -197,10 +222,13 @@ function Review() {
         <details>
           <summary>最近の周 {finished.length}</summary>
           {finished.map((run) => (
-            <p key={run.runId} className="release-entry">
-              <small>{clock.format(new Date(run.createdAt))} 開始</small>
-              {outcomeOf(run)}
-            </p>
+            <Fragment key={run.runId}>
+              <p className="release-entry">
+                <small>{clock.format(new Date(run.createdAt))} 開始</small>
+                {outcomeOf(run)}
+              </p>
+              <TicketVerdicts run={run} />
+            </Fragment>
           ))}
         </details>
       )}

@@ -33,6 +33,12 @@ const paths = {
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   bell: <path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 20h4" />,
+  ticket: (
+    <>
+      <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z" />
+      <path d="M14 6v2m0 3v2m0 3v2" />
+    </>
+  ),
   phone: <path d="m6 3 3 4-2 3c2 3 4 5 7 7l3-2 4 3c-1 3-3 4-6 3C8 18 3 12 2.5 6z" />,
   location: (
     <>

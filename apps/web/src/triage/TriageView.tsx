@@ -1,6 +1,7 @@
 import type { DeskCase, DeskDay } from "@road-triage/domain";
 import { Fragment, useState } from "react";
 import type { DeskView, ReleaseSummary } from "../desk/build.ts";
+import { TicketButton } from "../tickets/TicketButton.tsx";
 import { AnnotatedPhoto } from "./AnnotatedPhoto.tsx";
 import { approver, damageName, origin, outcome, roadOf, ruleLabel, sourceOf } from "./wording.ts";
 
@@ -73,6 +74,19 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
             <dt className="case-outcome">対応</dt>
             <dd className="case-outcome">{caseOutcome}</dd>
           </dl>
+          <TicketButton
+            snapshot={{
+              facts,
+              decision: { ...decision, ruleId: decision.ruleId ?? null },
+              release: view.release?.version ?? null,
+              source: {
+                kind: "simulation",
+                seed: view.seed,
+                day: view.today.day,
+                outcome: c.outcome,
+              },
+            }}
+          />
         </div>
       </div>
     </details>

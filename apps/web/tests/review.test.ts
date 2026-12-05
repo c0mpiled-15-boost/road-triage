@@ -1,17 +1,87 @@
 import { expect, test } from "vite-plus/test";
 import { toReviewRun } from "../src/review/factory.ts";
-import type { Candidate } from "../src/review/factory.ts";
+import type { Candidate, TicketVerdict } from "../src/review/factory.ts";
+import { kickOf, statusLabel } from "../src/tickets/wording.ts";
 import { conditionsOf } from "../src/triage/wording.ts";
 
 const run = { runId: "r1", createdAt: "2026-12-05T08:54:08.194Z" };
+const finished = {
+  adopted: [],
+  version: null,
+  effectiveFrom: null,
+  rulesInForce: 8,
+  holdout: { riskBefore: 11, riskAfter: 11 },
+};
 const candidate: Candidate = {
   id: "R010",
   rationale: "test",
   code: null,
   when: { damageClass: "D20", minConfidence: 0.6 },
   then: { priority: 55, deadlineHours: 96 },
+  tickets: [],
   evidence: { riskBefore: 110, riskAfter: 108, violations: 0, sooner: 300, later: 200 },
 };
+
+const verdict: TicketVerdict = {
+  ticketId: 3,
+  status: "classified",
+  verdict: "B",
+  verdictReason: "通学路の亀甲状ひび割れを低く評価していました。",
+  ruleIds: ["R010"],
+  version: null,
+};
+
+test("a waiting round shows which tickets each candidate answers, and the round's verdicts", () => {
+  const answering = { ...candidate, tickets: [3] };
+  expect(
+    toReviewRun({
+      ...run,
+      status: "suspended",
+      steps: {
+        approve: {
+          status: "suspended",
+          suspendPayload: { candidates: [answering], tickets: [verdict] },
+        },
+      },
+    }),
+  ).toMatchObject({ status: "waiting", candidates: [answering], tickets: [verdict] });
+});
+
+test("rounds from before tickets read as answering none", () => {
+  const { tickets: _none, ...older } = candidate;
+  const waiting = toReviewRun({
+    ...run,
+    status: "suspended",
+    steps: { approve: { status: "suspended", suspendPayload: { candidates: [older] } } },
+  });
+  expect(waiting).toMatchObject({ status: "waiting", tickets: [] });
+  expect(waiting.candidates[0]?.tickets).toEqual([]);
+});
+
+test("a finished round carries the tickets its release answered", () => {
+  const released = { ...verdict, status: "released", version: 4 } as const;
+  const result = {
+    adopted: ["R010"],
+    version: 4,
+    effectiveFrom: "2026-12-06",
+    rulesInForce: 9,
+    holdout: { riskBefore: 11, riskAfter: 10.8 },
+    tickets: [released],
+  };
+  const done = toReviewRun({ ...run, status: "success", result });
+  expect(done).toMatchObject({ status: "done", tickets: [released] });
+  expect(statusLabel(released)).toBe("第4版で対応");
+});
+
+test("a new ticket starts a round only when the factory is free", () => {
+  const free = toReviewRun({ ...run, status: "success", result: { ...finished, tickets: [] } });
+  const busy = toReviewRun({ ...run, status: "running", steps: {} });
+  expect(kickOf({ connected: true, runs: [free] })).toBe("start");
+  expect(kickOf({ connected: true, runs: [busy, free] })).toBe("busy");
+  expect(kickOf({ connected: false, url: "http://localhost:4111", reason: "down" })).toBe(
+    "offline",
+  );
+});
 
 test("a running round reports the step in progress", () => {
   expect(

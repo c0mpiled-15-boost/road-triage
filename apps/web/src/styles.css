@@ -1222,3 +1222,114 @@ button:disabled {
     display: none;
   }
 }
+
+/* Tickets: 「この判断は違う」 on a case, the チケット page, and verdicts on the review page. */
+.ticket-entry {
+  margin-top: 10px;
+}
+.ticket-entry > button {
+  font-size: 0.8rem;
+}
+.ticket-note {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.ticket-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: var(--radius);
+  font-size: 0.84rem;
+}
+.ticket-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ticket-form legend {
+  width: 100%;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.ticket-form label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.ticket-form .ticket-reason {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.ticket-form textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: normal;
+  resize: vertical;
+}
+.ticket-card {
+  max-width: 760px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  background: var(--white);
+  border-radius: var(--radius);
+}
+.ticket-card header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.ticket-card header small {
+  color: var(--muted);
+}
+.ticket-card p,
+.ticket-card blockquote {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.ticket-card blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--selected-nav);
+}
+.ticket-snapshot {
+  color: var(--muted);
+}
+.ticket-verdict small {
+  display: block;
+  color: var(--muted);
+}
+.ticket-status {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: var(--soft);
+}
+.ticket-status-open {
+  background: var(--warm);
+  color: var(--warn);
+}
+.ticket-status-released {
+  background: var(--selected-row);
+}
+.ticket-answers {
+  font-weight: 600;
+}
+.ticket-verdicts {
+  max-width: 760px;
+  margin: 4px 0 10px;
+  padding-left: 18px;
+  font-size: 0.84rem;
+}
+.ticket-verdicts small {
+  display: block;
+  color: var(--muted);
+}

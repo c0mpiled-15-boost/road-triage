@@ -7,6 +7,17 @@ const WORKFLOW = `${FACTORY_URL}/api/workflows/factoryRound`;
 /** How many recent rounds the review page lists. */
 const RECENT_RUNS = 5;
 
+/** A ticket's verdict as a round reports it (TicketUpdate in @road-triage/factory). */
+const TicketVerdictSchema = z.object({
+  ticketId: z.number(),
+  status: z.enum(["classified", "released", "declined"]),
+  verdict: z.enum(["A", "B", "C", "D"]),
+  verdictReason: z.string(),
+  ruleIds: z.array(z.string()),
+  version: z.number().nullable(),
+});
+export type TicketVerdict = z.infer<typeof TicketVerdictSchema>;
+
 const CandidateSchema = z.object({
   id: z.string(),
   rationale: z.string(),
@@ -20,6 +31,8 @@ const CandidateSchema = z.object({
     maxConfidence: z.number().optional(),
   }),
   then: z.object({ priority: z.number(), deadlineHours: z.number() }),
+  /** Staff tickets the rule answers; rounds from before tickets have none. */
+  tickets: z.array(z.number()).default([]),
   evidence: z.object({
     riskBefore: z.number(),
     riskAfter: z.number(),
@@ -36,6 +49,7 @@ const RoundResultSchema = z.object({
   effectiveFrom: z.string().nullable(),
   rulesInForce: z.number(),
   holdout: z.object({ riskBefore: z.number(), riskAfter: z.number() }),
+  tickets: z.array(TicketVerdictSchema).default([]),
 });
 export type RoundResult = z.infer<typeof RoundResultSchema>;
 
@@ -61,6 +75,8 @@ export interface ReviewRun {
   readonly step: string | null;
   /** The rules that passed the replay gate, while the round waits for a person. */
   readonly candidates: ReadonlyArray<Candidate>;
+  /** The ticket verdicts the round produced, once it waits for a person or has finished. */
+  readonly tickets: ReadonlyArray<TicketVerdict>;
   readonly result: RoundResult | null;
   readonly error: string | null;
 }
@@ -77,6 +93,7 @@ export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun 
     createdAt: detail.createdAt,
     step: null,
     candidates: [],
+    tickets: [],
     result: null,
     error: null,
   };
@@ -89,16 +106,19 @@ export function toReviewRun(detail: z.infer<typeof RunDetailSchema>): ReviewRun 
   }
   if (detail.status === "suspended") {
     const payload = z
-      .object({ candidates: z.array(CandidateSchema) })
+      .object({
+        candidates: z.array(CandidateSchema),
+        tickets: z.array(TicketVerdictSchema).default([]),
+      })
       .safeParse(steps.find(([, step]) => step.status === "suspended")?.[1].suspendPayload);
     return payload.success
-      ? { ...base, status: "waiting", candidates: payload.data.candidates }
+      ? { ...base, status: "waiting", ...payload.data }
       : { ...base, status: "failed", error: "承認待ちの内容を読めませんでした" };
   }
   if (detail.status === "success") {
     const result = RoundResultSchema.safeParse(detail.result);
     return result.success
-      ? { ...base, status: "done", result: result.data }
+      ? { ...base, status: "done", tickets: result.data.tickets, result: result.data }
       : { ...base, status: "failed", error: "結果を読めませんでした" };
   }
   return { ...base, status: "failed", error: JSON.stringify(detail.error ?? detail.status) };

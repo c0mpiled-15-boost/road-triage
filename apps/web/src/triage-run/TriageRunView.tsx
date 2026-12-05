@@ -3,6 +3,7 @@ import type { SkippedReason } from "@road-triage/triage";
 import { Link } from "@tanstack/react-router";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { TicketButton, reportSnapshot } from "../tickets/TicketButton.tsx";
 import { damageName, sourceOf } from "../triage/wording.ts";
 import type { TriageRun } from "./outcome.ts";
 import { runTriage } from "./server.ts";
@@ -55,6 +56,7 @@ function CaseRow({ triage, c, rank }: { triage: DeskTriage; c: Case; rank: numbe
           写真 {reading.damageClass} · 確信度 {reading.confidence.toFixed(2)}
           {reading.note === "" ? "" : ` · ${reading.note}`} · 通報 {c.reportIds.length} 件
         </small>
+        <TicketButton snapshot={reportSnapshot(triage.release, c)} />
       </div>
       <span>{priorityText(decision.priority)}</span>
       <span>{decision.deadlineHours} h</span>

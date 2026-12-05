@@ -15,6 +15,7 @@ import { Route as DeskIndexRouteImport } from './routes/_desk/index'
 import { Route as DeskDispatchRouteImport } from './routes/_desk/dispatch'
 import { Route as DeskReleasesRouteImport } from './routes/_desk/releases'
 import { Route as DeskReviewRouteImport } from './routes/_desk/review'
+import { Route as DeskTicketsRouteImport } from './routes/_desk/tickets'
 import { Route as DeskInquiriesIdRouteImport } from './routes/_desk/inquiries/$id'
 import { Route as ApiInquiryPhotosIdRouteImport } from './routes/api/inquiry-photos/$id'
 
@@ -47,6 +48,11 @@ const DeskReviewRoute = DeskReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskTicketsRoute = DeskTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskInquiriesIdRoute = DeskInquiriesIdRouteImport.update({
   id: '/inquiries/$id',
   path: '/inquiries/$id',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/dispatch': typeof DeskDispatchRoute
   '/releases': typeof DeskReleasesRoute
   '/review': typeof DeskReviewRoute
+  '/tickets': typeof DeskTicketsRoute
   '/inquiries/$id': typeof DeskInquiriesIdRoute
   '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
 }
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/dispatch': typeof DeskDispatchRoute
   '/releases': typeof DeskReleasesRoute
   '/review': typeof DeskReviewRoute
+  '/tickets': typeof DeskTicketsRoute
   '/': typeof DeskIndexRoute
   '/inquiries/$id': typeof DeskInquiriesIdRoute
   '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_desk/dispatch': typeof DeskDispatchRoute
   '/_desk/releases': typeof DeskReleasesRoute
   '/_desk/review': typeof DeskReviewRoute
+  '/_desk/tickets': typeof DeskTicketsRoute
   '/_desk/': typeof DeskIndexRoute
   '/_desk/inquiries/$id': typeof DeskInquiriesIdRoute
   '/api/inquiry-photos/$id': typeof ApiInquiryPhotosIdRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/dispatch'
     | '/releases'
     | '/review'
+    | '/tickets'
     | '/inquiries/$id'
     | '/api/inquiry-photos/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/dispatch'
     | '/releases'
     | '/review'
+    | '/tickets'
     | '/'
     | '/inquiries/$id'
     | '/api/inquiry-photos/$id'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/_desk/dispatch'
     | '/_desk/releases'
     | '/_desk/review'
+    | '/_desk/tickets'
     | '/_desk/'
     | '/_desk/inquiries/$id'
     | '/api/inquiry-photos/$id'
@@ -168,6 +180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskReviewRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/tickets': {
+      id: '/_desk/tickets'
+      path: '/tickets'
+      fullPath: '/tickets'
+      preLoaderRoute: typeof DeskTicketsRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/inquiries/$id': {
       id: '/_desk/inquiries/$id'
       path: '/inquiries/$id'
@@ -189,6 +208,7 @@ interface DeskRouteChildren {
   DeskDispatchRoute: typeof DeskDispatchRoute
   DeskReleasesRoute: typeof DeskReleasesRoute
   DeskReviewRoute: typeof DeskReviewRoute
+  DeskTicketsRoute: typeof DeskTicketsRoute
   DeskIndexRoute: typeof DeskIndexRoute
   DeskInquiriesIdRoute: typeof DeskInquiriesIdRoute
 }
@@ -197,6 +217,7 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskDispatchRoute: DeskDispatchRoute,
   DeskReleasesRoute: DeskReleasesRoute,
   DeskReviewRoute: DeskReviewRoute,
+  DeskTicketsRoute: DeskTicketsRoute,
   DeskIndexRoute: DeskIndexRoute,
   DeskInquiriesIdRoute: DeskInquiriesIdRoute,
 }
