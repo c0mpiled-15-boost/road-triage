@@ -1,6 +1,6 @@
 import { situationKey, situationOf } from "@road-triage/domain";
-import type { Situation } from "@road-triage/domain";
-import type { CaseRecord } from "./episode.ts";
+import type { CaseFacts, Situation } from "@road-triage/domain";
+import type { CaseRecord, DamageFate } from "./episode.ts";
 
 /** Outcome counts per situation: the table the analyst reads instead of raw logs. */
 export interface SituationStats {
@@ -109,4 +109,60 @@ export function summarizeBySituation(
       };
     })
     .sort((a, b) => b.pain - a.pain);
+}
+
+/** What crews found, by detector confidence: how often a case is false, and how bad when real. */
+export interface ConfidenceBand {
+  /** Lower bound of a 0.1-wide confidence band, e.g. 0.6 = confidence 0.6 to < 0.7. */
+  readonly from: number;
+  /** Two or more detections were merged into the case on the day it was first seen. */
+  readonly repeated: boolean;
+  readonly cases: number;
+  readonly visited: number;
+  readonly falsePositives: number;
+  /** Mean severity (0..1) of the real damage crews found; undefined when they repaired none. */
+  readonly meanSeverityFound: number | undefined;
+}
+
+export function summarizeByConfidence(
+  records: ReadonlyArray<CaseRecord>,
+  fates: ReadonlyArray<DamageFate>,
+): ReadonlyArray<ConfidenceBand> {
+  const bands = new Map<
+    string,
+    { cases: number; visited: number; falsePositives: number; found: Array<number> }
+  >();
+  const band = (facts: CaseFacts) => {
+    const key = `${Math.min(9, Math.floor(facts.confidence * 10))}/${facts.detectionCount >= 2}`;
+    const entry = bands.get(key) ?? { cases: 0, visited: 0, falsePositives: 0, found: [] };
+    bands.set(key, entry);
+    return entry;
+  };
+  for (const record of records) {
+    const entry = band(record.facts);
+    entry.cases += 1;
+    entry.visited += record.outcome === "open" ? 0 : 1;
+    entry.falsePositives += record.outcome === "false_positive" ? 1 : 0;
+  }
+  for (const fate of fates) {
+    if (fate.repairedDay !== undefined && fate.triage !== undefined) {
+      band(fate.triage.facts).found.push(fate.damage.severity);
+    }
+  }
+  return [...bands.entries()]
+    .map(([key, entry]) => {
+      const [tenths, repeated] = key.split("/");
+      return {
+        from: Number(tenths) / 10,
+        repeated: repeated === "true",
+        cases: entry.cases,
+        visited: entry.visited,
+        falsePositives: entry.falsePositives,
+        meanSeverityFound:
+          entry.found.length === 0
+            ? undefined
+            : entry.found.reduce((sum, value) => sum + value, 0) / entry.found.length,
+      };
+    })
+    .sort((a, b) => a.from - b.from || Number(a.repeated) - Number(b.repeated));
 }

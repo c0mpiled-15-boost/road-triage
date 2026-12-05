@@ -112,6 +112,11 @@ export class LlmAnalyst implements AnalystPort {
           repairedShare: round2(repairedShare),
           meanAgeDays: round2(meanAgeDays),
         })),
+        confidenceBands: input.confidenceBands.map(({ from, meanSeverityFound, ...rest }) => ({
+          confidence: `${from.toFixed(1)}-${(from + 0.1).toFixed(1)}`,
+          ...rest,
+          meanSeverityFound: meanSeverityFound === undefined ? null : round2(meanSeverityFound),
+        })),
         history: input.history.map(({ round, proposal, gate, adopted }) => ({
           round,
           id: proposal.id,

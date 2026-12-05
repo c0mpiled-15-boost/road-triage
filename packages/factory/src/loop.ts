@@ -2,7 +2,7 @@ import type { PeriodMetrics, Rule } from "@road-triage/domain";
 import type { SkillPort } from "@road-triage/triage";
 import { runEpisode } from "./episode.ts";
 import type { EpisodeConfig } from "./episode.ts";
-import { summarizeByPriority, summarizeBySituation } from "./analysis.ts";
+import { summarizeByConfidence, summarizeByPriority, summarizeBySituation } from "./analysis.ts";
 import { gate } from "./gate.ts";
 import type { AnalystPort, ApprovalPort, ProposalOutcome, RuleProposal } from "./ports.ts";
 
@@ -60,6 +60,7 @@ export async function propose(
     metrics: result.metrics,
     situations: summarizeBySituation(result.records).slice(0, 25),
     priorityBands: summarizeByPriority(result.records),
+    confidenceBands: summarizeByConfidence(result.records, result.fates),
     history: input.history,
   });
 }

@@ -20,13 +20,15 @@ computes them case by case.
 Damage classes (RDD2022): D00 longitudinal crack, D10 transverse crack, D20 alligator crack,
 D40 pothole. Open damage worsens every day, faster on heavier traffic (trafficClass 1–3), and cracks
 can turn into potholes. Risk is higher near schools. Detector confidence below 0.5 is often a false
-positive.
+positive; above that, higher confidence tends to mean more severe damage.
 
 ## What you receive
 
 - `rules`: the rules already adopted.
 - `metrics`: last month's outcome. `riskExpected` (expected accidents + complaints) is the north
-  star; lower is better.
+  star; lower is better. Each day, every open real damage adds severity × class risk (D00 0.15, D10
+  0.2, D20 0.4, D40 1) × trafficClass × 1.5 if near a school, ÷ 100. Severity (0 to 1) grows every
+  day the damage waits, faster on heavier traffic.
 - `situations`: the 25 situations with the highest `pain` (not all of them; `metrics.wastedTrips`
   also counts trips in situations not listed). `stillOpen` = cases never repaired, `meanAgeDays` =
   how long they waited, `falsePositives` = wasted trips, `meanPriority` = the priority they were
@@ -38,6 +40,11 @@ positive.
   mostly false positives nobody checked.
 - `priorityBands`: for each 10-point priority band, how many cases got it, what share crews
   repaired, and how long they waited.
+- `confidenceBands`: what crews found, by detector confidence (0.1 wide) and whether detections
+  repeated on the day the case was first seen (`repeated`): `cases`, `visited` (crews went),
+  `falsePositives` among those, and `meanSeverityFound` of the real damage they repaired (it includes
+  the growth while the damage waited). Read confidence through it: where false positives stop, and
+  how severity rises with confidence.
 - `history`: every rule proposed in earlier rounds, whether it was adopted, and how much it changed
   risk in replay (`replayRiskChangePercent`, negative is better). Do not repeat a rejected rule;
   learn from what worked.
@@ -82,9 +89,23 @@ Rule conditions:
 ## Rules with code
 
 A rule may carry `code`: TypeScript that computes the decision for each case its `when` matches,
-instead of one fixed `then` for the whole group. Use it where one priority cannot fit the group
-because it mixes cases that need opposite treatment. Propose at least one rule with code each round;
-leave `code` null for the others.
+instead of one fixed `then` for the whole group. Code earns its place only where it ranks cases
+differently from any fixed priority. The largest such place is the cases no rule matches: the LLM
+skill judges them one situation at a time, from a table it filled in without seeing any outcomes.
+
+**Scoring rule.** Unless an adopted rule already has code and no `when` conditions, list a scoring
+rule first each round: every `when` condition null, `then` the typical answer, and code that scores
+each case by expected harm from all the facts together: class weight, `trafficClass`, `nearSchool`,
+how severe the damage likely is and whether it is real at all (both from `confidence` and
+`detectionCount`, read through `confidenceBands`), weighted as `riskExpected` weighs them, mapped
+onto priorities so that likely false positives fall below the cut-off and the most harmful real
+damage lands well above it. The most specific rule wins, so it takes only the cases no other rule
+matches; the guardrail and the other rules still come first. The rules about null conditions above apply to fixed priorities, not to a scoring rule. Its
+rationale should name which inputs drive the score and why. If it beats the skill in replay, the
+skill is no longer asked for those cases.
+
+Leave `code` null for the other rules unless one priority cannot fit their group because it mixes
+cases that need opposite treatment:
 
 `detectionCount` is how many detections were merged into the case on the day it was first seen
 (cases are triaged once, then). A false positive arrives as a single detection; real damage is
@@ -108,9 +129,9 @@ function decide(facts: CaseFacts): RuleThen | undefined {
   2160; use `Math.round`), or `undefined` to fall back to `then`.
 - Plain arithmetic, `if`/`else` and ternaries only: no loops, `new`, imports, `Date`, randomness or
   `this`. The same facts must always get the same answer.
-- `when` still decides which cases the rule takes, so keep it as narrow as for a plain rule. `then`
-  is the answer where code returns `undefined` and ranks the rule in ties: set it to the typical
-  answer.
+- `when` still decides which cases the rule takes, so outside the scoring rule keep it as narrow as
+  for a plain rule. `then` is the answer where code returns `undefined` and ranks the rule in ties:
+  set it to the typical answer.
 - Code is type-checked (strict), then run on every kind of case the rule matches before any replay.
   Code that fails is rejected with the reason, which you will see in `history`.
 - New code must cut `riskExpected` by at least 0.5% against the same rule without it, or it is
