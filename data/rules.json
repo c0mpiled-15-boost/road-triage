@@ -1,17 +1,33 @@
 [
   {
-    "id": "R003",
+    "id": "R002",
     "when": {
       "damageClass": "D10",
-      "minTrafficClass": 1,
-      "minConfidence": 0.8
+      "emergencyRoute": false,
+      "minTrafficClass": 2
     },
     "then": {
-      "priority": 70,
-      "deadlineHours": 120
+      "priority": 65,
+      "deadlineHours": 168
     },
     "origin": "loop",
-    "rationale": "Even on traffic class 1, D10 high-confidence cases were 44/44 still open, waited a mean 22.55 days and had mean priority 18.57 (pain 992). A high-confidence threshold focuses this rule on the aged, credible cases rather than low-confidence detections.",
+    "rationale": "D10 on traffic class 2 had 37 of 38 high-confidence cases still open (mean age 17 days, mean priority 22.74; pain 1258) and all 24 low-confidence cases still open (mean age 15.58 days; pain 748). Traffic class 3 also had 18 of 23 cases still open across confidence bands. Raising these heavier-traffic transverse cracks may reduce risk as cracks can worsen into potholes.",
+    "approvedBy": "auto"
+  },
+  {
+    "id": "R004",
+    "when": {
+      "damageClass": "D00",
+      "emergencyRoute": false,
+      "minTrafficClass": 2,
+      "minConfidence": 0.5
+    },
+    "then": {
+      "priority": 60,
+      "deadlineHours": 168
+    },
+    "origin": "loop",
+    "rationale": "Prioritize higher-confidence D00 cracks on heavier-traffic non-emergency roads. Traffic class 2 had 30 high-confidence cases all still open (mean age 18.17 days, pain 1090) and 29 of 30 mid-confidence cases still open (pain 535.53); neither group reported false positives. These prolonged queues on heavier traffic warrant earlier attention, while the confidence floor avoids raising low-confidence detections.",
     "approvedBy": "auto"
   }
 ]

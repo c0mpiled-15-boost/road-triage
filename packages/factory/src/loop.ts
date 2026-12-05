@@ -79,5 +79,6 @@ function meanMetrics(runs: ReadonlyArray<PeriodMetrics>): PeriodMetrics {
     ruleDecidedRatio: mean((m) => m.ruleDecidedRatio),
     llmJudgedCases: mean((m) => m.llmJudgedCases),
     wastedTrips: mean((m) => m.wastedTrips),
+    detectionsPerDay: mean((m) => m.detectionsPerDay),
   };
 }

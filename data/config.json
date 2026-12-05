@@ -17,13 +17,13 @@
   },
   "world": {
     "segments": 200,
-    "newDamagesPerDay": 45,
-    "detectionRate": 0.5,
+    "newDamagesPerDay": 32,
+    "detectionRate": 0.25,
     "duplicateRate": 0.4,
     "falsePositivesPerDay": 15
   },
   "seeds": {
-    "improvement": [1, 2],
+    "improvement": [1, 2, 3, 4, 5, 6],
     "holdout": [901, 902, 903]
   },
   "maxProposalsPerRound": 3

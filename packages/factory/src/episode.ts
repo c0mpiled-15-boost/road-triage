@@ -39,10 +39,13 @@ export async function runEpisode(
   let cost = 0;
   let violations = 0;
   let wasted = 0;
+  let detected = 0;
 
   for (let day = 0; day < config.days; day++) {
     world.advance(day);
-    pending.push(...world.detect(day));
+    const today = world.detect(day);
+    detected += today.length;
+    pending.push(...today);
     const cases = dedupe(pending);
     const byId = new Map<string, TriageCase>(cases.map((item) => [item.id, item]));
     const fresh: Array<CaseFacts> = [];
@@ -141,6 +144,7 @@ export async function runEpisode(
       ruleDecidedRatio: all.length === 0 ? 0 : byRule / all.length,
       llmJudgedCases: all.length - byRule,
       wastedTrips: wasted,
+      detectionsPerDay: detected / config.days,
     },
     records: [...closed, ...stillOpen],
   };

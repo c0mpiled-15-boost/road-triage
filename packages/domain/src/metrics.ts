@@ -10,6 +10,8 @@ export interface PeriodMetrics {
   readonly llmJudgedCases: number;
   /** Crew trips that found no real damage. */
   readonly wastedTrips: number;
+  /** Raw detections per day before deduplication (the inbound load). */
+  readonly detectionsPerDay: number;
 }
 
 /** Objective weights are the only thing the city sets by hand. */

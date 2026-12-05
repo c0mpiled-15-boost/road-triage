@@ -20,33 +20,67 @@ const escape = (text: string): string =>
 interface Series {
   readonly title: string;
   readonly note: string;
+  /** Already in display units (percent as 0..100, yen in millions). */
   readonly values: ReadonlyArray<number>;
-  readonly format: (value: number) => string;
+  readonly prefix?: string;
+  readonly suffix?: string;
 }
 
 const WIDTH = 340;
 const HEIGHT = 170;
-const PAD = { left: 56, right: 44, top: 16, bottom: 28 } as const;
+const PAD = { left: 60, right: 64, top: 16, bottom: 28 } as const;
+
+function niceStep(rough: number): number {
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const fraction = rough / power;
+  return (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * power;
+}
+
+interface Axis {
+  readonly min: number;
+  readonly max: number;
+  readonly ticks: ReadonlyArray<number>;
+  readonly decimals: number;
+}
+
+/** Round-number ticks spanning the data; never below zero for non-negative data. */
+function axisOf(values: ReadonlyArray<number>): Axis {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const step = niceStep(high > low ? (high - low) / 3 : Math.max(Math.abs(high) * 0.1, 1));
+  const min = Math.max(low >= 0 ? 0 : -Infinity, Math.floor(low / step) * step);
+  const max = Math.max(Math.ceil(high / step) * step, min + step);
+  const count = Math.round((max - min) / step);
+  return {
+    min,
+    max,
+    ticks: Array.from({ length: count + 1 }, (_, index) => min + index * step),
+    decimals: Math.max(0, -Math.floor(Math.log10(step))),
+  };
+}
 
 /** One single-series line chart. Native <title> tooltips give hover values without scripts. */
 function lineChart(series: Series): string {
   const { values } = series;
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const span = high - low || Math.abs(high) || 1;
-  const min = low - span * 0.15;
-  const max = high + span * 0.15;
+  const { min, max, ticks, decimals } = axisOf(values);
+  const tickFormat = (value: number): string =>
+    `${series.prefix ?? ""}${value.toFixed(decimals)}${series.suffix ?? ""}`;
+  /** Data labels keep about three significant digits even when the ticks are coarse. */
+  const format = (value: number): string => {
+    const magnitude = Math.abs(value);
+    const digits = magnitude >= 100 ? 0 : magnitude >= 10 ? 1 : magnitude >= 1 ? 2 : 3;
+    return `${series.prefix ?? ""}${value.toFixed(Math.max(decimals, digits))}${series.suffix ?? ""}`;
+  };
   const plotWidth = WIDTH - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
   const x = (index: number): number =>
     PAD.left + (values.length === 1 ? plotWidth / 2 : (index / (values.length - 1)) * plotWidth);
   const y = (value: number): number => PAD.top + (1 - (value - min) / (max - min)) * plotHeight;
-  const ticks = [min, (min + max) / 2, max];
   const grid = ticks
     .map(
       (tick) =>
         `<line class="grid" x1="${PAD.left}" x2="${WIDTH - PAD.right}" y1="${y(tick)}" y2="${y(tick)}"/>` +
-        `<text class="tick" x="${PAD.left - 6}" y="${y(tick) + 4}" text-anchor="end">${escape(series.format(tick))}</text>`,
+        `<text class="tick" x="${PAD.left - 6}" y="${y(tick) + 4}" text-anchor="end">${escape(tickFormat(tick))}</text>`,
     )
     .join("");
   const rounds = values
@@ -63,12 +97,12 @@ function lineChart(series: Series): string {
       (value, index) =>
         `<g class="point"><circle class="hit" cx="${x(index)}" cy="${y(value)}" r="12"/>` +
         `<circle class="dot" cx="${x(index)}" cy="${y(value)}" r="4.5"/>` +
-        `<title>Round ${index}: ${escape(series.format(value))}</title></g>`,
+        `<title>Round ${index}: ${escape(format(value))}</title></g>`,
     )
     .join("");
   const last = values.length - 1;
   const lastValue = values[last] ?? 0;
-  const endLabel = `<text class="value" x="${x(last) + 8}" y="${y(lastValue) + 4}">${escape(series.format(lastValue))}</text>`;
+  const endLabel = `<text class="value" x="${x(last) + 8}" y="${y(lastValue) + 4}">${escape(format(lastValue))}</text>`;
   return `<figure class="chart">
 <figcaption><strong>${escape(series.title)}</strong><span>${escape(series.note)}</span></figcaption>
 <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escape(series.title)} by round">${grid}${rounds}<path class="line" d="${path}"/>${points}${endLabel}</svg>
@@ -129,37 +163,35 @@ export function renderReport(records: ReadonlyArray<RoundRecord>, meta: ReportMe
       title: "Expected risk (north star)",
       note: "accidents + complaints, holdout mean, lower is better",
       values: pick((record) => record.holdout.riskExpected),
-      format: (value: number) => value.toFixed(1),
     },
     {
       title: "Decided by rules",
       note: "share of cases not sent to the LLM",
-      values: pick((record) => record.holdout.ruleDecidedRatio),
-      format: (value: number) => percent(value),
+      values: pick((record) => record.holdout.ruleDecidedRatio * 100),
+      suffix: "%",
     },
     {
       title: "Cases judged by the LLM",
       note: "per simulated month, holdout mean",
       values: pick((record) => record.holdout.llmJudgedCases),
-      format: (value: number) => value.toFixed(0),
     },
     {
       title: "Repair cost",
       note: "per simulated month, holdout mean",
       values: pick((record) => record.holdout.repairCostYen / 1_000_000),
-      format: (value: number) => `¥${value.toFixed(1)}M`,
+      prefix: "¥",
+      suffix: "M",
     },
     {
       title: "API spend (cumulative)",
       note: "this run, from token counts",
       values: pick((record) => record.llm.costUsd),
-      format: (value: number) => `$${value.toFixed(3)}`,
+      prefix: "$",
     },
     {
       title: "Guardrail violations",
       note: "emergency-route potholes past 24h, must stay 0",
       values: pick((record) => record.holdout.deadlineViolations),
-      format: (value: number) => value.toFixed(0),
     },
   ];
   return `<!doctype html>
@@ -205,8 +237,8 @@ td { border-bottom: 1px solid var(--grid); padding: 8px; vertical-align: top; }
 </head>
 <body>
 <main class="viz-root">
-<h1>Road triage factory: ${records.length - 1} rounds</h1>
-<p class="sub">Run ${escape(meta.runId)} · skill ${escape(meta.models.skill)}, analyst ${escape(meta.models.analyst)} · ${meta.days}-day episodes · rules adopted on improvement seeds [${meta.improvementSeeds.join(", ")}], all figures on held-out seeds [${meta.holdoutSeeds.join(", ")}]</p>
+<h1>Road triage factory: ${records.length - 1} round${records.length === 2 ? "" : "s"}</h1>
+<p class="sub">Run ${escape(meta.runId)} · skill ${escape(meta.models.skill)} (Decisions API), analyst ${escape(meta.models.analyst)} (Responses API) · ${meta.days}-day episodes, ~${Math.round(first.holdout.detectionsPerDay)} detections/day · rules adopted on improvement seeds [${meta.improvementSeeds.join(", ")}], all figures on held-out seeds [${meta.holdoutSeeds.join(", ")}]</p>
 <section class="tiles">
 ${tile("Expected risk", first.holdout.riskExpected.toFixed(2), last.holdout.riskExpected.toFixed(2), `${riskChange >= 0 ? "−" : "+"}${Math.abs(riskChange).toFixed(1)}% on holdout`)}
 ${tile("Decided by rules", percent(first.holdout.ruleDecidedRatio), percent(last.holdout.ruleDecidedRatio), `${last.rules.length} rules in force`)}
