@@ -79,9 +79,10 @@ c0mpiled-15 のテーマは、ソフトウェア開発の工程を8つ挙げて�
 
 HTML のページは [GitHub Pages](https://c0mpiled-15-boost.github.io/road-triage/) でそのまま開けます。
 
+- [docs/sandbox/](https://c0mpiled-15-boost.github.io/road-triage/docs/sandbox/): 今の職員向け画面を、サンプルのチケットを入れた状態で撮った読み取り専用のスナップショット（受付・配班・A〜D の仕分け・改善案レビュー・版・運用条件）。ボタンは動かない
 - [docs/sample-run/dashboard.html](https://c0mpiled-15-boost.github.io/road-triage/docs/sample-run/dashboard.html): 1回の実行を段階ごとに見せるダッシュボード。一つの損傷について、LLM の判断から、それを直したルールまでを追える
 - [docs/sample-run-code/dashboard.html](https://c0mpiled-15-boost.github.io/road-triage/docs/sample-run-code/dashboard.html): 2回目の実行。直したルールが、分析役の書いたコード（コードは [レポート](https://c0mpiled-15-boost.github.io/road-triage/docs/sample-run-code/report.html) で読める）
-- [mock/docs/index.html](https://c0mpiled-15-boost.github.io/road-triage/mock/docs/index.html): 市の職員と係長が操作する画面のモック（右上で EN / JP を切り替え）
+- [mock/docs/index.html](https://c0mpiled-15-boost.github.io/road-triage/mock/docs/index.html): 職員向け画面の元になった設計モック（右上で EN / JP を切り替え）。複数の自治体を切り替えられるが、チケットと運用条件より前の版
 - [docs/sample-tickets/](docs/sample-tickets/): 実際のモデルで回した周の、チケット8件と仕分けの結果（職員の起票2件、アプリの自動起票6件。再現の数字つきの D を含む）
 - [docs/requirements/factory-loop.html](https://c0mpiled-15-boost.github.io/road-triage/docs/requirements/factory-loop.html)（日本語）: アプリとファクトリーがチケット・ルール案・ルールの版をどう受け渡すかと、いま動いている範囲
 - ファクトリーを自分で動かす場合は [動かし方](#動かし方) を参照（OpenAI の API キーが必要）

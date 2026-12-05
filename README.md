@@ -14,7 +14,7 @@ A mountain village and a commuter suburb may have good reasons to rank the same 
 
 ## Try it
 
-For a quick tour, open the [demo site](https://c0mpiled-15-boost.github.io/road-triage/) on GitHub Pages and start with the [English sample dashboard](https://c0mpiled-15-boost.github.io/road-triage/docs/sample-run/dashboard.en.html). Pick a repair to see how its scheduled date changes under a proposed rule.
+For a quick tour, open the [demo site](https://c0mpiled-15-boost.github.io/road-triage/) on GitHub Pages. The [desk sandbox](https://c0mpiled-15-boost.github.io/road-triage/docs/sandbox/) is a read-only snapshot of the current app, and the [English sample dashboard](https://c0mpiled-15-boost.github.io/road-triage/docs/sample-run/dashboard.en.html) walks through a factory run. Pick a repair to see how its scheduled date changes under a proposed rule.
 
 To run the staff desk locally, use Node.js 24 or later and pnpm. From the repository root, run the following commands. Live model calls require an OpenAI API key.
 
@@ -34,7 +34,7 @@ pnpm run dev
 | Roll back a release      | Open **Release updates** and select **Restore these rules** on an earlier version.                                                              |
 | Plan for a hard month    | Open **Operating conditions**, enter crews, damage rate, and dates, then select **Save and run a factory round**.                               |
 
-The [bilingual mock](https://c0mpiled-15-boost.github.io/road-triage/mock/docs/index.html) lets you explore the staff and supervisor roles in English or Japanese. The [pitch video prototype](video/) shows the workflow in Remotion.
+The [bilingual design mock](https://c0mpiled-15-boost.github.io/road-triage/mock/docs/index.html), from before tickets and operating conditions, lets you explore the staff and supervisor roles in English or Japanese. The [pitch video prototype](video/) shows the workflow in Remotion.
 
 ## How staff feedback changes the repair plan
 
