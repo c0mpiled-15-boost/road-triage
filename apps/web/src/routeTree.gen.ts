@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DispatchRouteImport } from './routes/dispatch'
 import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as ReviewRouteImport } from './routes/review'
+import { Route as InquiriesIdRouteImport } from './routes/inquiries/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ReviewRoute = ReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InquiriesIdRoute = InquiriesIdRouteImport.update({
+  id: '/inquiries/$id',
+  path: '/inquiries/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dispatch': typeof DispatchRoute
   '/releases': typeof ReleasesRoute
   '/review': typeof ReviewRoute
+  '/inquiries/$id': typeof InquiriesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dispatch': typeof DispatchRoute
   '/releases': typeof ReleasesRoute
   '/review': typeof ReviewRoute
+  '/inquiries/$id': typeof InquiriesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,15 @@ export interface FileRoutesById {
   '/dispatch': typeof DispatchRoute
   '/releases': typeof ReleasesRoute
   '/review': typeof ReviewRoute
+  '/inquiries/$id': typeof InquiriesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dispatch' | '/releases' | '/review'
+  fullPaths: '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dispatch' | '/releases' | '/review'
-  id: '__root__' | '/' | '/dispatch' | '/releases' | '/review'
+  to: '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
+  id:
+    '__root__' | '/' | '/dispatch' | '/releases' | '/review' | '/inquiries/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +77,7 @@ export interface RootRouteChildren {
   DispatchRoute: typeof DispatchRoute
   ReleasesRoute: typeof ReleasesRoute
   ReviewRoute: typeof ReviewRoute
+  InquiriesIdRoute: typeof InquiriesIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inquiries/$id': {
+      id: '/inquiries/$id'
+      path: '/inquiries/$id'
+      fullPath: '/inquiries/$id'
+      preLoaderRoute: typeof InquiriesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +125,7 @@ const rootRouteChildren: RootRouteChildren = {
   DispatchRoute: DispatchRoute,
   ReleasesRoute: ReleasesRoute,
   ReviewRoute: ReviewRoute,
+  InquiriesIdRoute: InquiriesIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

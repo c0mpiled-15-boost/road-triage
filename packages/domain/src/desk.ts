@@ -29,6 +29,8 @@ export interface DeskDay {
 /** A dataset photo of one damage class, with its annotated boxes in pixels. */
 export interface ReferencePhoto {
   readonly damageClass: DamageClass;
+  /** File name in data/rdd2022, shown in captions. */
+  readonly file: string;
   readonly width: number;
   readonly height: number;
   readonly boxes: ReadonlyArray<{

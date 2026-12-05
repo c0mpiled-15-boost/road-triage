@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { addCall, getInbox } from "../inbox/server.ts";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/")({
   component: Inbox,
 });
 
-const channelIcon = {
+export const channelIcon = {
   電話: "phone",
   通報アプリ: "inbox",
   巡回: "location",
@@ -19,7 +19,7 @@ const channelIcon = {
 
 function Row({ inquiry }: { inquiry: Inquiry }) {
   return (
-    <div className="inquiry-row">
+    <Link className="inquiry-row" to="/inquiries/$id" params={{ id: String(inquiry.id) }}>
       <span className="channel-icon">
         <Icon name={channelIcon[inquiry.channel]} />
       </span>
@@ -32,7 +32,7 @@ function Row({ inquiry }: { inquiry: Inquiry }) {
       </span>
       <time>{inquiry.receivedAt}</time>
       <b aria-hidden="true">›</b>
-    </div>
+    </Link>
   );
 }
 

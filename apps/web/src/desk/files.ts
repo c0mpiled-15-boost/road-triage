@@ -31,13 +31,16 @@ export function deskInput(): DeskInput {
   return {
     episode,
     releases: loadReleases(),
-    references: loadReferenceImages().map(({ damageClass, width, height, boxes, dataUri }) => ({
-      damageClass,
-      width,
-      height,
-      boxes: boxes.map(({ xmin, ymin, xmax, ymax }) => ({ xmin, ymin, xmax, ymax })),
-      dataUri,
-    })),
+    references: loadReferenceImages().map(
+      ({ damageClass, file, width, height, boxes, dataUri }) => ({
+        damageClass,
+        file,
+        width,
+        height,
+        boxes: boxes.map(({ xmin, ymin, xmax, ymax }) => ({ xmin, ymin, xmax, ymax })),
+        dataUri,
+      }),
+    ),
     judgement: { priority: FALLBACK.priority, deadlineHours: FALLBACK.deadlineHours },
   };
 }

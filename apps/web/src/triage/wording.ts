@@ -1,4 +1,4 @@
-import type { CaseFacts, CaseOutcome, DamageClass, Decision } from "@road-triage/domain";
+import type { CaseFacts, CaseOutcome, DamageClass, Decision, RuleWhen } from "@road-triage/domain";
 
 /** Japanese wording, as the Mock desk (mock/app.ts) and the CLI dashboard write it. */
 export const damageName = {
@@ -41,3 +41,16 @@ export const approver = {
   human: "係長が承認",
   auto: "自動承認",
 } as const satisfies Record<"human" | "auto", string>;
+
+/** A rule's conditions in a few words, as the mock's release feed names them. */
+export function ruleLabel(when: RuleWhen): string {
+  if (Object.keys(when).length === 0) {
+    return "全案件に共通する条件";
+  }
+  const road = when.emergencyRoute
+    ? "緊急路線"
+    : (when.minTrafficClass ?? 0) >= 3
+      ? "交通量の多い道路"
+      : "一般の道路";
+  return `${road} · ${when.damageClass === undefined ? "対応順の見直し" : damageName[when.damageClass]}`;
+}

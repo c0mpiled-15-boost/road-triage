@@ -20,6 +20,8 @@ const InquirySchema = z.object({
   caseId: z.number().int().nullable(),
   /** Fictional examples the desk starts with. */
   sample: z.boolean(),
+  /** The RDD2022 photo (data/rdd2022) a patrol example points at, if any. */
+  referenceFile: z.string().nullable().default(null),
 });
 export type Inquiry = z.infer<typeof InquirySchema>;
 
@@ -39,6 +41,7 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     kind: "worse",
     caseId: null,
     sample: true,
+    referenceFile: null,
   },
   {
     id: 2,
@@ -51,6 +54,7 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     kind: "followup",
     caseId: null,
     sample: true,
+    referenceFile: null,
   },
   {
     id: 3,
@@ -63,17 +67,40 @@ const SAMPLES: ReadonlyArray<Inquiry> = [
     kind: "new",
     caseId: null,
     sample: true,
+    referenceFile: null,
+  },
+  {
+    id: 4,
+    receivedAt: "08:12",
+    channel: "巡回",
+    sender: "道路巡回班",
+    place: "中央市場 南通り",
+    text: "亀甲状ひび割れ · RDD2022 Japan · Japan_000036.jpg",
+    damage: "D20",
+    kind: "new",
+    caseId: null,
+    sample: true,
+    referenceFile: "Japan_000036.jpg",
   },
 ];
 
 /** runs/desk/ is ignored by git: the desk's working state, not shared data. */
 const FILE = join(RUNS_DIR, "desk", "inbox.json");
 
+/** The saved inbox, plus any sample added to the mock since it was saved. */
 export function loadInbox(): Inbox {
   if (!existsSync(FILE)) {
     return { inquiries: [...SAMPLES] };
   }
-  return InboxSchema.parse(JSON.parse(readFileSync(FILE, "utf8")));
+  const { inquiries } = InboxSchema.parse(JSON.parse(readFileSync(FILE, "utf8")));
+  let next = Math.max(0, ...inquiries.map(({ id }) => id));
+  const missing = SAMPLES.flatMap((sample) =>
+    sample.referenceFile === null ||
+    inquiries.some(({ referenceFile }) => referenceFile === sample.referenceFile)
+      ? []
+      : [{ ...sample, id: (next += 1) }],
+  );
+  return { inquiries: [...inquiries, ...missing] };
 }
 
 function saveInbox(inbox: Inbox): void {
@@ -104,6 +131,7 @@ export function recordCall(call: z.infer<typeof CallSchema>, now: Date): Inquiry
     kind: "new",
     caseId: null,
     sample: false,
+    referenceFile: null,
   };
   saveInbox({ inquiries: [inquiry, ...inbox.inquiries] });
   return inquiry;

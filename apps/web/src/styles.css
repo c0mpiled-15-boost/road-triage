@@ -299,15 +299,6 @@ button:hover {
 .trace-facts dd {
   margin: 0;
 }
-.release-list > div {
-  display: grid;
-  grid-template-columns: 5em 11em 7em 1fr;
-  gap: 12px;
-  align-items: center;
-  padding: 9px 11px;
-  min-height: 43px;
-  border-bottom: 1px solid var(--ledger);
-}
 .source-note,
 .trace-detail {
   color: var(--muted);
@@ -629,4 +620,61 @@ button.primary:hover {
 .empty-note {
   padding: 15px 12px;
   color: var(--muted);
+}
+.release-section {
+  margin: 14px 0 8px;
+  font-size: 1rem;
+}
+.release-entry {
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 5px;
+  margin: 8px 0;
+  max-width: 760px;
+}
+.release-entry small {
+  display: block;
+  margin: 5px 0;
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+.release-entry p {
+  overflow-wrap: anywhere;
+}
+.desk-letter {
+  background: var(--white);
+  border-radius: 6px;
+  padding: 15px 16px;
+  margin-bottom: 16px;
+  max-width: 760px;
+}
+.desk-letter small {
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+.desk-letter h3 {
+  margin-top: 4px;
+}
+.desk-letter blockquote {
+  margin: 8px 0 0;
+}
+.desk-back {
+  display: inline-block;
+  margin: 0 0 14px;
+  font-size: 0.81rem;
+}
+.damage-reference {
+  margin: 10px 0;
+  font-size: 0.8rem;
+}
+.damage-reference figure {
+  margin: 10px 0;
+  max-width: 300px;
+}
+.damage-reference figcaption {
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+a.inquiry-row {
+  text-decoration: none;
 }

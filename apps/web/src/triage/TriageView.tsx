@@ -1,7 +1,8 @@
 import type { DeskCase, DeskDay } from "@road-triage/domain";
 import { Fragment, useState } from "react";
 import type { DeskView } from "../desk/build.ts";
-import { approver, damageName, origin, outcome, roadOf, sourceOf } from "./wording.ts";
+import { AnnotatedPhoto } from "./AnnotatedPhoto.tsx";
+import { approver, damageName, origin, outcome, roadOf, ruleLabel, sourceOf } from "./wording.ts";
 
 /** Rows shown before "すべての案件を表示", as in the Mock desk. */
 const FIRST_ROWS = 6;
@@ -49,26 +50,7 @@ function CaseRow({ view, c }: { view: DeskView; c: DeskCase }) {
       <div className="case-inside">
         {photo === undefined ? null : (
           <figure>
-            <div className="trace-photo">
-              <img
-                loading="lazy"
-                width={photo.width}
-                height={photo.height}
-                src={photo.dataUri}
-                alt={name}
-              />
-              {photo.boxes.map((b) => (
-                <i
-                  key={`${b.xmin}-${b.ymin}`}
-                  style={{
-                    left: `${(100 * b.xmin) / photo.width}%`,
-                    top: `${(100 * b.ymin) / photo.height}%`,
-                    width: `${(100 * (b.xmax - b.xmin)) / photo.width}%`,
-                    height: `${(100 * (b.ymax - b.ymin)) / photo.height}%`,
-                  }}
-                />
-              ))}
-            </div>
+            <AnnotatedPhoto photo={photo} alt={name} />
             <figcaption>同種損傷の参考画像 · RDD2022</figcaption>
           </figure>
         )}
@@ -178,43 +160,41 @@ export function DailyView({ view }: { view: DeskView }) {
 }
 
 export function ReleasesView({ view }: { view: DeskView }) {
-  const latest = view.releases[0];
   return (
     <>
-      <Metrics
-        values={[
-          ["公開済みの版", view.releases.length],
-          ["最新版のルール", latest?.rules ?? 0],
-          ["係長の承認", view.releases.filter((r) => r.approvedBy === "human").length],
-        ]}
-      />
-      <div className="trace-section">
-        <h3>ファクトリーが公開した版</h3>
-        <span>新しい順</span>
-      </div>
+      <h3 className="release-section">ファクトリーのリリース記録</h3>
       {view.releases.length === 0 ? (
-        <p className="trace-detail">
-          まだ版はありません。ファクトリーが承認されたルールを公開すると、ここに並びます。
-        </p>
-      ) : (
-        <div className="release-list">
-          {view.releases.map((r) => (
-            <div key={r.version}>
-              <strong>第{r.version}版</strong>
-              <span>{r.effectiveFrom} から適用</span>
-              <span>{approver[r.approvedBy]}</span>
-              <span>
-                {r.rollbackTo === null
-                  ? `追加 ${r.added.join("・") || "なし"} / 削除 ${r.removed.join("・") || "なし"}`
-                  : `第${r.rollbackTo}版に戻す`}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-      <p className="trace-detail">
-        分析モデルの提案 → 同じ条件で再検証 → 承認 → 版として公開 → 翌朝の対応表に反映
-      </p>
+        <p className="trace-detail">採用された更新はまだありません。</p>
+      ) : null}
+      {view.releases.map((r) => {
+        const changes = [
+          r.added.length > 0 ? `追加 ${r.added.join(" · ")}` : "",
+          r.removed.length > 0 ? `削除 ${r.removed.join(" · ")}` : "",
+        ]
+          .filter((part) => part !== "")
+          .join(" / ");
+        return (
+          <details key={r.version} className="release-entry">
+            <summary>
+              <strong>第{r.version}版</strong> · {r.effectiveFrom} · 適用開始
+            </summary>
+            <p>{changes || "ルールの変更なし"}</p>
+            <small>
+              {approver[r.approvedBy]}
+              {r.rollbackTo === null ? "" : ` · 第${r.rollbackTo}版に戻す`}
+            </small>
+            {r.addedRules.map((rule) => (
+              <div key={rule.id}>
+                <strong>{rule.id}</strong> · {ruleLabel(rule.when)} ·{" "}
+                {rule.computed
+                  ? "案件条件から計算"
+                  : `優先度 ${rule.priority} · ${rule.deadlineHours} h`}
+              </div>
+            ))}
+            <small>data/releases.jsonl</small>
+          </details>
+        );
+      })}
     </>
   );
 }

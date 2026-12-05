@@ -1,4 +1,4 @@
-import type { DeskDay, ReferencePhoto, Rule } from "@road-triage/domain";
+import type { DeskDay, ReferencePhoto, Rule, RuleWhen } from "@road-triage/domain";
 import { DESK_DAY, deskDay, traceDay } from "@road-triage/factory";
 import type { EpisodeConfig, Release } from "@road-triage/factory";
 import type { SkillPort } from "@road-triage/triage";
@@ -13,6 +13,17 @@ export interface ReleaseSummary {
   readonly removed: ReadonlyArray<string>;
   readonly rollbackTo: number | null;
   readonly rules: number;
+  /** The rules this release adds, as the feed describes them. */
+  readonly addedRules: ReadonlyArray<AddedRule>;
+}
+
+export interface AddedRule {
+  readonly id: string;
+  readonly when: RuleWhen;
+  /** True when generated code computes the decision from the case's facts. */
+  readonly computed: boolean;
+  readonly priority: number;
+  readonly deadlineHours: number;
 }
 
 /** What the LLM skill is replaced with while the desk has no LLM connection. */
@@ -43,7 +54,13 @@ export interface DeskInput {
 }
 
 function summary({ rules, ...release }: Release): ReleaseSummary {
-  return { ...release, rules: rules.length };
+  return {
+    ...release,
+    rules: rules.length,
+    addedRules: rules
+      .filter(({ id }) => release.added.includes(id))
+      .map(({ id, when, code, then }) => ({ id, when, computed: code !== undefined, ...then })),
+  };
 }
 
 /** Cases no rule covers get the same fixed judgement, the CLI's fallback when the LLM fails. */
