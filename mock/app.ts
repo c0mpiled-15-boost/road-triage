@@ -308,9 +308,9 @@ type ResponseNote={vote:Reaction;comment:string}
 type ScopeDecision='standard'|'optional'|'local'
 type ProductRecord={feedback:Partial<Record<City,ResponseNote>>; proposed:boolean;decision?:ScopeDecision;reason?:string;enabled:Partial<Record<City,boolean>>}
 const productKey='road-mock:product-review:v1'
-let productMemory:ProductRecord={feedback:{},proposed:false,enabled:{}}
+let productMemory:ProductRecord={feedback:{},proposed:true,enabled:{}}
 function readProduct():ProductRecord{
-  try{const raw=localStorage.getItem(productKey);if(raw)return JSON.parse(raw)}catch{}
+  try{const raw=localStorage.getItem(productKey);if(raw){const saved=JSON.parse(raw) as ProductRecord;return {...saved,proposed:true}}}catch{}
   return productMemory
 }
 function persistProduct(data:ProductRecord){
@@ -331,19 +331,51 @@ function fbIcon(name:string){
   const paths:Record<string,string>={bell:'<path d="M5 16c2-3 1-5 2-8a5 5 0 0 1 10 0c1 3 0 5 2 8zM10 20h4"/>',check:'<path d="m5 12 4 4 10-10"/>',good:'<path d="M3 10h4v10H3zM7 11l5-8c2 0 2 2 1 6h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/>',bad:'<g transform="rotate(180 12 12)"><path d="M3 10h4v10H3zM7 11l5-8c2 0 2 2 1 6h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></g>'}
   return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+paths[name]+'</svg>'
 }
+type DeskNotice={id:string;group:'local'|'shared';title:string;link:string}
+function noticeItems(d:ProductRecord):DeskNotice[]{
+  const out:DeskNotice[]=[]
+  if(d.decision)out.push({id:'decision',group:'shared',title:decisionNames[d.decision],link:'#updates/decision'})
+  if(d.proposed)out.push({id:'proposal',group:'shared',title:'回答文の共通化を審査',link:'#updates/proposal'})
+  for(const ticket of localTickets().filter(t=>t.phase==='active'))out.push({id:'rule-'+ticket.id,group:'local',title:clockTicket(ticket)+' · '+phaseLabel[ticket.phase],link:'#objections/'+ticket.id})
+  out.push({id:'reply',group:'local',title:titleOfUpdate,link:'#updates/reply'})
+  return out
+}
+let noticeFilter='all'
+function noticeInbox(home:HTMLElement,d:ProductRecord){
+  const selected=location.hash.split('/')[1]
+  const items=noticeItems(d)
+  const item=items.find(n=>n.id===selected)
+  const back='<a class="trace-link" href="#updates">← 通知一覧</a>'
+  if(selected==='reply')return false
+  if(item){
+    home.innerHTML=back+'<article class="release"><span class="ref">共通化の提案</span><h2>'+item.title+'</h2><p>'+ (selected==='decision'?'<span translate="no">'+safe(d.reason??'')+'</span>':'提供会社が、複数の自治体で使える回答文を審査します。')+'</p>'+
+      (selected==='decision'&&d.decision==='optional'?button('optNotice',replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始'):'')+
+      '<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>'
+    on('optNotice',()=>{const latest=readProduct();latest.enabled[city]=!replyIsEnabled(latest,city);persistProduct(latest);renderProduct();say('この自治体の回答案に反映しました。')})
+    return true
+  }
+  home.innerHTML='<header class="feed-head"><h2>更新のお知らせ</h2><span>'+cities[city].name+'</span></header><div class="notice-filters">'+
+    [['all','すべて'],['local','自治体の更新'],['shared','共通化の提案']].map(([key,label])=>'<button data-filter="'+key+'" aria-pressed="'+(noticeFilter===key)+'">'+label+'</button>').join('')+'</div><div class="notice-list">'+
+    items.filter(n=>noticeFilter==='all'||n.group===noticeFilter).map(n=>'<a href="'+n.link+'"><span class="ref">'+(n.group==='local'?cities[city].name:'提供会社')+'</span><strong>'+n.title+'</strong><span>›</span></a>').join('')+'</div>'
+  if(!home.querySelector('.notice-list a'))home.querySelector('.notice-list')!.textContent='新しい通知はありません。'
+  home.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b=>b.onclick=()=>{noticeFilter=b.dataset.filter!;renderProduct()})
+  return true
+}
+
 function renderProduct(){
   const owner=page==='owner'
   const d=readProduct()
   byId('productArea').className='product-area'
   byId(owner?'owner':'updates').append(byId('productArea'))
   const home=byId('productArea')
+  if(!owner&&noticeInbox(home,d))return
   const vote=d.feedback[city]
   const status=d.decision?decisionNames[d.decision]:d.proposed?'提供会社で審査中':'職員の評価を受付中'
   const scope=d.decision==='standard'?'標準版のお知らせ':city==='shiomino'?'個別アップデート':'試用版のお知らせ'
   const preview='<div class="reply-preview"><span>住民への回答案</span><p>'+replyText(2,1,owner||replyIsEnabled(d,city)||(!d.decision&&city==='yamabuki'))+'</p></div>'
   const side='<aside class="flow-side"><details><summary>更新の経緯</summary><ol><li><b>個別版を配信</b><small>潮見野市の回答文を更新</small></li><li><b>'+ (Object.keys(d.feedback).length?'職員の評価を受領':'職員が評価')+'</b><small>窓口での使いやすさを確認</small></li><li class="'+(d.proposed?'':'future')+'"><b>共通化を提案</b><small>提供会社の受信箱へ</small></li><li class="'+(d.decision?'':'future')+'"><b>'+ (d.decision?decisionNames[d.decision]:'オーナーが適用範囲を判断')+'</b><small>'+ (d.decision?'判断を自治体に通知':'標準・選択・個別から決定')+'</small></li></ol></details></aside>'
   if(!owner){
-    home.innerHTML='<header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
+    home.innerHTML='<a class="trace-link" href="#updates">← 通知一覧</a><header class="feed-head"><div><span class="ref">'+cities[city].name+'　/　道路維持課</span><h2>更新のお知らせ</h2></div><span class="feed-date">12月1日</span></header><div class="feed-layout"><div><article class="release"><div class="slip"><span>'+fbIcon('bell')+' '+scope+'</span><small>回答文　第2版</small></div><h3>'+titleOfUpdate+'</h3>'+preview+'<a href="#dispatch">作業予定で実際の回答を見る →</a></article>'+
     '<form id="feedbackForm" class="feedback-box"><h3>窓口で使えそうですか？</h3><div class="votes">'+(['good','bad'] as const).map(v=>'<button type="button" data-vote="'+v+'" aria-pressed="'+(vote?.vote===v)+'">'+fbIcon(v)+(v==='good'?'役に立つ':'改善してほしい')+'</button>').join('')+'</div><label for="noteText">現場で気づいたこと <small>任意</small></label><textarea id="noteText" rows="2" maxlength="500" placeholder="例：予定なのか確定なのか、電話で説明しやすくなった">'+safe(vote?.comment??'')+'</textarea><button class="primary" type="submit">'+(vote?'評価を更新':'評価を送る')+'</button></form>'+
     (d.proposed?'<article class="decision-notice"><h3>'+fbIcon(d.decision?'check':'bell')+status+'</h3><p>'+(d.reason?'<span translate=no>'+safe(d.reason)+'</span>':'他の自治体でも使える部分を、提供会社に提案しました。')+'</p>'+(d.decision==='optional'?'<button id="enableReply">'+(replyIsEnabled(d,city)?'この自治体で利用を停止':'この自治体で利用を開始')+'</button>':'')+'<a href="#owner">提供会社の判断画面を見る（デモ） →</a></article>':'')+'</div>'+side+'</div>'
     let selectedVote=vote?.vote
@@ -618,7 +650,7 @@ function inbox(){
     '<div class="case-action">'+assignment+button('caseAction',action,true)+'</div>'+history+
     (trialForCase(c.id)?'<button class="text" id="caseTicket">この案件の改善票を見る</button>':'')
   on('backList',()=>go('intake'));on('caseTicket',()=>go('review/'+trialForCase(c.id)!.id))
-  on('caseAction',()=>{if(pending)requestInspection(c);else if(requested)recordFinding(c);else {select('day').value=String(plan().get(c.id)?.day??1);go('dispatch/'+c.id)}})
+  on('caseAction',()=>{if(pending)requestInspection(c);else if(requested)recordFinding(c);else {select('workDate').value=String(plan().get(c.id)?.day??1);go('dispatch/'+c.id)}})
 }
 function form(title:string,fields:string,submitLabel:string,fn:()=>void){
   byId('dialogTitle').textContent=title;byId('fields').innerHTML=fields;byId('submit').textContent=submitLabel
@@ -657,7 +689,7 @@ function addReport(){
   select('linkCase').onchange=()=>{const isNew=select('linkCase').value==='0';byId('placeField').hidden=!isNew;input('place').required=isNew}
 }
 function schedule(){
-  const day=Number(select('day').value), jobs=plan(), assigned=[...jobs].filter(([,a])=>a.day===day)
+  const day=Number(select('workDate').value), jobs=plan(), assigned=[...jobs].filter(([,a])=>a.day===day)
   byId('resources').textContent=cities[city].crews+'班 ・ 1班あたり6時間'
   byId('time').textContent=assigned.length+'件を予定'
   const visible=state.cases.filter(c=> (jobs.get(c.id)?.day??6)>=day)
@@ -703,7 +735,7 @@ function importSample(sample:PatrolSample){
   go(trial?'review/'+trial.id:'review/record',message)
 }
 function openSchedule(caseId:number){
-  select('day').value=String(plan().get(caseId)?.day??1)
+  select('workDate').value=String(plan().get(caseId)?.day??1)
   go('dispatch/'+caseId)
 }
 function renderPatrol(){
@@ -817,10 +849,10 @@ function render(){
 }
 function initCity(){
   select('municipality').value=city;arrivalNotice='';document.querySelectorAll('[data-city]').forEach(e=>e.textContent=cities[city].name)
-  input('pendingOnly').checked=false;input('search').value='';select('day').value='1'
+  input('pendingOnly').checked=false;input('search').value='';select('workDate').value='1'
   selected=1;job=1;evaluateWork();save();say('');route()
 }
-select('day').innerHTML=[1,2,3,4,5].map(day=>'<option value="'+day+'">12月'+day+'日</option>').join('')
+select('workDate').innerHTML=[1,2,3,4,5].map(day=>'<option value="'+day+'">12月'+day+'日</option>').join('')
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon!))
 on('menuButton',()=>{const isOpen=document.querySelector('.shell')!.classList.toggle('menu-open');byId('menuButton').setAttribute('aria-expanded',String(isOpen))})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&byId('menuButton').getAttribute('aria-expanded')==='true'){closeMenu();byId('menuButton').focus()}})
@@ -829,7 +861,7 @@ byId('messages').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLEleme
 byId('queue').onclick=e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('[data-job]');if(b){job=Number(b.dataset.job);schedule();byId('queue').querySelector<HTMLElement>('[data-job="'+job+'"]')?.focus()}}
 input('search').oninput=()=>{if(mobileDetail&&!matchMedia('(max-width:800px)').matches){history.replaceState(null,'','#intake');mobileDetail=false;crumbs()}inbox()}
 input('pendingOnly').onchange=()=>{if(mobileDetail){history.replaceState(null,'','#intake');mobileDetail=false;byId('intake').classList.remove('detail-open');crumbs()}inbox()}
-select('day').onchange=schedule
+select('workDate').onchange=schedule
 select('municipality').onchange=()=>{
   const target=select('municipality').value==='yamabuki'?'yamabuki':'shiomino'
   const url=new URL(location.href);url.searchParams.set('city',target);url.hash=page==='changes'?location.hash:page;history.pushState(null,'',url)

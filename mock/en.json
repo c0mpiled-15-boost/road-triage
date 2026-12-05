@@ -526,5 +526,11 @@
   "検査結果を確認": "Review test results",
   "適用結果を確認": "Verify outcome",
   "次の判定例を見る": "Try next matching case",
-  "案件一覧へ戻る": "Return to cases"
+  "案件一覧へ戻る": "Return to cases",
+  "通知一覧": "All notifications",
+  "回答文の共通化を審査": "Review the reply template for wider use",
+  "すべて": "All",
+  "自治体の更新": "Local releases",
+  "提供会社が、複数の自治体で使える回答文を審査します。": "The product team is reviewing the reply template for reuse across municipalities.",
+  "新しい通知はありません。": "No notifications in this category."
 }
