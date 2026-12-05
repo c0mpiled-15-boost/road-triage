@@ -2,261 +2,126 @@
 
 English | [日本語](README.ja.md)
 
-**A Software Factory that helps Japanese city halls decide which road damage to fix first, and
-turns every staff judgment into a better, verified rule for that town.**
+**Right of Way helps municipal road crews in Japan decide which repairs to tackle first.** Its software factory tests proposed changes to the dispatch rules and shows the road maintenance supervisor which repairs would happen sooner and which would have to wait. The supervisor decides whether to adopt the change.
 
-Entry for c0mpiled-15 (theme: Software Factory).
+Built for the Software Factory challenge at c0mpiled-15.
 
 ## Why this exists
 
-**Japan is shrinking, but its roads are not.** Rural towns are losing people, yet the roads stay,
-and so do the potholes. In Japan, each municipality (about 1,700 city, town and village halls)
-maintains its own local roads. When a road is damaged, residents call city hall, and city hall
-must decide what to fix and explain when.
+A bus driver calls to say a crack near the station has widened. A resident follows up about the same spot. A patrol crew finds a pothole at another intersection. The road maintenance office has three reports, two locations, and a decision to make about where to send a crew. When the resident calls back, someone needs to explain the plan.
 
-**Finding damage is being automated.** Residents report potholes from their phones, and cameras on
-patrol cars detect cracks with AI. Reports now arrive faster than ever.
+Japan has about 1,700 municipalities responsible for local roads. As rural populations decline, towns still have roads to maintain. Municipal civil engineering departments had 91,198 staff in 2024, down 26% from 123,761 in 1996. In the same 2024 survey, 440 municipalities had no civil or architectural engineers on staff. Japan’s infrastructure ministry has proposed sharing engineering expertise across municipalities. [MLIT staffing figures and proposal, June 2025, PDF p. 2](https://www.mlit.go.jp/sogoseisaku/maintenance/_pdf/gunmane_kentou_keikaku07_06.pdf#page=2)
 
-**Deciding is the bottleneck.** Someone still has to decide which report comes first, and those
-people are disappearing:
-
-- Municipal civil engineering staff fell from 123,761 in 1996 to 91,198 in 2024 (−26%).
-- 440 municipalities, about one in four, have no technical staff at all.
-
-Source: Ministry of Land, Infrastructure, Transport and Tourism (MLIT),
-「人の群マネ」の推進について ("Promoting shared engineering staff across municipalities"),
-Document 6 (June 2025), p.2. The government's answer is for neighbouring towns to share engineers.
-Right of Way works on the other side: it makes each remaining engineer's judgment count for more.
-
-**Deciding is also hard.** It is triage, like an emergency room: two repair crews a day cannot fix
-everything. Every choice must be explained to residents who ask "when will my road be fixed?" And
-the right rules differ by town: a snow-country city, a mountain village and a commuter suburb weigh
-the same pothole differently.
+Phone reports, resident apps, and patrol cameras can help staff find damage. The harder question is which repair can wait. A mountain village and a commuter suburb may have good reasons to rank the same pothole differently.
 
 ## What we built
 
-Right of Way does not ship one fixed ranking. It ships **rules that each town can grow**, and a
-factory that improves them safely.
+The **staff desk** handles reports and shows the day’s repair priorities. The **factory** works in the background when a review round runs. It proposes a change, replays the same month under both sets of rules, and sends passing proposals to the supervisor for review. The desk can keep using the current rules while a proposal awaits a decision.
 
-```
- every day                       when something goes wrong
- ─────────                       ─────────────────────────
- reports & detections            staff feedback  /  tickets raised by the app
-        │                                   │
- safety guardrail (fixed)              sort the cause
-        │                                   │
- approved rules ◀──────────┐       AI agent proposes a rule
-        │                  │                │
- LLM judges the rest       │       replay the same month in code:
-        │                  │       who gets fixed sooner, who waits longer
- today's crew plan         │                │
-                           └──── section chief approves
-```
+```text
+Resident reports and patrol detections
+                  ↓
+          Municipal staff desk
+        Which repair comes first?
+                  ↓
+       Current rules → crew plan
 
-1. **Triage every day.** A fixed safety guardrail comes first (potholes on emergency routes within
-   24 hours). Then the rules the town has approved. An LLM judges only what no rule covers.
-2. **Turn problems into tickets.** City staff can push back on a priority ("potholes in the north
-   district always come last"), and the app raises tickets from data (a high-risk case waited too
-   long, a deferred crack got worse). The factory first sorts the cause: missing input, wrong
-   weighting, a delay outside the rules, or a rule that was fine. Only a weighting problem leads to
-   a rule change. See [docs/requirements/factory-tickets.md](docs/requirements/factory-tickets.md)
-   (Japanese).
-3. **Test before anything changes.** An AI agent proposes a rule. Code, not a model, replays the
-   same simulated month with and without it, and shows who gets fixed sooner and who waits longer.
-   A rule that breaks the safety guardrail or fails to lower risk is rejected automatically.
-4. **A person decides.** The section chief, the manager responsible for road maintenance, approves
-   or rejects. Nothing reaches the street without approval, and every rule keeps its reason and
-   evidence, so the town can explain each decision.
+Factory review round
+  → Analyst proposes a rule
+  → Replay compares repair dates and risk
+  → Supervisor reviews the trade-offs
+  → Approved rules become a new version for the desk
+```
 
 ## What works today
 
-| Part                                                                   | Status                                                                   | Where                                                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Daily triage and the factory loop (propose → replay → approve → adopt) | Working on a simulator: 200 road segments, 2 crews, 30 days              | `packages/`, `apps/cli`, `apps/agent` (Mastra)                        |
-| Run report and dashboard                                               | Generated for every run; two sample runs are included                    | `docs/sample-run/`, `docs/sample-run-code/`                           |
-| Rule versions: number, approver, effective date, rollback              | Working in the CLI, the Mastra workflow and the web desk                 | `data/releases.jsonl`                                                 |
-| Rule code written by the analyst: word check, tsc, tests, replay       | Working; R009 (v2) scores what no rule covers, in place of the LLM skill | `apps/cli/src/adapters/code.ts`, `packages/factory/src/code-check.ts` |
-| Staff feedback, per-town tickets and rule versions                     | Clickable mock (English / Japanese), not yet wired to the engine         | `mock/`                                                               |
-| Feedback and app tickets as factory input                              | Designed, not yet implemented                                            | `docs/requirements/factory-tickets.md`                                |
-| Pitch video                                                            | Prototype (Remotion)                                                     | `video/`                                                              |
+| Where                | What you can do                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resident report form | Submit a road photo, select a location, and describe the damage.                                                                                        |
+| Staff desk           | Record calls, read incoming reports, run photo triage, and see the repair order. A separate simulation view compares two rule versions on the same day. |
+| Factory review       | Start a Mastra workflow, inspect proposals that pass replay, and choose which rules to release. Pending decisions survive a server restart.             |
+| Release updates      | See what changed, who approved it, and when it takes effect. Restore an earlier rule set by issuing a new version.                                      |
+| Bilingual mock       | Try the proposed workflow for linking calls to cases, assigning crews, and turning staff feedback into a municipality-specific improvement ticket.      |
 
-In the sample run (4 rounds), expected risk on held-out scenarios fell from 13.10 to 11.68 (−11%)
-with zero guardrail violations. In a second run on top of those rules, the analyst wrote rule code
-that scores every case no rule covered, so the LLM skill was no longer asked: risk fell to 11.01
-(−5.7%) and LLM-judged cases from 1,071 a month to 0. These are runs on a synthetic simulator, not
-measured results.
+The ticket workflow is a design for the next stage. For example, staff could flag a district that repeatedly gets pushed to the back of the queue. The proposed intake process distinguishes missing information, a problem with the scoring rules, a delay outside those rules, and a decision that still makes sense. Only a scoring problem goes to the analyst for a rule change. The current factory starts a review round from the desk, CLI, or Mastra Studio. [Ticket design (Japanese)](docs/requirements/factory-tickets.md) · [App and factory workflow (Japanese)](docs/requirements/factory-loop.html)
 
 ## Try it
 
-GitHub shows HTML files as source. Download them and open them in a browser.
-
-- [docs/sample-run/dashboard.en.html](docs/sample-run/dashboard.en.html): one run, stage by stage,
-  following a single damage from the LLM's decision to the rule that fixed it
-- [docs/sample-run-code/dashboard.en.html](docs/sample-run-code/dashboard.en.html): the second
-  run, where the rule that fixed it is code the analyst wrote
-  ([report](docs/sample-run-code/report.html) shows the code)
-- [mock/docs/index.html](mock/docs/index.html): what city staff and the section chief would click
-- [docs/requirements/factory-loop.html](docs/requirements/factory-loop.html) (Japanese): how the app
-  and the factory hand tickets, proposals and rule versions to each other, and what runs today
-- To run the factory yourself, see [Run it](#run-it) (needs an OpenAI API key)
-
-## The loop
-
-A triage system for road-damage detections that compiles judgments into rules: an LLM judges what
-no rule covers, an analyst model proposes rules from simulated outcomes, code replays each proposal
-on fixed seeds, and a person approves it.
-
-```
-detections ──dedupe──▶ guardrail ──▶ compiled rules ──▶ LLM skill (the rest) ──▶ crew plan
-                                          ▲
-        analyst proposes rules ──▶ replay gate (code) ──▶ person approves ──┘
-```
-
-1. **Skill** (`gpt-6-luna`, OpenAI Decisions API): judges every situation (damage class × emergency
-   route × school × traffic × confidence band, 144 in total) in one request. Each answer is a
-   probability over five urgency levels; priority is the expected level and the deadline is the most
-   likely level. Answers are cached, so replays are deterministic.
-2. **Analyst** (`gpt-6.2-sol`, Responses API structured outputs, zod-validated): reads tables the
-   code aggregates (outcomes per situation, repair rate per priority band, what crews found per
-   detector confidence band, earlier proposals and their replay results) and proposes up to five
-   `when → then` rules with a rationale. Until one is in force, the first is a scoring rule: no
-   conditions, so it takes every case no other rule matches, and a TypeScript
-   `function decide(facts)` that computes the priority and deadline case by case from class,
-   traffic, school, confidence and detection count. Other rules carry code only where one fixed
-   `then` cannot fit their group. What the gate enforces is appended to its instructions,
-   generated from the code that enforces it; the rest of `data/analyst.md` is what survived a
-   pre-registered ablation ([docs/ablation/](docs/ablation/README.md)).
-3. **Gate** (code, not a model): checks generated code before it ever runs in a replay. The source
-   may not use modules, host objects, clocks, randomness or loops; `tsc` type-checks it in strict
-   mode against `CaseFacts`; then it runs on every kind of case its rule matches (up to 2,160) and
-   must not throw, must give the same answer twice and must stay in range. It runs in an empty
-   `node:vm` context that sees only a frozen copy of the facts and answers as JSON. Code that fails
-   is rejected with the reason (`apps/cli/src/adapters/code.ts`,
-   `packages/factory/src/code-check.ts`). The gate then replays the same ten improvement seeds
-   with and without the rule, and for new code also with the same rule minus its code.
-   It passes only if expected risk drops by at least 0.5% (and, for new code, by 0.5% against the
-   rule without it, so code has to earn its place) and the emergency-route pothole guardrail
-   (24 h) is never violated. It also compares the two replays damage by damage (the seed fixes
-   which damage appears, whatever the rules) and counts the damage repaired sooner and later, with
-   the moves that put the most risk at stake as examples.
-4. **Approval**: `y/N` in the terminal, or `--auto-approve`. The reviewer reads the code, if any,
-   and sees the risk change and
-   who gets fixed sooner and who waits longer, e.g.
-   `later  transverse crack (D10), near a school, traffic class 2, appeared day 16 (seed 1): repaired day 17 → day 30, a pothole (D40) by then`.
-5. **Release**: the rules in force after an approval become the next version in
-   `data/releases.jsonl`, with the approver, the release time, the date it takes effect (the next
-   morning, so the day's crew plan stands) and the rule ids it adds and drops. `data/rules.json` is
-   written from the latest version. A rollback releases an earlier version's rules as a new
-   version; history is never rewritten.
-6. **Report**: every figure is measured on five held-out seeds that never influence adoption.
-
-## Run it
+Use Node.js 24 or later and pnpm. Run these commands from the repository root.
 
 ```sh
 pnpm install
-echo 'OPEN_AI_API_KEY=sk-...' > .env              # gitignored; OPEN_AI_SERVICE_ACCOUNT or OPENAI_API_KEY also work
-pnpm factory --rounds 4                           # asks y/N for each rule that passes the gate
-pnpm factory --rounds 4 --auto-approve --fresh    # start from no rules, approve automatically
-node apps/cli/src/cli.ts releases                 # v1 ... +R002 ... (6 rules) / v2 ... +R009 (7 rules)
-node apps/cli/src/cli.ts rollback 1               # put v1's rules back in force as the next version
+pnpm run dev
 ```
 
-Each run writes `runs/<run-id>/`:
+Open the staff desk at [localhost:3000](http://localhost:3000/). Select the **08:42 call from the bus driver** to see the original report. Residents can submit a photo at [/report](http://localhost:3000/report). To inspect a proposed rule change, open **改善案レビュー (Factory review)** in the sidebar. The same workflow is available in [Mastra Studio](http://localhost:4111/). Live model calls require an OpenAI API key.
 
-- `report.html`: charts by round, adopted rules with rationale and replay evidence, rejected proposals
-- `dashboard.html` (Japanese) and `dashboard.en.html` (English): the pipeline as a diagram; one damage followed from the LLM skill's
-  decision, through the rule that fixed it, to the re-test on the same seed; what a road-damage
-  detector reports for each damage class (with dataset photos), one simulated day under no rules and under the final
-  rules with the reason for every decision, and each round's proposals with their replay results
-- `rounds.jsonl` and `round-N/` snapshots (`rules.json`, `metrics.json`, `skill.md`)
+To explore a completed run without starting a server, download the HTML files and open them in a browser.
 
-`node apps/cli/src/cli.ts dashboard <run-id>` rebuilds both dashboards for an earlier run from its
-`rounds.jsonl`; skill answers come from `runs/cache/`. The photos are four images from RDD2022
-(Japan), CC BY-SA 4.0; see `data/rdd2022/README.md`. road-triage does not process them: the detector
-is simulated.
+- Follow one repair from its initial priority to its revised repair date in the [first simulation dashboard](docs/sample-run/dashboard.en.html).
+- Inspect the rule the analyst wrote and its replay results in the [second dashboard](docs/sample-run-code/dashboard.en.html) and [code report](docs/sample-run-code/report.html).
+- Try the staff and supervisor roles in the [English/Japanese mock](mock/docs/index.html). The [pitch video prototype](video/) uses Remotion.
 
-A sample run (4 rounds, `--auto-approve --fresh`) is in `docs/sample-run/`. On its held-out seeds,
-expected risk fell every round, from 13.10 to 11.68 (−11%), and the share of cases decided by rules
-rose from 2.3% to 16.4%, with zero guardrail violations. The model calls cost under $0.10 when they
-were first made; the sample was regenerated from the cache, so its report shows $0. Over the ten
-improvement seeds, each adopted rule moved 166–610 repairs earlier, by 8.6–11.4 days on average,
-and 450–1,006 later, by 3.0–5.9 days. One run on the simulator, not a measured result.
+## The loop
 
-A second sample (3 rounds from those rules, `--auto-approve`) is in `docs/sample-run-code/`. In
-round 1 the analyst read how often each detector confidence band turned out false and how severe
-the real damage was, and wrote R009: no conditions, and code that scores each remaining case by
-probability of real damage × severity × class risk × traffic × school. It beat the same rule
-without code and the LLM skill in replay (115.81 → 108.95 on the improvement seeds). On held-out
-seeds risk fell from 11.68 to 11.01 (−5.7%), cases decided by rules rose from 16.4% to 100%, and
-the LLM skill judged none. It is release v2 in `data/releases.jsonl`. Rounds 2 and 3 adopted
-nothing.
+1. **Rank the cases.** The simulator merges duplicate detections. A fixed safety rule gives potholes on emergency routes a 24-hour deadline. Approved rules handle matching cases. For the rest, the triage skill uses `gpt-6-luna` through the OpenAI Decisions API. In one request, the model assesses 144 combinations of damage type, emergency-route status, school proximity, traffic, and detection confidence. It returns probabilities for five urgency levels. The expected urgency determines priority, and the most likely level determines the deadline. Caching these answers makes replays repeatable.
+2. **Propose a change.** The analyst (`gpt-6.2-sol`) reviews repair rates, field outcomes by detection confidence, and the results of previous proposals. It uses the Responses API to propose up to five rules per round, each with a rationale. Zod validates the structured output. Until a general scoring rule is in place, the analyst is asked to propose one that implements `decide(facts)` in TypeScript for cases left over after more specific rules run. Other rules can use a fixed priority and deadline. The analyst instructions incorporate the criteria enforced by the code and the findings of a [preregistered study of which instructions helped](docs/ablation/README.md).
+3. **Check the code and replay the month.** The code checker restricts access to modules, host objects, clocks, randomness, and loops. It type-checks generated code against `CaseFacts` in strict mode and tests up to 2,160 matching inputs for exceptions, repeatability, and valid outputs. It runs the code in a `node:vm` context with a frozen copy of the case facts. The replay then compares the proposed rule with the current rules across the same ten simulation seeds. A proposal must lower expected risk by at least 0.5% and preserve the 24-hour safety deadline. Generated code must also beat the same rule with its code removed by at least 0.5%. [Code checks](packages/factory/src/code-check.ts) · [CLI adapter](apps/cli/src/adapters/code.ts)
+4. **Review the trade-offs.** The supervisor sees the change in risk, the number of repairs brought forward or delayed, and examples of the individual cases. In one replay, a crack near a school appeared on day 16. Changing the rule pushed its repair from day 17 to day 30, by which time it had become a pothole. The reviewer can adopt a proposal or decline it. The CLI also supports automatic approval for experiments.
+5. **Release and evaluate.** Each approved version records the approver, release time, effective date, and rule IDs added or removed. Its effective date is the next morning. The staff desk’s simulation preview can already show its effect on the day’s plan. A rollback issues an earlier rule set under a new version number, preserving the history. Five separate, held-out seeds measure the result after selection. [Release history](data/releases.jsonl) · [Latest rule set](data/rules.json)
 
-The staff desk in `apps/web` shows the road triage screen from the mock. Its server judges the
-simulated day (day 15, the dashboard's seed) with the newest release in `data/releases.jsonl` and
-compares it with the release before; no factory run is needed. Until the desk calls an LLM, cases
-no rule covers get the CLI's fallback judgement (priority 50, 168 h).
+## Simulation results
 
-Its review page (改善案レビュー) drives the Mastra workflow below over HTTP
-(`ROAD_TRIAGE_FACTORY_URL`, default `http://localhost:4111`): it starts a round, shows the rules
-that passed the replay gate with their evidence and generated code, and a person adopts or declines
-them. An adoption is released as the next version, and the desk judges the day with it at once.
-Rounds waiting for a decision are stored in `runs/mastra.db`, so they survive a restart of the
-factory. The notices page (更新通知) puts an earlier version's rules back in force as a new version,
-the same rollback as the CLI's.
+The simulator models **200 road segments, two crews, and 30 days**. Expected risk is the modeled number of accidents plus complaints. The following figures come from held-out scenarios.
+
+| Rule set                                      | Expected risk | Cases handled by the safety rule or approved rules |
+| --------------------------------------------- | ------------: | -------------------------------------------------: |
+| Baseline                                      |         13.10 |                                               2.3% |
+| After four rounds of rule proposals           |         11.68 |                                              16.4% |
+| After adding the generated scoring rule, R009 |         11.01 |                                               100% |
+
+In the first run, expected risk fell by 11%, with zero safety deadline violations. On the ten seeds used for replay, each adopted rule brought 166–610 repairs forward by an average of 8.6–11.4 days. It also delayed 450–1,006 repairs by an average of 3.0–5.9 days. Those delays are part of the evidence the supervisor sees. The original model calls cost an estimated $0.10 or less. Regenerating the report from the cache incurred no additional model charges. [First run](docs/sample-run/)
+
+In the second run, the analyst wrote R009 to score the remaining cases using detection confidence, repeated detections, damage type, traffic, and school proximity. On the improvement seeds, expected risk fell from 115.81 to 108.95. On the held-out seeds it fell a further 5.7%, and the number of cases requiring the LLM skill dropped from 1,071 per month to zero. R009 shipped in version 2. The next two rounds produced no further adoptions. [Second run](docs/sample-run-code/)
+
+## Run it
+
+For live model calls, set `OPEN_AI_API_KEY` in your environment or the repository’s gitignored `.env` file. The CLI also accepts `OPEN_AI_SERVICE_ACCOUNT` or `OPENAI_API_KEY`.
 
 ```sh
-pnpm --filter @road-triage/agent dev   # the factory, http://localhost:4111
-pnpm --filter @road-triage/web dev     # http://localhost:3000
+pnpm factory --rounds 4                          # Review each passing rule in the terminal
+pnpm factory --rounds 4 --auto-approve --fresh   # Start with no rules and approve automatically
+node apps/cli/src/cli.ts releases                # List released versions
+node apps/cli/src/cli.ts rollback 1              # Reissue version 1 as a new version
 ```
 
-The same round also runs as a Mastra workflow, `factory-round`: analyze → replay → approve → adopt.
+Each run writes an HTML report, English and Japanese dashboards, a `rounds.jsonl` log, and per-round snapshots of the rules, metrics, and skill prompt to `runs/<run-id>/`. To rebuild the dashboards for a saved run, use `node apps/cli/src/cli.ts dashboard <run-id>`. Model calls are logged in `runs/llm.jsonl`, and cached responses live in `runs/cache/`. The simulator’s four Japanese road photos come from RDD2022 and illustrate the damage classes. [Image credits and license](data/rdd2022/README.md)
 
-```sh
-pnpm --filter @road-triage/agent dev              # Mastra Studio at http://localhost:4111
-```
+The staff desk compares day 15 of a held-out scenario under the latest and previous releases. For cases outside the rules, it looks up the factory’s cached skill judgments. If an answer is missing, it uses priority 50 and a 168-hour deadline. You can open this comparison without running a new factory round.
 
-The approve step suspends with the rules that passed the gate. Resume it in Studio with
-`{"adopt": ["R010"]}` (or `[]`) to release the chosen rules as the next version; the adopt step then
-reports the version, the date it takes effect and the change on the held-out seeds. Unlike the CLI,
-the workflow replays each proposal as if every earlier passing proposal were adopted, and it does
-not carry rejected proposals between runs.
+To run the services separately, use `pnpm --filter @road-triage/web dev` for the desk and `pnpm --filter @road-triage/agent dev` for Studio. The desk connects to the factory over HTTP. Set `ROAD_TRIAGE_FACTORY_URL` to override its default of `http://localhost:4111`.
 
-`data/rules.json` holds the rules in force, written from the latest version in
-`data/releases.jsonl`. Every model call is logged to `runs/llm.jsonl` and cached under
-`runs/cache/`. Models, seeds, simulator load and the gate margin are in `data/config.json`; the
-skill and analyst prompts are `data/skill.md` and `data/analyst.md`.
+In Studio, the `factory-round` workflow runs **analyze → replay → approve → adopt**. At approval, resume with the selected rule IDs, for example `{"adopt":["R010"]}`, or use `{"adopt":[]}` to decline all proposals. Pending rounds are stored in `runs/mastra.db`. Within a round, the workflow tests each proposal assuming earlier passing proposals will be adopted. The CLI also carries rejected proposals forward between rounds.
 
 ## Architecture
 
-Dependencies point inward. The single source of truth is `tools/lint/layers.ts`.
+| Directory          | Responsibility                                                                  |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `packages/domain`  | Rules, decisions, metrics, and case types                                       |
+| `packages/sim`     | Road network, deterioration, and noisy detections                               |
+| `packages/triage`  | Deduplication, safety checks, rule matching, skill judgments, and crew planning |
+| `packages/factory` | Simulation episodes, replay checks, and the proposal and approval loop          |
+| `apps/cli`         | Model adapters, terminal approval, file storage, and reports                    |
+| `apps/agent`       | Mastra workflow for one factory round, using the CLI adapters                   |
+| `apps/web`         | Resident reporting and the municipal staff desk, built with TanStack Start      |
 
-```
-packages/domain   rules, decisions, metrics, situations (pure TypeScript, no dependencies)
-packages/sim      synthetic road network, deterioration, noisy detection stream (pure)
-packages/triage   dedupe → guardrail → compiled rules → LLM skill port → crew plan (pure)
-packages/factory  episode runner, replay gate, improvement loop, analyst/approval ports (pure)
-apps/cli          adapters: OpenAI skill and analyst, terminal approval, file store, HTML report
-apps/agent        Mastra workflow for one factory round, reusing the CLI's adapters
-apps/web          staff desk (TanStack Start): the day's crew plan under the newest release
-```
-
-- Pure layers import only inner workspace layers: no npm packages, no `node:` built-ins.
-- `@mastra/*` and `openai` are confined to adapter directories.
-- `architecture/layer-imports` (oxlint plugin in `tools/lint/architecture.ts`) enforces both in `vp check`.
-- `tools/guards/languages.test.ts` fails if any non-TypeScript source file appears.
-- The simulator splits randomness into per-damage streams, so two rule sets replayed on one seed
-  face the same damage and detector noise (common random numbers).
+The core packages use TypeScript and depend only on inner workspace layers. The architecture lint rule checks import boundaries, including where Mastra and OpenAI can be imported. A separate guard checks source languages. The simulator gives each road defect its own random stream so the same seed produces the same damage and detection noise under different rules. [Layer definitions](tools/lint/layers.ts) · [Import checks](tools/lint/architecture.ts) · [Language guard](tools/guards/languages.test.ts)
 
 ```sh
-pnpm exec vp check   # format, lint (including architecture), type check
-pnpm exec vp test    # unit tests, lint-rule tests, language guard
+pnpm exec vp check   # Format, lint, architecture, and type checks
+pnpm exec vp test    # Unit tests and repository checks
 ```
 
 ## Caveats
 
-- Everything runs on a synthetic simulator. Unit repair costs use the MLIT reference figures cited in
-  `packages/sim/src/costs.ts`; damage, deterioration, detection noise and risk are modelled, not
-  measured. Nothing here has been validated with a real municipality.
-- Analyst output differs between runs, so the rules adopted and the size of the improvement vary.
-- Token prices in `data/config.json` are reference values from third-party pricing pages, used only
-  to estimate API spend in the report.
+The team has yet to validate these results with a municipality. The simulator uses reference repair costs from Japan’s infrastructure ministry and models deterioration, detection noise, and risk. The analyst can propose different rules on each run. API costs in reports are estimates based on the token prices in the project configuration. [Cost assumptions](packages/sim/src/costs.ts) · [Model and simulation settings](data/config.json) · [Skill prompt](data/skill.md) · [Analyst prompt](data/analyst.md)
