@@ -3,7 +3,7 @@ import { RUNS_DIR } from "@road-triage/cli";
 import { expect, test } from "vite-plus/test";
 import type { Inquiry } from "../src/inbox/inquiry.ts";
 import { failureOf, linesOf } from "../src/triage-run/outcome.ts";
-import { pendingReports, runCommand } from "../src/triage-run/run.ts";
+import { openReports, runCommand } from "../src/triage-run/run.ts";
 
 const inquiry: Inquiry = {
   id: 7,
@@ -20,17 +20,23 @@ const inquiry: Inquiry = {
   photo: "jpg",
 };
 
-test("hands over only the inquiries still waiting for intake", () => {
+test("hands over every inquiry, filed or not, so the ranking covers all open cases", () => {
   const upload = { ...inquiry, referenceFile: "Japan_000036.jpg" };
   const filed = { ...inquiry, id: 8, caseId: 3 };
   const patrol = { ...inquiry, id: 9, photo: null, referenceFile: "Japan_000036.jpg" };
   const call = { ...inquiry, id: 10, photo: null };
-  expect(pendingReports([upload, filed, patrol, call], "/rdd")).toEqual([
+  expect(openReports([upload, filed, patrol, call], "/rdd")).toEqual([
     {
       id: "7",
       place: "若松一丁目 交差点",
       text: "穴があります。",
       photoFile: join(RUNS_DIR, "desk", "photos", "7.jpg"),
+    },
+    {
+      id: "8",
+      place: "若松一丁目 交差点",
+      text: "穴があります。",
+      photoFile: join(RUNS_DIR, "desk", "photos", "8.jpg"),
     },
     {
       id: "9",

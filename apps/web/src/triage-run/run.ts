@@ -4,7 +4,7 @@ import { DATA_DIR, ROOT, loadTriage, saveReports } from "@road-triage/cli";
 import type { DeskReport, DeskTriage } from "@road-triage/cli";
 import type { Inquiry } from "../inbox/inquiry.ts";
 import { uploadedPhotoPath } from "../inbox/photo-path.server.ts";
-import { loadInbox } from "../inbox/store.ts";
+import { fileTriaged, loadInbox } from "../inbox/store.ts";
 import { failureOf, linesOf } from "./outcome.ts";
 import type { Finished, TriageRun } from "./outcome.ts";
 
@@ -13,14 +13,15 @@ const CLI = ["apps/cli/src/cli.ts", "triage"];
 /** One vision call per photo; well past that means the API is hanging, not working. */
 const TIMEOUT_MS = 5 * 60 * 1000;
 
-/** The inquiries still waiting for intake, as the reports `triage` reads. */
-export function pendingReports(
+/**
+ * Every inquiry as the reports `triage` reads: the new ones and those already filed, so today's
+ * ranking covers every open case. Photos already read come back from the model cache.
+ */
+export function openReports(
   inquiries: ReadonlyArray<Inquiry>,
   rddDir: string,
 ): ReadonlyArray<DeskReport> {
-  return inquiries.flatMap((inquiry) =>
-    inquiry.caseId === null ? [deskReportOf(inquiry, rddDir)] : [],
-  );
+  return inquiries.map((inquiry) => deskReportOf(inquiry, rddDir));
 }
 
 function deskReportOf(
@@ -56,7 +57,7 @@ export function runCommand(
 }
 
 async function runOnce(): Promise<TriageRun> {
-  saveReports(pendingReports(loadInbox().inquiries, RDD_DIR));
+  saveReports(openReports(loadInbox().inquiries, RDD_DIR));
   const finished = await runCommand(process.execPath, CLI, { cwd: ROOT, timeoutMs: TIMEOUT_MS });
   const error = failureOf(finished);
   if (error !== null) {
@@ -64,9 +65,11 @@ async function runOnce(): Promise<TriageRun> {
   }
   try {
     const triage = loadTriage();
-    return triage === undefined
-      ? { status: "failed", log: finished.stdout, error: "triage.json がありません。" }
-      : { status: "done", log: finished.stdout, triage };
+    if (triage === undefined) {
+      return { status: "failed", log: finished.stdout, error: "triage.json がありません。" };
+    }
+    fileTriaged(triage.cases);
+    return { status: "done", log: finished.stdout, triage };
   } catch (error_) {
     // A triage.json the desk cannot read: keep the CLI log so staff can see what ran.
     return {

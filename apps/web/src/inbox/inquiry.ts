@@ -1,5 +1,5 @@
 import { damageClasses } from "@road-triage/domain";
-import type { ReferencePhoto } from "@road-triage/domain";
+import type { DamageClass, ReferencePhoto } from "@road-triage/domain";
 import { z } from "zod";
 import { reportPhotoExtensions } from "./report.ts";
 import type { ReportPhotoExtension } from "./report.ts";
@@ -58,6 +58,31 @@ export function createResidentInquiry({
     referenceFile: null,
     photo: source.channel === "通報アプリ" ? source.photo : null,
   };
+}
+
+/**
+ * Files each triaged inquiry under its case, numbered by the case's first report so the number
+ * stays the same when the day is triaged again, and keeps the damage the photo showed.
+ */
+export function filedUnderCases(
+  inquiries: ReadonlyArray<Inquiry>,
+  cases: ReadonlyArray<{
+    readonly reportIds: ReadonlyArray<string>;
+    readonly reading: { readonly damageClass: DamageClass };
+  }>,
+): ReadonlyArray<Inquiry> {
+  const filed = new Map(
+    cases.flatMap(({ reportIds, reading }) => {
+      const caseId = Math.min(...reportIds.map(Number));
+      return reportIds.map((id) => [Number(id), { caseId, damage: reading.damageClass }] as const);
+    }),
+  );
+  return inquiries.map((inquiry) => {
+    const into = filed.get(inquiry.id);
+    return into === undefined
+      ? inquiry
+      : { ...inquiry, caseId: into.caseId, damage: inquiry.damage ?? into.damage };
+  });
 }
 
 export function referencePhotoMatcher(

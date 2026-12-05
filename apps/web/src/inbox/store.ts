@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join } from "node:path";
 import { RUNS_DIR } from "@road-triage/cli";
 import { z } from "zod";
-import { InquirySchema, createResidentInquiry } from "./inquiry.ts";
+import { InquirySchema, createResidentInquiry, filedUnderCases } from "./inquiry.ts";
 import type { Inquiry } from "./inquiry.ts";
 import { uploadedPhotoPath } from "./photo-path.server.ts";
 import type { ResidentReport } from "./report.ts";
@@ -107,6 +107,13 @@ function saveFile(file: string, data: string | Uint8Array): void {
 
 function prependInquiry(inbox: Inbox, inquiry: Inquiry): void {
   const updated = { inquiries: [inquiry, ...inbox.inquiries] };
+  saveFile(FILE, `${JSON.stringify(updated, undefined, 2)}\n`);
+}
+
+/** After a triage: the inquiries it read are filed under their cases and leave 受付待ち. */
+export function fileTriaged(cases: Parameters<typeof filedUnderCases>[1]): void {
+  const { inquiries } = loadInbox();
+  const updated = { inquiries: filedUnderCases(inquiries, cases) };
   saveFile(FILE, `${JSON.stringify(updated, undefined, 2)}\n`);
 }
 

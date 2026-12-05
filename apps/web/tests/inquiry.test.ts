@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { InquirySchema, referencePhotoMatcher } from "../src/inbox/inquiry.ts";
+import { InquirySchema, filedUnderCases, referencePhotoMatcher } from "../src/inbox/inquiry.ts";
 import type { Inquiry } from "../src/inbox/inquiry.ts";
 import type { ReferencePhoto } from "@road-triage/domain";
 
@@ -57,4 +57,26 @@ test("only patrol samples without a reference file fall back to damage class", (
 test("stores a known upload extension and rejects filesystem paths", () => {
   expect(InquirySchema.parse({ ...patrol, photo: "png" }).photo).toBe("png");
   expect(InquirySchema.safeParse({ ...patrol, photo: "/up/9.jpg" }).success).toBe(false);
+});
+
+test("triaged inquiries are filed under their case, numbered by its first report", () => {
+  const base: Inquiry = { ...patrol, referenceFile: null, photo: null, damage: null, kind: null };
+  const inquiries: ReadonlyArray<Inquiry> = [
+    { ...base, id: 4 },
+    { ...base, id: 2 },
+    { ...base, id: 3, damage: "D00" },
+    { ...base, id: 1 },
+  ];
+  const filed = filedUnderCases(inquiries, [
+    { reportIds: ["4", "2"], reading: { damageClass: "D20" } },
+    { reportIds: ["3"], reading: { damageClass: "D40" } },
+  ]);
+  expect(filed.map(({ id, caseId, damage }) => [id, caseId, damage])).toEqual([
+    [4, 2, "D20"],
+    [2, 2, "D20"],
+    // What staff recorded is kept; the photo reading only fills a gap.
+    [3, 3, "D00"],
+    // Not in any case (no photo, unknown place): still waiting for intake.
+    [1, null, null],
+  ]);
 });
