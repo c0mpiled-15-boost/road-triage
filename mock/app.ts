@@ -102,6 +102,104 @@ type RoadImage={file:string;damageClass:string;width:number;height:number;src:st
 declare const recordedDay:{day:string;seed:string;detections:string;dayCases:DayCase[];comparison:number[][];photos:RoadImage[];config:{models:{skill:string};minRiskImprovement:number}}
 const damageNames:Record<string,string>={D00:'縦ひび割れ',D10:'横ひび割れ',D20:'亀甲状ひび割れ',D40:'ポットホール'}
 let visibleDayCases=6
+type LocalTicket={
+  id:number; caseRow:number; damage:string; road:string; band:string; source:string; originalSource:string
+  before:number; target:number; hours:string; reason:string; evidence:string; basis:string
+  phase:'draft'|'tested'|'active'|'local'|'blocked'; version:number; recorded:string
+}
+const ticketMemory=new Map<string,LocalTicket[]>()
+function scopeKey(){return 'road:desk:priority:v1:'+city}
+function localTickets():LocalTicket[]{
+  try{const raw=localStorage.getItem(scopeKey());if(raw)return JSON.parse(raw)}catch{}
+  return ticketMemory.get(scopeKey())??[]
+}
+function putTickets(list:LocalTicket[]){
+  ticketMemory.set(scopeKey(),list)
+  try{localStorage.setItem(scopeKey(),JSON.stringify(list))}catch{}
+}
+function confidenceBandOf(c:DayCase){return Number(c.confidence)<.5?'low':Number(c.confidence)<.8?'mid':'high'}
+function applies(t:LocalTicket,c:DayCase){
+  return c.source!=='ガードレール'&&!(c.damage==='D40'&&c.road.includes('緊急路線'))&&
+    t.damage===c.damage && t.road===c.road && t.band===confidenceBandOf(c) && t.source===c.source
+}
+function municipalDecision(c:DayCase,list=localTickets()){
+  const t=list.filter(t=>t.phase==='active'&&applies(t,c)).sort((a,b)=>b.version-a.version)[0]
+  return {priority:t?.target??Number(c.priority),source:t?'S-'+t.id+' · v'+t.version:c.source}
+}
+function clockTicket(t:LocalTicket){return 'S-'+String(t.id)}
+type Dictation={lang:string;continuous:boolean;interimResults:boolean;start():void;abort():void;onresult:((e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;onerror:(()=>void)|null;onend:(()=>void)|null}
+let stopDictation:undefined|(()=>void)
+function startCapture(index:number){
+  const c=recordedDay.dayCases[index]
+  if(!c)return
+  const before=municipalDecision(c)
+  form('優先度の見直し','<p class="meta">'+cities[city].name+' · '+c.damage+' · '+before.source+' · '+before.priority+'</p>'+
+    '<label class="field">希望する優先度<input id="requestedScore" type="number" min="0" max="100" step="1" required value="'+before.priority+'"></label>'+
+    '<button type="button" id="dictate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>理由を話す</button><small id="voiceStatus" role="status"></small>'+
+    '<label class="field">理由の要約<textarea id="overrideReason" rows="2" required maxlength="350" placeholder="例：通学時間帯に自転車が集中します"></textarea></label>'+
+    '<label class="field">根拠の種類<select id="basis"><option value="safety">現場の安全</option><option value="exception">今回だけの事情</option><option value="commercial">個別の取引関係</option></select></label>'+
+    '<label class="field">参照資料・住民の声<input id="localEvidence" maxlength="240" placeholder="例：学校前の巡回所見、住民からの聞き取り"></label>',
+    '改善票を作成',()=>{
+      const reason=byId<HTMLTextAreaElement>('overrideReason').value.trim()
+      const target=Number(input('requestedScore').value)
+      const items=localTickets()
+      const basis=select('basis').value
+      const t:LocalTicket={id:Math.max(0,...items.map(t=>t.id))+1,caseRow:index+1,damage:c.damage,road:c.road,band:confidenceBandOf(c),
+        source:c.source,originalSource:before.source,before:before.priority,target,hours:c.hours,reason,evidence:input('localEvidence').value.trim(),basis,version:0,recorded:new Date().toISOString(),
+        phase:basis==='exception'?'local':basis==='commercial'||/お得意|取引先|favou?red customer|preferred customer/i.test(reason)?'blocked':'draft'}
+      putTickets([t,...items]);go('objections/'+t.id)
+    })
+  const recApi=window as unknown as {SpeechRecognition?:new()=>Dictation;webkitSpeechRecognition?:new()=>Dictation}
+  const Ctor=recApi.SpeechRecognition??recApi.webkitSpeechRecognition
+  if(!Ctor){byId('dictate').hidden=true;byId('voiceStatus').textContent='音声入力はこのブラウザーでは利用できません。理由を入力してください。';return}
+  const cleanup=()=>{stopDictation?.();stopDictation=undefined}
+  byId('dialog').addEventListener('close',cleanup,{once:true})
+  on('dictate',()=>{
+    if(stopDictation){cleanup();return}
+    const rec=new Ctor();rec.lang=deskLanguage==='ja'?'ja-JP':'en-US';rec.continuous=false;rec.interimResults=false
+    const status=byId('voiceStatus'),target=byId<HTMLTextAreaElement>('overrideReason')
+    const finish=()=>{stopDictation=undefined;byId('dictate').lastChild!.textContent='理由を話す'}
+    rec.onresult=e=>{const words=Array.from(e.results).map(r=>r[0].transcript).join(' ');target.value=(target.value+' '+words).trim().slice(0,350);status.textContent='保存する要約を確認してください。'}
+    rec.onerror=()=>{status.textContent='音声を取得できませんでした。理由を入力してください。';finish()}
+    rec.onend=finish
+    stopDictation=()=>{rec.onresult=null;rec.onend=null;rec.onerror=null;rec.abort();finish()}
+    try{rec.start();byId('dictate').lastChild!.textContent='音声入力を終了';status.textContent='聞き取り中'}catch{cleanup();status.textContent='音声を取得できませんでした。理由を入力してください。'}
+  })
+}
+const phaseLabel:Record<LocalTicket['phase'],string>={draft:'検査待ち',tested:'承認待ち',active:'適用済み',local:'今回のみ',blocked:'要確認'}
+function renderObjections(){
+  const list=localTickets(), t=list.find(t=>t.id===Number(location.hash.split('/')[1]))??list[0]
+  const header='<header class="trace-head"><h2>判断の見直し</h2><span>'+cities[city].name+'</span></header>'
+  if(!t){byId('objections').innerHTML=header+'<p>案件を開き、現在の優先度に対する変更理由を記録してください。</p><a class="trace-link" href="#day">毎日の判定 →</a>';return}
+  const current=recordedDay.dayCases.find(c=>applies(t,c))
+  const affected=recordedDay.dayCases.filter(c=>applies(t,c))
+  const guard:DayCase={damage:'D40',road:'緊急路線',confidence:'0.95',priority:'100',source:'ガードレール',hours:'24',outcome:''}
+  const trial:LocalTicket={...t,phase:'active',version:1+Math.max(0,...list.map(x=>x.version))}
+  const other=list.filter(x=>x.id!==t.id)
+  const preview=[...other,trial]
+  const regressed=recordedDay.dayCases.filter(c=>!applies(t,c)&&municipalDecision(c,preview).priority!==municipalDecision(c,other).priority).length
+  const pass=!!current && !!t.evidence && t.basis==='safety' && !regressed && municipalDecision(guard,preview).priority===100 && municipalDecision(current,other).priority===t.before && t.target!==t.before
+  byId('objections').innerHTML=header+'<div class="change-grid"><nav class="change-list">'+list.map(x=>'<button data-ticket="'+x.id+'" aria-pressed="'+(x.id===t.id)+'">'+clockTicket(x)+' · '+x.damage+'<span>'+phaseLabel[x.phase]+'</span></button>').join('')+'</nav><article class="change-paper"><div class="casetop"><strong>'+clockTicket(t)+' · '+cities[city].name+'</strong>'+chip(phaseLabel[t.phase])+'</div>'+
+    '<h2>優先度 '+t.before+' → '+t.target+'</h2><dl class="trace-facts"><dt>元の判定</dt><dd>'+safe(t.originalSource??t.source)+' · '+t.hours+' h</dd><dt>記録の出所</dt><dd>Day '+recordedDay.day+' · #'+t.caseRow+'</dd><dt>適用条件</dt><dd>'+t.damage+' · '+t.road+' · '+t.band+'</dd></dl><h3>理由の要約</h3><p translate="no">'+safe(t.reason)+'</p><h3>参照資料・住民の声</h3><p translate="no">'+(safe(t.evidence)||'—')+'</p>'+
+    (t.phase==='local'?'<p>この案件の例外として記録しました。</p>':t.phase==='blocked'?'<p>個別の利害や検査条件を確認してください。自治体の基準は維持します。</p>':
+    t.phase==='draft'?button('testScope','同じ条件で再検査',true):
+    '<h3>条件検査（デモ）</h3><p>一致した案件 '+affected.length+'　／　対象外の優先度変更 '+regressed+'　／　緊急路線 100 · 24 h</p>'+
+    (t.phase==='tested'?button('acceptScope','自治体の指示として採用',true)+button('keepScope','今回のみ'):
+    '<div class="reply-preview"><h3>次の案件で使う指示</h3><p>'+clockTicket(t)+' · v'+t.version+'　'+t.damage+' · '+t.road+' · '+t.band+' → '+t.target+'</p><a href="#objections/'+t.id+'/next">次の判定例を見る →</a></div>'))+
+    (location.hash.endsWith('/next')&&t.phase==='active'&&current?'<div class="feedback-box"><h3>同条件の新着例</h3><p>'+current.damage+' · '+current.road+' · '+current.confidence+'</p><p>参照した指示　'+municipalDecision(current).source+'　／　優先度 '+municipalDecision(current).priority+'</p></div>':'')+'</article></div>'
+  byId('objections').querySelectorAll<HTMLButtonElement>('[data-ticket]').forEach(b=>b.onclick=()=>go('objections/'+b.dataset.ticket))
+  function advance(phase:LocalTicket['phase']){
+    const fresh=localTickets(),item=fresh.find(x=>x.id===t.id)
+    if(!item||item.phase!==t.phase)return
+    item.phase=phase
+    if(phase==='active')item.version=trial.version
+    putTickets(fresh);renderObjections()
+  }
+  on('testScope',()=>{advance(pass?'tested':'blocked');if(!pass)say('根拠資料、優先度の差、適用条件を確認してください。')})
+  on('acceptScope',()=>advance(pass?'active':'blocked'))
+  on('keepScope',()=>advance('local'))
+}
+
 function renderDay(){
   const {day,seed,detections,dayCases,comparison,photos,config}=recordedDay
   const after=comparison[1],before=comparison[0]
@@ -116,7 +214,7 @@ function renderDay(){
     const ruleset=proposals.find(p=>p.id===c.source)
     const explanation=ruleset?'採用ルールが一致':'ガードレール'===c.source?'緊急路線の固定基準':'該当ルールなし'
     const pic='<div class="trace-photo"><img loading="lazy" width="'+photo.width+'" height="'+photo.height+'" src="'+photo.src+'" alt="'+damageNames[c.damage]+'">'+photo.boxes.map(b=>'<i style="left:'+100*b.xmin/photo.width+'%;top:'+100*b.ymin/photo.height+'%;width:'+100*(b.xmax-b.xmin)/photo.width+'%;height:'+100*(b.ymax-b.ymin)/photo.height+'%"></i>').join('')+'</div>'
-    return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl></div></div></details>'
+    return '<details class="trace-case"><summary><span class="trace-code">'+c.damage+'</span><strong>'+damageNames[c.damage]+'</strong><span class="case-origin">'+c.source+'</span><span class="case-rank">'+c.priority+'</span><span class="case-out">'+c.outcome+'</span><span aria-hidden="true">›</span></summary><div class="case-inside"><figure>'+pic+'<figcaption>同種損傷の参考画像 · RDD2022</figcaption></figure><div><h3>'+explanation+'</h3><dl class="trace-facts"><dt>道路条件</dt><dd>'+c.road+'</dd><dt>検出確信度</dt><dd>'+c.confidence+'</dd><dt>判定期限</dt><dd>'+c.hours+' h</dd><dt>判定元</dt><dd>'+(ruleset?c.source+' · '+((1-ruleset.gate.candidateRisk/ruleset.gate.baselineRisk)*100).toFixed(1)+'% リスク低下':c.source==='LLM スキル'?config.models.skill:c.source)+'</dd></dl><button class="text" data-capture="'+i+'">優先度を見直す</button></div></div></details>'
   }).join('')
   const header='<header class="trace-head"><h2>道路トリアージ</h2><span>シミュレーション · Day '+day+' / Seed '+seed+'</span></header>'
   if(mode==='factory'){
@@ -131,6 +229,7 @@ function renderDay(){
     '<div class="trace-section"><h3>当日の新規案件</h3><small>'+dayCases.length+'</small></div><div class="trace-table"><div class="trace-labels"><span>損傷</span><span>判定元</span><span>優先度</span><span>対応</span></div>'+dayList+'</div>'+
     (visibleDayCases<dayCases.length?button('moreTrace','すべての案件を表示'):'')+
     '<details class="source-note"><summary>データの出典</summary><p>検出と配班は保存済みの合成シミュレーション。写真と枠は日本の道路損傷の参考例です。</p><p>RDD2022 · Arya, Maeda, Sekimoto et al. (2022) · <a href="https://doi.org/10.6084/m9.figshare.21431547.v1">Dataset</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></details>'
+  byId('day').querySelectorAll<HTMLButtonElement>('[data-capture]').forEach(b=>b.onclick=()=>startCapture(Number(b.dataset.capture)))
   on('moreTrace',()=>{visibleDayCases=dayCases.length;renderDay();byId('day').querySelectorAll<HTMLElement>('.trace-case summary')[6]?.focus()})
 }
 
@@ -285,7 +384,7 @@ function renderChanges(){
 
 /** An offline interaction model for the municipal desk. All events and costs are fictional. */
 type City = 'shiomino' | 'yamabuki'
-type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner' | 'day'
+type Page = 'intake' | 'dispatch' | 'review' | 'changes' | 'updates' | 'owner' | 'day' | 'objections'
 type Stage = '未対応' | '確認を依頼済み' | '現地確認済み'
 type IntakeReport = { channel: string; time: string; text: string }
 type RoadCase = {
@@ -301,7 +400,7 @@ const cities = {
   shiomino: { name:'潮見野市', unit:'市道', crews:2, budget:300000, places:['青葉小学校 北門前','桜町駅 東口通り','港橋 西詰','若松一丁目 交差点','中央市場 南通り'] },
   yamabuki: { name:'山吹町', unit:'町道', crews:1, budget:260000, places:['山吹小学校 正門前','役場前通り','山吹橋 東詰','松原地区 入口','中央商店街'] }
 }
-const pageNames: Record<Page,string> = {day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
+const pageNames: Record<Page,string> = {objections:'判断の見直し',day:'道路トリアージ',updates:'更新のお知らせ',owner:'共通化の提案',changes:'改善チケット',intake:'受付台帳',dispatch:'作業予定',review:'配班試算（デモ）'}
 const icons: Record<string,string> = {
  inbox:'<path d="m3 14 4-9h10l4 9v5H3z"/><path d="M3 14h5l2 3h4l2-3h5"/>',
  calendar:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16m-12 4h3"/>',
@@ -422,7 +521,7 @@ function crumbs(){
 }
 function route(){
   const parts=location.hash.slice(1).split('/')
-  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':'day'
+  page=parts[0]==='dispatch'?'dispatch':parts[0]==='intake'?'intake':parts[0]==='review'?'review':parts[0]==='changes'?'changes':parts[0]==='owner'?'owner':parts[0]==='updates'?'updates':parts[0]==='objections'?'objections':'day'
   document.body.classList.toggle('owner-mode',page==='owner')
   byId('switchRole').textContent=page==='owner'?'自治体の画面へ':'提供会社の画面へ'
   byId<HTMLAnchorElement>('switchRole').href=page==='owner'?'#updates':'#owner'
@@ -665,6 +764,7 @@ function render(){
   const count=state.trials.filter(actionable).length
   byId('reviewCount').textContent=String(count);byId('reviewCount').hidden=!count
   if(page==='updates'||page==='owner')renderProduct()
+  if(page==='objections')renderObjections()
   if(page==='day')renderDay()
   if(page==='changes')renderChanges()
   if(page==='intake')inbox()
